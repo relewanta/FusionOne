@@ -51,6 +51,17 @@ func TestCanonicalApprovedLegalAndPaidConsentOwnerSQL(t *testing.T) {
 	require.Equal(t, 403, f.request("POST", "/api/admin/legal/publication", request(changed), owner).Code)
 	require.Equal(t, 200, f.request("POST", "/api/admin/legal/publication", request(bundle), owner).Code)
 
+	// The owner write endpoint cannot create or enable missing trial configuration.
+	missingTrialSwitch, err := json.Marshal(map[string]any{"id": uuid.NewString(), "enabled": true, "revision": 0})
+	require.NoError(t, err)
+	missingRead := f.request("GET", "/api/admin/trial-switch", "", owner)
+	require.Equal(t, 409, missingRead.Code, missingRead.Body.String())
+	missingWrite := f.request("POST", "/api/admin/trial-switch", string(missingTrialSwitch), owner)
+	require.Equal(t, 409, missingWrite.Code, missingWrite.Body.String())
+	var missingConfiguration int
+	require.NoError(t, f.f.DB.QueryRow(`SELECT count(*) FROM benefit_configuration`).Scan(&missingConfiguration))
+	require.Zero(t, missingConfiguration, "neither trial-switch endpoint may invent configuration")
+
 	// Consent is an active R1 endpoint that can queue the initial trial. Without
 	// benefit_configuration it must fail closed and create neither consent nor
 	// a pending trial.
