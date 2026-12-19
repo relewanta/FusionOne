@@ -39,7 +39,9 @@ func TestBenefitService(t *testing.T) {
 	userID := uuid.New()
 
 	t.Run("Успешная первичная выдача (initial_trial)", func(t *testing.T) {
-		mock.ExpectQuery("SELECT key, value FROM settings").WillReturnRows(sqlmock.NewRows([]string{"key", "value"}))
+		mock.ExpectQuery("SELECT key, value FROM settings").WillReturnRows(
+			sqlmock.NewRows([]string{"key", "value"}).AddRow("trial_enabled", "true"),
+		)
 		mock.ExpectQuery("SELECT EXISTS\\(SELECT 1 FROM user_legal_acceptances").WithArgs(userID, sqlmock.AnyArg()).WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(true))
 		mock.ExpectQuery("SELECT days,devices,attempts,last_error,error_code,bypass_bytes").WithArgs(userID).WillReturnRows(sqlmock.NewRows([]string{"days", "devices", "attempts", "last_error", "error_code", "bypass_bytes"}).AddRow(3, 3, 0, "", "", 0))
 		mock.ExpectBegin()
