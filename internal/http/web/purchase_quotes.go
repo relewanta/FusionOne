@@ -18,7 +18,7 @@ import (
 )
 
 func (h *Handler) SetR1PurchaseQuotes(s *v1candidate.PurchaseQuotes) { h.r1Quotes = s }
-func (h *Handler) SetR1Sales(s *v1candidate.SalesStore) { h.r1Sales = s }
+func (h *Handler) SetR1Sales(s *v1candidate.SalesStore)              { h.r1Sales = s }
 
 func (h *Handler) PurchaseAvailable(ctx context.Context) (bool, error) {
 	if h == nil || h.r1Sales == nil || h.r1Quotes == nil || !h.r1Quotes.PaymentsBound() {
