@@ -87,8 +87,9 @@ func TestCanonicalOwnerMainSQLPauseReplayRBACAndPendingObligations(t *testing.T)
 	command.Revision++
 	command.Mode = "open"
 	body, _ = json.Marshal(command)
-	status, _, _ = request("POST", "/api/admin/operations", string(body), admin)
-	require.Equal(t, 403, status)
+	status, raw, _ = request("POST", "/api/admin/operations", string(body), admin)
+	require.Equal(t, 409, status, string(raw))
+	require.Contains(t, string(raw), `"error":"sales_configuration_unavailable"`)
 	_, err = f.f.DB.Exec(`UPDATE admin_users SET role='moderator' WHERE login='pause-owner'`)
 	require.NoError(t, err)
 	command.ID = uuid.NewString()

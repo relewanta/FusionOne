@@ -115,12 +115,12 @@ def main() -> int:
         attached = subprocess.run(["docker", "inspect", "-f", "{{json .NetworkSettings.Networks}}", redis_name], capture_output=True, text=True, check=True).stdout
         if args.network not in attached:
             subprocess.run(["docker", "network", "connect", "--alias", "redis", args.network, redis_name], check=True, capture_output=True)
-    for service, command in (
+    for service, ready_command in (
         ("PostgreSQL", ["docker", "exec", pg_name, "pg_isready", "-U", "p014", "-d", "postgres"]),
         ("Redis", ["docker", "exec", redis_name, "redis-cli", "ping"]),
     ):
         for _ in range(60):
-            ready = subprocess.run(command, capture_output=True, text=True)
+            ready = subprocess.run(ready_command, capture_output=True, text=True)
             if ready.returncode == 0 and (service != "Redis" or ready.stdout.strip() == "PONG"):
                 break
             time.sleep(1)

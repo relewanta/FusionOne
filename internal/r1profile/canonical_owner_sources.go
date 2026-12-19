@@ -29,7 +29,14 @@ type canonicalReadOnlyOwnerOperations struct {
 }
 
 func (o canonicalReadOnlyOwnerOperations) Read(ctx context.Context, owner string, limit int) (v1candidate.OperationsView, error) {
-	return o.reader.Read(ctx, owner, limit)
+	view, err := o.reader.Read(ctx, owner, limit)
+	if err != nil {
+		return view, err
+	}
+	// This profile binds only the read interface. Do not advertise action names
+	// that the corresponding POST handler cannot execute.
+	view.Actions = []string{}
+	return view, nil
 }
 
 // Fill the request-local permit only after the current staff session and the
@@ -108,7 +115,7 @@ func (s *CanonicalIngress) bindOwnerSources() error {
 	if err != nil {
 		return err
 	}
-	s.admin, err = s.admin.WithR1Operations(operations)
+	s.admin, err = s.admin.WithR1Operations(canonicalReadOnlyOwnerOperations{reader: operations})
 	return err
 }
 

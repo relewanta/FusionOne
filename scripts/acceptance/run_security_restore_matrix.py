@@ -29,6 +29,14 @@ def run(args):
         raise RuntimeError("PostgreSQL restore controller command failed: " + detail[-600:])
 
 
+def write_ready(phase, result):
+    ready = READY_DIR / f"fusion-r1-matrix-{phase}.ready"
+    temporary = READY_DIR / f".{ready.name}.{os.getpid()}.tmp"
+    temporary.write_text(result)
+    os.chmod(temporary, 0o600)
+    os.replace(temporary, ready)
+
+
 def main():
     parsed = urlparse(DATABASE_URL)
     if (
@@ -78,9 +86,7 @@ def main():
                     run(["pg_restore", "--exit-on-error", "--no-owner", "--dbname", legacy_target, f"--schema={schema}", str(LEGACY_SNAPSHOT)])
                 else:
                     raise ValueError("unsupported matrix phase")
-                request_id = READY_DIR / f"fusion-r1-matrix-{phase}.ready"
-                request_id.write_text("PASS")
-                os.chmod(request_id, 0o600)
+                write_ready(phase, "PASS")
                 REQUEST.unlink(missing_ok=True)
             except Exception:
                 if REQUEST.exists():
@@ -90,9 +96,7 @@ def main():
                     phase = payload.get("phase", "unknown")
                 except Exception:
                     pass
-                ready = READY_DIR / f"fusion-r1-matrix-{phase}.ready"
-                ready.write_text("FAIL")
-                os.chmod(ready, 0o600)
+                write_ready(phase, "FAIL")
                 print("owned disposable restore matrix failed: " + str(sys.exc_info()[1]), file=sys.stderr)
                 return 1
         time.sleep(0.05)
