@@ -198,13 +198,6 @@ func (r *BenefitRuntime) InitializePaidConsent(ctx context.Context, command, rea
 		}
 		detail["legal_version"] = version
 		detail["policy_hash"] = valid.Hash()
-		var pending bool
-		if err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM benefit_trials WHERE state='pending')`).Scan(&pending); err != nil {
-			return err
-		}
-		if pending {
-			return ErrBenefitSource
-		}
 		raw, err := json.Marshal(valid.Snapshot())
 		if err != nil {
 			return err
@@ -220,7 +213,12 @@ func (r *BenefitRuntime) InitializePaidConsent(ctx context.Context, command, rea
 		if n != 1 {
 			return ErrBenefitSource
 		}
-		return nil
+		// A missing benefit configuration cannot safely consume older pending
+		// trials. When the owner initializes paid consent, keep trials disabled
+		// and retire those stale requests in the same transaction so they cannot
+		// block initialization or become grantable later.
+		_, err = tx.ExecContext(ctx, `UPDATE benefit_trials SET state='cancelled' WHERE state='pending'`)
+		return err
 	})
 }
 func (r *BenefitRuntime) ConfigureRule(ctx context.Context, command, reason string, v BenefitRule) error {

@@ -101,6 +101,10 @@ func TestCanonicalApprovedLegalAndPaidConsentOwnerSQL(t *testing.T) {
 	require.NoError(t, f.f.DB.QueryRow(`SELECT trial_enabled,trial_days FROM benefit_configuration WHERE singleton`).Scan(&enabled, &days))
 	require.False(t, enabled)
 	require.Zero(t, days)
+	var pendingTrials, cancelledTrials int
+	require.NoError(t, f.f.DB.QueryRow(`SELECT count(*) FILTER (WHERE state='pending'),count(*) FILTER (WHERE state='cancelled') FROM benefit_trials WHERE user_id=$1`, userID).Scan(&pendingTrials, &cancelledTrials))
+	require.Zero(t, pendingTrials)
+	require.Equal(t, 1, cancelledTrials, "stale trial requests stay closed after paid-consent initialization")
 
 	trialState := f.request("GET", "/api/admin/trial-switch", "", owner)
 	require.Equal(t, 200, trialState.Code, trialState.Body.String())
