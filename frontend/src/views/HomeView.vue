@@ -40,7 +40,7 @@
       </div>
     </header>
 
-    <main id="main-content">
+    <main id="main-content" tabindex="-1">
       <section class="rw-hero" aria-labelledby="hero-title">
         <div class="rw-shell">
           <div class="rw-hero-copy">
@@ -49,10 +49,7 @@
               <span class="rw-hero-highlight">В НЕСКОЛЬКО ШАГОВ</span>
             </h1>
             <div class="rw-hero-aside">
-              <p>
-                Стабильное и безопасное подключение к любым сервисам, где бы вы
-                ни находились.
-              </p>
+              <p>VPN-подписка и инструкции по настройке — в личном кабинете.</p>
               <div class="rw-hero-actions">
                 <div class="rw-hero-action-buttons">
                   <a class="rw-button rw-button-blue" href="#pricing">
@@ -66,18 +63,23 @@
             </div>
           </div>
           <div class="rw-hero-platform-band">
-            <span class="rw-hero-platform-label">Доступно на</span>
-            <p
-              class="rw-hero-platform-note"
-              :aria-label="`Поддерживаемые платформы: ${heroPlatforms.map((platform) => platform.name).join(', ')}`"
+            <span class="rw-hero-platform-label">Нужна помощь?</span>
+            <a
+              v-if="botUrl"
+              class="rw-hero-platform-note rw-telegram-link"
+              :href="botUrl"
+              target="_blank"
+              rel="noopener noreferrer"
             >
-              <LandingIcon
-                v-for="platform in heroPlatforms"
-                :key="platform.id"
-                :name="platform.icon"
-                :weight="platform.weight || 'regular'"
-              />
-            </p>
+              Бот поддержки в Telegram
+              <span class="rw-external-hint" aria-hidden="true">↗</span>
+              <span class="rw-visually-hidden">
+                — откроется в новой вкладке</span
+              >
+            </a>
+            <RouterLink v-else class="rw-hero-platform-note" to="/guides">
+              Открыть инструкции
+            </RouterLink>
           </div>
         </div>
       </section>
@@ -105,7 +107,7 @@
               <span>01</span>
               <div>
                 <h3>Статус подписки</h3>
-                <p>Статус доступа и дата продления на одном экране.</p>
+                <p>Статус доступа и срок действия подписки на одном экране.</p>
               </div>
             </li>
             <li>
@@ -135,7 +137,7 @@
         <div class="rw-shell">
           <div class="rw-setup-heading">
             <h2 id="setup-title">Подключение<br />в три шага.</h2>
-            <p>Никаких сложных настроек. Всё расписано по шагам.</p>
+            <p>Последовательность настройки описана в инструкциях.</p>
           </div>
 
           <ol class="rw-steps">
@@ -157,7 +159,7 @@
               <span>3</span>
               <div>
                 <h3>Добавьте подписку</h3>
-                <p>Серверы и настройки появятся автоматически.</p>
+                <p>Добавьте ссылку на подписку в выбранное приложение.</p>
               </div>
             </li>
           </ol>
@@ -167,38 +169,81 @@
       <section
         id="pricing"
         class="rw-pricing-section rw-pricing-fullscreen"
-        aria-label="Стоимость подписки"
+        aria-labelledby="pricing-title"
       >
         <div class="rw-shell">
+          <header class="rw-pricing-heading">
+            <h2 id="pricing-title">Тарифы</h2>
+            <p>
+              Перед оформлением вы увидите полную стоимость выбранного срока.
+            </p>
+          </header>
           <div class="rw-plan-wrap">
             <article
               class="rw-plan rw-price-offer"
               :aria-busy="status === 'loading'"
             >
-              <p class="rw-price-kicker">Стоимость подписки</p>
-              <div class="rw-price-lockup">
-                <div class="rw-price-amount" aria-live="polite">
-                  <span>от</span>
-                  <strong>{{ monthlyPrice }}</strong>
-                  <b>₽</b>
+              <template v-if="selected">
+                <p class="rw-price-kicker">
+                  Подписка на {{ selected.duration_days }}
+                  {{ dayWord(selected.duration_days) }}
+                </p>
+                <div class="rw-price-lockup">
+                  <div
+                    class="rw-price-amount"
+                    aria-live="polite"
+                    aria-atomic="true"
+                  >
+                    <strong>{{ displayPrice(selected) }}</strong>
+                    <b>₽</b>
+                  </div>
+                  <p class="rw-price-period">полная стоимость</p>
                 </div>
-                <p class="rw-price-period">/ месяц</p>
-              </div>
-              <p class="rw-price-includes">
-                <span>3 устройства</span>
-                <i aria-hidden="true"></i>
-                <span>Все серверы*</span>
-              </p>
-              <SiteLink
-                class="rw-button rw-button-lime rw-plan-cta"
-                site="user"
-                to="/register?section=billing"
+                <p class="rw-price-includes">
+                  <span
+                    >{{ selected.included_devices }}
+                    {{ deviceWord(selected.included_devices) }} включены</span
+                  >
+                </p>
+                <p v-if="selected.description" class="rw-price-description">
+                  {{ selected.description }}
+                </p>
+                <SiteLink
+                  class="rw-button rw-button-lime rw-plan-cta"
+                  site="user"
+                  :to="checkoutPath"
+                >
+                  Выбрать тариф
+                </SiteLink>
+              </template>
+              <div
+                v-else
+                class="rw-plan-state"
+                role="status"
+                aria-live="polite"
               >
-                Оформить подписку
-              </SiteLink>
-              <p class="rw-price-footnote">* кроме серверов DPI</p>
+                <p class="rw-price-kicker">Стоимость подписки</p>
+                <h3>{{ pricingStateTitle }}</h3>
+                <p>{{ pricingStateMessage }}</p>
+                <button
+                  v-if="status === 'error'"
+                  class="rw-text-link"
+                  type="button"
+                  @click="reloadOffers"
+                >
+                  Повторить загрузку
+                </button>
+                <SiteLink
+                  class="rw-button rw-button-lime rw-plan-cta"
+                  site="user"
+                  :to="selected ? checkoutPath : '/login'"
+                >
+                  Открыть личный кабинет
+                </SiteLink>
+              </div>
             </article>
           </div>
+          <MonthlyPricingNote v-if="selected" />
         </div>
       </section>
 
@@ -343,11 +388,10 @@ import BrandIdentity from '@/components/BrandIdentity.vue'
 import { useBranding } from '@/composables/useBranding'
 import { useLandingContent } from '@/features/landing/composables/useLandingContent'
 import { useLandingMetadata } from '@/features/landing/composables/useLandingMetadata'
-import LandingIcon from '@/features/landing/components/LandingIcon.vue'
 import TornPaperEdge from '@/features/landing/components/TornPaperEdge.vue'
 import { useFaq } from '@/features/help/useFaq'
-import { useMonthlyPricing } from '@/features/billing/composables/useMonthlyPricing'
-import { minorMoney } from '@/features/billing/model/r1Checkout'
+import MonthlyPricingNote from '@/features/billing/components/MonthlyPricingNote.vue'
+import { dayWord, deviceWord } from '@/shared/lib/format'
 import {
   displayPrice,
   productBrandName,
@@ -355,7 +399,13 @@ import {
 } from '@/features/landing/model/content'
 
 const branding = useBranding()
-const { config, selected, legalLinks, status } = useLandingContent()
+const {
+  config,
+  selected,
+  legalLinks,
+  status,
+  reload: reloadOffers,
+} = useLandingContent()
 const brandName = computed(() => productBrandName(branding.name.value))
 const botUrl = computed(() => publicHttpUrl(config.value.support_url))
 const checkoutPath = computed(() =>
@@ -374,27 +424,19 @@ const {
   loading: faqLoading,
   refresh: refreshFaq,
 } = useFaq('landing', faqText)
-const monthlyPricing = useMonthlyPricing()
-const monthlyPrice = computed(() => {
-  if (monthlyPricing.value) {
-    return minorMoney(monthlyPricing.value.base_minor).replace(/,00 ₽$| ₽$/, '')
-  }
-  if (selected.value?.duration_days === 30) {
-    return displayPrice(selected.value).replace(/,00$/, '')
-  }
-  return '—'
+const pricingStateTitle = computed(() => {
+  if (status.value === 'loading') return 'Загружаем тарифы…'
+  if (status.value === 'error') return 'Не удалось загрузить тарифы'
+  return 'Сейчас нет доступных тарифов'
 })
+const pricingStateMessage = computed(() =>
+  status.value === 'error'
+    ? 'Проверьте подключение и повторите загрузку. Актуальные условия также доступны в личном кабинете.'
+    : status.value === 'loading'
+      ? 'Подождите немного, пока загрузятся актуальные предложения.'
+      : 'Попробуйте позже или откройте личный кабинет.',
+)
 const mobileMenuOpen = ref(false)
-const platforms = [
-  { id: 'ios', name: 'iOS', icon: 'apple-logo' },
-  { id: 'android', name: 'Android', icon: 'android-logo' },
-  { id: 'windows', name: 'Windows', icon: 'windows-logo' },
-  { id: 'macos', name: 'macOS', icon: 'apple-logo' },
-  { id: 'linux', name: 'Linux', icon: 'terminal', support: true },
-  { id: 'router', name: 'Роутер', icon: 'wifi', support: true },
-]
-const heroPlatforms = platforms.filter((platform) => !platform.support)
-
 function closeMobileNav(event) {
   const menu = event.target.closest('details')
   if (menu) menu.open = false

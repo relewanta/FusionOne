@@ -99,7 +99,7 @@ export function landingMetadata(brand, config = {}) {
   const url = canonical ? new URL('/', canonical).href : ''
   return {
     title: `${name} — VPN для ваших устройств`,
-    description: `${name}: три включённых устройства, подписка на выбранный срок и управление доступом в кабинете.`,
+    description: `${name}: информация о доступных предложениях, инструкции по подключению и управление доступом в личном кабинете.`,
     url,
     image: url ? new URL('/logo.png', url).href : '',
   }
