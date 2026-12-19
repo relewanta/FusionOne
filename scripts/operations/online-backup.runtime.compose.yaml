@@ -1,0 +1,9 @@
+# Merge with the standard Compose profile for source-bound online backups.
+# The immutable image is selected explicitly by the operator; no build/deploy here.
+services:
+  bot:
+    image: ${FUSION_ONLINE_BACKEND_IMAGE:?immutable verified backend image required}
+    pull_policy: never
+    read_only: true
+    tmpfs:
+      - /tmp:rw,size=128m,uid=10001,gid=10001,mode=1777

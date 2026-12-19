@@ -1,0 +1,176 @@
+package v1candidate
+
+import (
+	"context"
+	"encoding/json"
+	"github.com/stretchr/testify/require"
+	"remnawave-fusion/internal/domain/actor"
+	"remnawave-fusion/internal/domain/orderdraft"
+	"strings"
+	"testing"
+	"time"
+)
+
+func orderReadOwner(owner string) context.Context {
+	return actor.WithContext(context.Background(), actor.Principal{Kind: actor.User, Channel: actor.HTTP, ID: owner})
+}
+func TestOrderReadsSQLCurrentFutureHiddenImmutableOwnerAndPaging(t *testing.T) {
+	db, d, c, now, a := periodFixture(t)
+	ctx := context.Background()
+	paidPeriodSource(t, db, d, c, *now, 31001)
+	first, err := a.AllocatePaid(ctx, c.ID, c.OwnerID)
+	require.NoError(t, err)
+	_, err = a.ConfirmActivation(ctx, boundary(first, *now))
+	require.NoError(t, err)
+	next := c
+	next.ID = id(31010)
+	next.Devices = 6
+	paidPeriodSource(t, db, d, next, *now, 31011)
+	future, err := a.AllocatePaid(ctx, next.ID, c.OwnerID)
+	require.NoError(t, err)
+	reads, err := NewOrderReads(a, d)
+	require.NoError(t, err)
+	owner := orderReadOwner(c.OwnerID)
+	original, err := reads.Read(owner, c.OwnerID, next.ID)
+	require.NoError(t, err)
+	require.Equal(t, "purchased_scheduled", original.Status)
+	require.False(t, original.ActivationDue)
+	require.Nil(t, original.DueSince)
+	require.EqualValues(t, 6, original.Purchased.Devices)
+	require.Equal(t, future.Period.Start, *original.Allocation.Start)
+	require.Equal(t, future.Period.End, *original.Allocation.End)
+	require.Equal(t, []string{"view"}, original.AllowedActions)
+	exec(t, db, `UPDATE tariffs SET sale_state='retired',base_price_minor=base_price_minor+100 WHERE id=$1`, c.OfferID)
+	secondDevice, err := reads.Read(orderReadOwner(c.OwnerID), c.OwnerID, next.ID)
+	require.NoError(t, err)
+	require.Equal(t, original, secondDevice, "server state survives another client/session and a hidden offer")
+	raw, err := json.Marshal(secondDevice)
+	require.NoError(t, err)
+	for _, secret := range []string{"squad_uuids", "merchant", "recovery_context", "psp_evidence_ref"} {
+		require.NotContains(t, string(raw), secret)
+	}
+	_, err = reads.Read(orderReadOwner(userB), userB, next.ID)
+	require.ErrorIs(t, err, orderdraft.ErrUnavailable)
+	_, err = reads.Read(context.Background(), c.OwnerID, next.ID)
+	require.ErrorIs(t, err, actor.ErrForbidden)
+	list, err := reads.History(owner, c.OwnerID, 1, "")
+	require.NoError(t, err)
+	require.Len(t, list, 1)
+	staff := actor.WithContext(context.Background(), actor.Principal{Kind: actor.Staff, Channel: actor.HTTP, ID: "support-1", Role: "moderator"})
+	staffHistory, err := reads.HistoryForStaff(staff, c.OwnerID, 10)
+	require.NoError(t, err)
+	require.Len(t, staffHistory, 2)
+	_, err = reads.HistoryForStaff(context.Background(), c.OwnerID, 10)
+	require.ErrorIs(t, err, actor.ErrForbidden)
+	page, err := reads.History(owner, c.OwnerID, 1, list[0].ID)
+	require.NoError(t, err)
+	require.Len(t, page, 1)
+	require.NotEqual(t, list[0].ID, page[0].ID)
+	conditions, err := reads.Conditions(owner, c.OwnerID)
+	require.NoError(t, err)
+	require.NotNil(t, conditions.Current)
+	require.Equal(t, first.ID, conditions.Current.ID)
+	require.Equal(t, future.ID, conditions.NextPaid.ID)
+	require.EqualValues(t, 6, conditions.NextPaid.Devices)
+	*now = future.Period.Start
+	due, err := reads.Read(owner, c.OwnerID, next.ID)
+	require.NoError(t, err)
+	require.Equal(t, "access_pending", due.Status)
+	require.True(t, due.ActivationDue)
+	require.Equal(t, future.Period.Start, *due.DueSince)
+}
+func TestOrderReadsSQLDraftExpiryPendingResumeAndNoProviderCall(t *testing.T) {
+	db, d, c, now, a := periodFixture(t)
+	draft, err := d.CreateOrdinary(context.Background(), c)
+	require.NoError(t, err)
+	prepared, err := d.PreparedForNewAttempt(context.Background(), c.ID, c.OwnerID)
+	require.NoError(t, err)
+	recoveryRaw, err := json.Marshal(prepared.UnverifiedServerContext())
+	require.NoError(t, err)
+	reads, err := NewOrderReads(a, d)
+	require.NoError(t, err)
+	owner := orderReadOwner(c.OwnerID)
+	v, err := reads.Read(owner, c.OwnerID, c.ID)
+	require.NoError(t, err)
+	require.Contains(t, v.AllowedActions, "pay")
+	require.Equal(t, draft.Quote.Snapshot().AmountMinor, v.AmountMinor)
+	*now = draft.ValidUntil
+	v, err = reads.Read(owner, c.OwnerID, c.ID)
+	require.NoError(t, err)
+	require.Equal(t, "expired", v.Status)
+	require.NotContains(t, v.AllowedActions, "pay")
+	// Existing invoice view is resumed from server storage, not a new provider call.
+	exec(t, db, `INSERT INTO payment_attempts(id,order_id,user_id,provider,merchant,state,provider_status,payment_url,recovery_context) VALUES($1,$2,$3,'fixture','private-merchant','pending','PENDING','https://pay.example.test/owned', $4)`, id(31101), c.ID, c.OwnerID, string(recoveryRaw))
+	exec(t, db, `UPDATE orders SET status='pending',allowed_actions=ARRAY['resume','view','resolve'] WHERE id=$1`, c.ID)
+	*now = draft.ValidUntil.Add(-time.Microsecond)
+	v, err = reads.Read(owner, c.OwnerID, c.ID)
+	require.NoError(t, err)
+	require.Equal(t, "pending", v.Status)
+	require.Equal(t, "https://pay.example.test/owned", v.PaymentURL)
+	require.Contains(t, v.AllowedActions, "resume")
+	require.NotContains(t, v.AllowedActions, "pay")
+	for _, at := range []time.Time{draft.ValidUntil, draft.ValidUntil.Add(4 * time.Hour)} {
+		*now = at
+		v, err = reads.Read(owner, c.OwnerID, c.ID)
+		require.NoError(t, err)
+		require.Equal(t, "expired", v.Status, "local wait expiry only")
+		require.Equal(t, "pending", v.AttemptState)
+		require.Empty(t, v.PaymentURL)
+		require.NotContains(t, v.AllowedActions, "resume")
+		require.NotContains(t, v.AllowedActions, "pay")
+		require.Contains(t, v.AllowedActions, "resolve")
+	}
+	var stored string
+	require.NoError(t, db.QueryRow(`SELECT status FROM orders WHERE id=$1`, c.ID).Scan(&stored))
+	require.Equal(t, "pending", stored, "local expiry must not fabricate provider cancellation")
+	history, err := reads.History(owner, c.OwnerID, 10, "")
+	require.NoError(t, err)
+	require.Len(t, history, 1)
+	require.Equal(t, v, history[0])
+	_, err = reads.History(owner, c.OwnerID, 101, "")
+	require.ErrorIs(t, err, orderdraft.ErrInvalid)
+	raw, err := json.Marshal(v)
+	require.NoError(t, err)
+	require.False(t, strings.Contains(string(raw), "private-merchant"))
+}
+func TestOrderReadsSQLBypassSnapshotAndHistoricalOverrunNotDebt(t *testing.T) {
+	db, s, d, c, now := paidQuotaFixture(t)
+	_, err := s.GrantPaid(context.Background(), c.ID, c.OwnerID)
+	require.NoError(t, err)
+	reads, err := NewOrderReads(s.a, d)
+	require.NoError(t, err)
+	owner := orderReadOwner(c.OwnerID)
+	view, err := reads.Read(owner, c.OwnerID, c.ID)
+	require.NoError(t, err)
+	require.EqualValues(t, 10_000_000_000, view.Purchased.Bytes)
+	require.EqualValues(t, 10_000_000_000, view.Allocation.Credited)
+	require.False(t, view.ActivationDue, "no active ordinary window yet")
+	exec(t, db, `UPDATE bypass_grants SET allocated_used_bytes=credited_bytes WHERE user_id=$1`, c.OwnerID)
+	exec(t, db, `UPDATE bypass_accounts SET billable_used_bytes=credited_bytes,billable_ceiling=credited_bytes,overrun_bytes=50000000 WHERE user_id=$1`, c.OwnerID)
+	exec(t, db, `INSERT INTO bypass_grants(id,user_id,source_kind,source_ref,credited_bytes,allocated_used_bytes,refunded_unused_bytes,actor,reason) VALUES($1,$2,'operator','fixture-read-refill',10000000000,0,0,'fixture','synthetic-projection')`, id(31200), c.OwnerID)
+	exec(t, db, `UPDATE bypass_accounts SET credited_bytes=credited_bytes+10000000000 WHERE user_id=$1`, c.OwnerID)
+	*now = now.Add(time.Second)
+	current, err := reads.Conditions(owner, c.OwnerID)
+	require.NoError(t, err)
+	require.EqualValues(t, 10_000_000_000, current.BypassRemaining)
+	require.EqualValues(t, 50_000_000, current.HistoricalOverrun)
+}
+
+func TestOrderReadsSQLAddonShowsExactQuotedRemainderNotFullYear(t *testing.T) {
+	_, drafts, a, _, command, now := addonDraftFixture(t)
+	*now = now.Add(time.Hour)
+	draft, err := drafts.CreateAddon(context.Background(), command)
+	require.NoError(t, err)
+	reads, err := NewOrderReads(a, drafts)
+	require.NoError(t, err)
+	view, err := reads.Read(orderReadOwner(command.OwnerID), command.OwnerID, command.ID)
+	require.NoError(t, err)
+	require.Equal(t, "device_extension", view.Kind)
+	require.EqualValues(t, 1, view.Purchased.ExtraDevices)
+	require.NotNil(t, view.Purchased.QuotedStart)
+	require.NotNil(t, view.Purchased.QuotedEnd)
+	require.Equal(t, *now, *view.Purchased.QuotedStart)
+	require.Equal(t, draft.Quote.Snapshot().Addon.PeriodEnd, *view.Purchased.QuotedEnd)
+	require.Less(t, view.Purchased.QuotedEnd.Sub(*view.Purchased.QuotedStart), 24*time.Hour)
+	require.Nil(t, view.Allocation, "unpaid quote basis is not a granted extension")
+}

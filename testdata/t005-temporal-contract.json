@@ -1,0 +1,4858 @@
+{
+  "schema_version": 1,
+  "money_cases": [
+    {
+      "id": "101-over-two-days-half_up",
+      "terms": {
+        "tariff_id": "fixture-only",
+        "revision": 1,
+        "policy_id": "ordinary",
+        "base_minor": 1000,
+        "seat_rate_minor": 101,
+        "rate_basis_seconds": 172800,
+        "rounding": "half_up",
+        "psp_minimum_minor": 1
+      },
+      "base": 0,
+      "quantity": 1,
+      "seconds": 86400,
+      "amount_minor": 51,
+      "decision": "ready",
+      "error": ""
+    },
+    {
+      "id": "101-over-two-days-floor",
+      "terms": {
+        "tariff_id": "fixture-only",
+        "revision": 1,
+        "policy_id": "ordinary",
+        "base_minor": 1000,
+        "seat_rate_minor": 101,
+        "rate_basis_seconds": 172800,
+        "rounding": "floor",
+        "psp_minimum_minor": 1
+      },
+      "base": 0,
+      "quantity": 1,
+      "seconds": 86400,
+      "amount_minor": 50,
+      "decision": "ready",
+      "error": ""
+    },
+    {
+      "id": "101-over-two-days-ceil",
+      "terms": {
+        "tariff_id": "fixture-only",
+        "revision": 1,
+        "policy_id": "ordinary",
+        "base_minor": 1000,
+        "seat_rate_minor": 101,
+        "rate_basis_seconds": 172800,
+        "rounding": "ceil",
+        "psp_minimum_minor": 1
+      },
+      "base": 0,
+      "quantity": 1,
+      "seconds": 86400,
+      "amount_minor": 51,
+      "decision": "ready",
+      "error": ""
+    },
+    {
+      "id": "round-once-three-items-half_up",
+      "terms": {
+        "tariff_id": "fixture-only",
+        "revision": 1,
+        "policy_id": "ordinary",
+        "base_minor": 1000,
+        "seat_rate_minor": 1,
+        "rate_basis_seconds": 172800,
+        "rounding": "half_up",
+        "psp_minimum_minor": 1
+      },
+      "base": 0,
+      "quantity": 3,
+      "seconds": 86400,
+      "amount_minor": 2,
+      "decision": "ready",
+      "error": ""
+    },
+    {
+      "id": "round-once-three-items-floor",
+      "terms": {
+        "tariff_id": "fixture-only",
+        "revision": 1,
+        "policy_id": "ordinary",
+        "base_minor": 1000,
+        "seat_rate_minor": 1,
+        "rate_basis_seconds": 172800,
+        "rounding": "floor",
+        "psp_minimum_minor": 1
+      },
+      "base": 0,
+      "quantity": 3,
+      "seconds": 86400,
+      "amount_minor": 1,
+      "decision": "ready",
+      "error": ""
+    },
+    {
+      "id": "round-once-three-items-ceil",
+      "terms": {
+        "tariff_id": "fixture-only",
+        "revision": 1,
+        "policy_id": "ordinary",
+        "base_minor": 1000,
+        "seat_rate_minor": 1,
+        "rate_basis_seconds": 172800,
+        "rounding": "ceil",
+        "psp_minimum_minor": 1
+      },
+      "base": 0,
+      "quantity": 3,
+      "seconds": 86400,
+      "amount_minor": 2,
+      "decision": "ready",
+      "error": ""
+    },
+    {
+      "id": "exact-integer-half_up",
+      "terms": {
+        "tariff_id": "fixture-only",
+        "revision": 1,
+        "policy_id": "ordinary",
+        "base_minor": 1000,
+        "seat_rate_minor": 100,
+        "rate_basis_seconds": 172800,
+        "rounding": "half_up",
+        "psp_minimum_minor": 1
+      },
+      "base": 0,
+      "quantity": 1,
+      "seconds": 86400,
+      "amount_minor": 50,
+      "decision": "ready",
+      "error": ""
+    },
+    {
+      "id": "exact-integer-floor",
+      "terms": {
+        "tariff_id": "fixture-only",
+        "revision": 1,
+        "policy_id": "ordinary",
+        "base_minor": 1000,
+        "seat_rate_minor": 100,
+        "rate_basis_seconds": 172800,
+        "rounding": "floor",
+        "psp_minimum_minor": 1
+      },
+      "base": 0,
+      "quantity": 1,
+      "seconds": 86400,
+      "amount_minor": 50,
+      "decision": "ready",
+      "error": ""
+    },
+    {
+      "id": "exact-integer-ceil",
+      "terms": {
+        "tariff_id": "fixture-only",
+        "revision": 1,
+        "policy_id": "ordinary",
+        "base_minor": 1000,
+        "seat_rate_minor": 100,
+        "rate_basis_seconds": 172800,
+        "rounding": "ceil",
+        "psp_minimum_minor": 1
+      },
+      "base": 0,
+      "quantity": 1,
+      "seconds": 86400,
+      "amount_minor": 50,
+      "decision": "ready",
+      "error": ""
+    },
+    {
+      "id": "policy-required",
+      "terms": {
+        "tariff_id": "fixture-only",
+        "revision": 1,
+        "policy_id": "ordinary",
+        "base_minor": 1000,
+        "seat_rate_minor": 100,
+        "rate_basis_seconds": 86400,
+        "rounding": "",
+        "psp_minimum_minor": 1
+      },
+      "base": 0,
+      "quantity": 1,
+      "seconds": 86400,
+      "amount_minor": 0,
+      "decision": "ready",
+      "error": "policy_required"
+    },
+    {
+      "id": "unknown-policy",
+      "terms": {
+        "tariff_id": "fixture-only",
+        "revision": 1,
+        "policy_id": "ordinary",
+        "base_minor": 1000,
+        "seat_rate_minor": 100,
+        "rate_basis_seconds": 86400,
+        "rounding": "bankers",
+        "psp_minimum_minor": 1
+      },
+      "base": 0,
+      "quantity": 1,
+      "seconds": 86400,
+      "amount_minor": 0,
+      "decision": "ready",
+      "error": "invalid_policy"
+    },
+    {
+      "id": "negative-base",
+      "terms": {
+        "tariff_id": "fixture-only",
+        "revision": 1,
+        "policy_id": "ordinary",
+        "base_minor": 1000,
+        "seat_rate_minor": 100,
+        "rate_basis_seconds": 86400,
+        "rounding": "half_up",
+        "psp_minimum_minor": 1
+      },
+      "base": -1,
+      "quantity": 1,
+      "seconds": 86400,
+      "amount_minor": 0,
+      "decision": "ready",
+      "error": "invalid_input"
+    },
+    {
+      "id": "negative-quantity",
+      "terms": {
+        "tariff_id": "fixture-only",
+        "revision": 1,
+        "policy_id": "ordinary",
+        "base_minor": 1000,
+        "seat_rate_minor": 100,
+        "rate_basis_seconds": 86400,
+        "rounding": "half_up",
+        "psp_minimum_minor": 1
+      },
+      "base": 0,
+      "quantity": -1,
+      "seconds": 86400,
+      "amount_minor": 0,
+      "decision": "ready",
+      "error": "invalid_input"
+    },
+    {
+      "id": "negative-seconds",
+      "terms": {
+        "tariff_id": "fixture-only",
+        "revision": 1,
+        "policy_id": "ordinary",
+        "base_minor": 1000,
+        "seat_rate_minor": 100,
+        "rate_basis_seconds": 86400,
+        "rounding": "half_up",
+        "psp_minimum_minor": 1
+      },
+      "base": 0,
+      "quantity": 1,
+      "seconds": -1,
+      "amount_minor": 0,
+      "decision": "ready",
+      "error": "invalid_input"
+    },
+    {
+      "id": "negative-rate",
+      "terms": {
+        "tariff_id": "fixture-only",
+        "revision": 1,
+        "policy_id": "ordinary",
+        "base_minor": 1000,
+        "seat_rate_minor": -1,
+        "rate_basis_seconds": 86400,
+        "rounding": "half_up",
+        "psp_minimum_minor": 1
+      },
+      "base": 0,
+      "quantity": 1,
+      "seconds": 86400,
+      "amount_minor": 0,
+      "decision": "ready",
+      "error": "invalid_input"
+    },
+    {
+      "id": "zero-basis",
+      "terms": {
+        "tariff_id": "fixture-only",
+        "revision": 1,
+        "policy_id": "ordinary",
+        "base_minor": 1000,
+        "seat_rate_minor": 100,
+        "rate_basis_seconds": 0,
+        "rounding": "half_up",
+        "psp_minimum_minor": 1
+      },
+      "base": 0,
+      "quantity": 1,
+      "seconds": 86400,
+      "amount_minor": 0,
+      "decision": "ready",
+      "error": "invalid_input"
+    },
+    {
+      "id": "negative-minimum",
+      "terms": {
+        "tariff_id": "fixture-only",
+        "revision": 1,
+        "policy_id": "ordinary",
+        "base_minor": 1000,
+        "seat_rate_minor": 100,
+        "rate_basis_seconds": 86400,
+        "rounding": "half_up",
+        "psp_minimum_minor": -1
+      },
+      "base": 0,
+      "quantity": 1,
+      "seconds": 86400,
+      "amount_minor": 0,
+      "decision": "ready",
+      "error": "invalid_input"
+    },
+    {
+      "id": "missing-server-id",
+      "terms": {
+        "tariff_id": "",
+        "revision": 1,
+        "policy_id": "ordinary",
+        "base_minor": 1000,
+        "seat_rate_minor": 100,
+        "rate_basis_seconds": 86400,
+        "rounding": "half_up",
+        "psp_minimum_minor": 1
+      },
+      "base": 0,
+      "quantity": 1,
+      "seconds": 86400,
+      "amount_minor": 0,
+      "decision": "ready",
+      "error": "invalid_input"
+    },
+    {
+      "id": "below-minimum-no-uplift",
+      "terms": {
+        "tariff_id": "fixture-only",
+        "revision": 1,
+        "policy_id": "ordinary",
+        "base_minor": 1000,
+        "seat_rate_minor": 101,
+        "rate_basis_seconds": 172800,
+        "rounding": "floor",
+        "psp_minimum_minor": 51
+      },
+      "base": 0,
+      "quantity": 1,
+      "seconds": 86400,
+      "amount_minor": 50,
+      "decision": "below_psp_minimum",
+      "error": ""
+    },
+    {
+      "id": "exact-minimum",
+      "terms": {
+        "tariff_id": "fixture-only",
+        "revision": 1,
+        "policy_id": "ordinary",
+        "base_minor": 1000,
+        "seat_rate_minor": 101,
+        "rate_basis_seconds": 172800,
+        "rounding": "half_up",
+        "psp_minimum_minor": 51
+      },
+      "base": 0,
+      "quantity": 1,
+      "seconds": 86400,
+      "amount_minor": 51,
+      "decision": "ready",
+      "error": ""
+    },
+    {
+      "id": "zero-needs-resolution",
+      "terms": {
+        "tariff_id": "fixture-only",
+        "revision": 1,
+        "policy_id": "ordinary",
+        "base_minor": 1000,
+        "seat_rate_minor": 0,
+        "rate_basis_seconds": 86400,
+        "rounding": "half_up",
+        "psp_minimum_minor": 1
+      },
+      "base": 0,
+      "quantity": 1,
+      "seconds": 86400,
+      "amount_minor": 0,
+      "decision": "zero_amount_requires_resolution",
+      "error": ""
+    },
+    {
+      "id": "sub-half-half_up",
+      "terms": {
+        "tariff_id": "fixture-only",
+        "revision": 1,
+        "policy_id": "ordinary",
+        "base_minor": 1000,
+        "seat_rate_minor": 1,
+        "rate_basis_seconds": 259200,
+        "rounding": "half_up",
+        "psp_minimum_minor": 1
+      },
+      "base": 0,
+      "quantity": 1,
+      "seconds": 86400,
+      "amount_minor": 0,
+      "decision": "zero_amount_requires_resolution",
+      "error": ""
+    },
+    {
+      "id": "sub-half-floor",
+      "terms": {
+        "tariff_id": "fixture-only",
+        "revision": 1,
+        "policy_id": "ordinary",
+        "base_minor": 1000,
+        "seat_rate_minor": 1,
+        "rate_basis_seconds": 259200,
+        "rounding": "floor",
+        "psp_minimum_minor": 1
+      },
+      "base": 0,
+      "quantity": 1,
+      "seconds": 86400,
+      "amount_minor": 0,
+      "decision": "zero_amount_requires_resolution",
+      "error": ""
+    },
+    {
+      "id": "sub-half-ceil",
+      "terms": {
+        "tariff_id": "fixture-only",
+        "revision": 1,
+        "policy_id": "ordinary",
+        "base_minor": 1000,
+        "seat_rate_minor": 1,
+        "rate_basis_seconds": 259200,
+        "rounding": "ceil",
+        "psp_minimum_minor": 1
+      },
+      "base": 0,
+      "quantity": 1,
+      "seconds": 86400,
+      "amount_minor": 1,
+      "decision": "ready",
+      "error": ""
+    },
+    {
+      "id": "huge-intermediate-cancels",
+      "terms": {
+        "tariff_id": "fixture-only",
+        "revision": 1,
+        "policy_id": "ordinary",
+        "base_minor": 1000,
+        "seat_rate_minor": 9223372036854775807,
+        "rate_basis_seconds": 9223372036854775807,
+        "rounding": "half_up",
+        "psp_minimum_minor": 1
+      },
+      "base": 0,
+      "quantity": 9223372036854775807,
+      "seconds": 1,
+      "amount_minor": 9223372036854775807,
+      "decision": "ready",
+      "error": ""
+    },
+    {
+      "id": "huge-duration-exact",
+      "terms": {
+        "tariff_id": "fixture-only",
+        "revision": 1,
+        "policy_id": "ordinary",
+        "base_minor": 1000,
+        "seat_rate_minor": 9223372036854775807,
+        "rate_basis_seconds": 9223372036854775807,
+        "rounding": "half_up",
+        "psp_minimum_minor": 1
+      },
+      "base": 0,
+      "quantity": 1,
+      "seconds": 9223372036854775807,
+      "amount_minor": 9223372036854775807,
+      "decision": "ready",
+      "error": ""
+    },
+    {
+      "id": "final-int64-overflow",
+      "terms": {
+        "tariff_id": "fixture-only",
+        "revision": 1,
+        "policy_id": "ordinary",
+        "base_minor": 1000,
+        "seat_rate_minor": 9223372036854775807,
+        "rate_basis_seconds": 9223372036854775807,
+        "rounding": "half_up",
+        "psp_minimum_minor": 1
+      },
+      "base": 1,
+      "quantity": 1,
+      "seconds": 9223372036854775807,
+      "amount_minor": 0,
+      "decision": "ready",
+      "error": "amount_overflow"
+    },
+    {
+      "id": "base-and-fraction-one-round",
+      "terms": {
+        "tariff_id": "fixture-only",
+        "revision": 1,
+        "policy_id": "ordinary",
+        "base_minor": 1000,
+        "seat_rate_minor": 1,
+        "rate_basis_seconds": 172800,
+        "rounding": "half_up",
+        "psp_minimum_minor": 1
+      },
+      "base": 1,
+      "quantity": 3,
+      "seconds": 86400,
+      "amount_minor": 3,
+      "decision": "ready",
+      "error": ""
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "utc-midnight-half-open",
+      "criteria": [
+        "AC-1",
+        "BOUNDARY"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 1,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2027-12-31T23:59:59.999999999Z",
+            "cap": 0
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-01-01T00:00:00Z",
+            "cap": 3
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-01-01T23:59:59.999999999Z",
+            "cap": 3
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-01-02T00:00:00Z",
+            "cap": 0
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-01-02T00:00:00.000000001Z",
+            "cap": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "leap-year",
+      "criteria": [
+        "AC-1",
+        "BOUNDARY"
+      ],
+      "clock": "2028-02-28T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-02-28T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 2,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-02-28T00:00:00Z",
+          "received_at": "2028-02-28T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "start": "2028-02-28T00:00:00Z",
+            "end": "2028-03-01T00:00:00Z"
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-02-28T23:59:59Z",
+            "cap": 3
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-03-01T00:00:00Z",
+            "cap": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "year-boundary",
+      "criteria": [
+        "AC-1",
+        "BOUNDARY"
+      ],
+      "clock": "2028-12-31T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-12-31T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 1,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-12-31T00:00:00Z",
+          "received_at": "2028-12-31T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "start": "2028-12-31T00:00:00Z",
+            "end": "2029-01-01T00:00:00Z"
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-12-31T23:59:59Z",
+            "cap": 3
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2029-01-01T00:00:00Z",
+            "cap": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "dst-spring",
+      "criteria": [
+        "AC-1",
+        "BOUNDARY"
+      ],
+      "clock": "2028-03-12T00:00:00-05:00",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-03-12T00:00:00-05:00",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 1,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-03-12T00:00:00-05:00",
+          "received_at": "2028-03-12T00:00:00-05:00",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "start": "2028-03-12T05:00:00Z",
+            "end": "2028-03-13T05:00:00Z"
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-03-13T04:59:59Z",
+            "cap": 3
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-03-13T05:00:00Z",
+            "cap": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "dst-fall",
+      "criteria": [
+        "AC-1",
+        "BOUNDARY"
+      ],
+      "clock": "2028-11-05T00:00:00-04:00",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-11-05T00:00:00-04:00",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 1,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-11-05T00:00:00-04:00",
+          "received_at": "2028-11-05T00:00:00-04:00",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "start": "2028-11-05T04:00:00Z",
+            "end": "2028-11-06T04:00:00Z"
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-11-06T03:59:59Z",
+            "cap": 3
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-11-06T04:00:00Z",
+            "cap": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "equal-end-start",
+      "criteria": [
+        "AC-1",
+        "BOUNDARY"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 1,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-B",
+          "order": "order-B",
+          "ref": "B",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 1,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "periods": [
+              {
+                "ref": "paid/A",
+                "start": "2028-01-01T00:00:00Z",
+                "end": "2028-01-02T00:00:00Z",
+                "devices": 3
+              },
+              {
+                "ref": "paid/B",
+                "start": "2028-01-02T00:00:00Z",
+                "end": "2028-01-03T00:00:00Z",
+                "devices": 3
+              }
+            ]
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-01-02T00:00:00Z",
+            "cap": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "current-ten-future-three",
+      "criteria": [
+        "AC-2",
+        "AC-4"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 10,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 8000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 8000
+          }
+        },
+        {
+          "op": "activate",
+          "at": "2028-01-01T00:00:00Z",
+          "target": "paid/A",
+          "expect": {
+            "code": "applied"
+          }
+        },
+        {
+          "op": "paid",
+          "at": "2028-01-02T00:00:00Z",
+          "id": "pay-B",
+          "order": "order-B",
+          "ref": "B",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-02T00:00:00Z",
+          "received_at": "2028-01-02T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "periods": [
+              {
+                "ref": "paid/A",
+                "start": "2028-01-01T00:00:00Z",
+                "end": "2028-01-11T00:00:00Z",
+                "devices": 10,
+                "amount_minor": 8000
+              },
+              {
+                "ref": "paid/B",
+                "start": "2028-01-11T00:00:00Z",
+                "end": "2028-01-21T00:00:00Z",
+                "devices": 3
+              }
+            ]
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-01-10T23:59:59.999999999Z",
+            "cap": 10
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-01-11T00:00:00Z",
+            "cap": 3
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-01-21T00:00:00Z",
+            "cap": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "three-to-four-addon-replay",
+      "criteria": [
+        "AC-2",
+        "AC-3",
+        "AC-4",
+        "BOUNDARY"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "activate",
+          "at": "2028-01-01T00:00:00Z",
+          "target": "paid/A",
+          "expect": {
+            "code": "applied"
+          }
+        },
+        {
+          "op": "quote",
+          "at": "2028-01-02T00:00:00Z",
+          "quantity": 1,
+          "ref": "q",
+          "order": "addon-q",
+          "valid_until": "2028-01-02T01:00:00Z",
+          "expect": {
+            "code": "quoted",
+            "reason": "ready",
+            "amount_minor": 900
+          }
+        },
+        {
+          "op": "addon",
+          "at": "2028-01-02T00:00:00Z",
+          "ref": "q",
+          "id": "pay-addon-q",
+          "order": "addon-q",
+          "paid_at": "2028-01-02T00:00:00Z",
+          "received_at": "2028-01-02T00:00:00Z",
+          "amount_minor": 900,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 900
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-01-01T23:59:59Z",
+            "cap": 3
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-01-02T00:00:00Z",
+            "cap": 4
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-01-10T23:59:59.999999999Z",
+            "cap": 4
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-01-11T00:00:00Z",
+            "cap": 0
+          }
+        },
+        {
+          "op": "addon",
+          "at": "2028-01-03T00:00:00Z",
+          "ref": "q",
+          "id": "pay-addon-q",
+          "order": "addon-q",
+          "paid_at": "2028-01-02T00:00:00Z",
+          "received_at": "2028-01-03T00:00:00Z",
+          "amount_minor": 900,
+          "expect": {
+            "code": "replayed",
+            "unchanged": true
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "period_count": 1,
+            "money_count": 2,
+            "addon_count": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "new-year-no-addon-inheritance",
+      "criteria": [
+        "AC-2",
+        "AC-4"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "activate",
+          "at": "2028-01-01T00:00:00Z",
+          "target": "paid/A",
+          "expect": {
+            "code": "applied"
+          }
+        },
+        {
+          "op": "quote",
+          "at": "2028-01-02T00:00:00Z",
+          "quantity": 1,
+          "ref": "q",
+          "order": "addon-q",
+          "valid_until": "2028-01-02T01:00:00Z",
+          "expect": {
+            "code": "quoted",
+            "reason": "ready",
+            "amount_minor": 900
+          }
+        },
+        {
+          "op": "addon",
+          "at": "2028-01-02T00:00:00Z",
+          "ref": "q",
+          "id": "pay-addon-q",
+          "order": "addon-q",
+          "paid_at": "2028-01-02T00:00:00Z",
+          "received_at": "2028-01-02T00:00:00Z",
+          "amount_minor": 900,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 900
+          }
+        },
+        {
+          "op": "paid",
+          "at": "2028-01-03T00:00:00Z",
+          "id": "pay-B",
+          "order": "order-B",
+          "ref": "B",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 365,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-03T00:00:00Z",
+          "received_at": "2028-01-03T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "periods": [
+              {
+                "ref": "paid/B",
+                "start": "2028-01-11T00:00:00Z",
+                "end": "2029-01-10T00:00:00Z",
+                "devices": 3,
+                "amount_minor": 1000
+              }
+            ]
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-01-11T00:00:00Z",
+            "cap": 3
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2029-01-10T00:00:00Z",
+            "cap": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "new-year-full-four-device-price",
+      "criteria": [
+        "AC-2",
+        "AC-4"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "activate",
+          "at": "2028-01-01T00:00:00Z",
+          "target": "paid/A",
+          "expect": {
+            "code": "applied"
+          }
+        },
+        {
+          "op": "quote",
+          "at": "2028-01-02T00:00:00Z",
+          "quantity": 1,
+          "ref": "q",
+          "order": "addon-q",
+          "valid_until": "2028-01-02T01:00:00Z",
+          "expect": {
+            "code": "quoted",
+            "reason": "ready",
+            "amount_minor": 900
+          }
+        },
+        {
+          "op": "addon",
+          "at": "2028-01-02T00:00:00Z",
+          "ref": "q",
+          "id": "pay-addon-q",
+          "order": "addon-q",
+          "paid_at": "2028-01-02T00:00:00Z",
+          "received_at": "2028-01-02T00:00:00Z",
+          "amount_minor": 900,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 900
+          }
+        },
+        {
+          "op": "paid",
+          "at": "2028-01-03T00:00:00Z",
+          "id": "pay-B",
+          "order": "order-B",
+          "ref": "B",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 365,
+          "devices": 4,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-03T00:00:00Z",
+          "received_at": "2028-01-03T00:00:00Z",
+          "amount_minor": 37500,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 37500
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "periods": [
+              {
+                "ref": "paid/B",
+                "start": "2028-01-11T00:00:00Z",
+                "end": "2029-01-10T00:00:00Z",
+                "devices": 4,
+                "amount_minor": 37500
+              }
+            ]
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-01-11T00:00:00Z",
+            "cap": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "paid-paid-bonus-base-only",
+      "criteria": [
+        "AC-5",
+        "AC-7"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 10,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 8000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 8000
+          }
+        },
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-B",
+          "order": "order-B",
+          "ref": "B",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 10,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 8000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 8000
+          }
+        },
+        {
+          "op": "nonpaid",
+          "at": "2028-01-01T00:00:00Z",
+          "ref": "bonus",
+          "kind": "operator",
+          "actor": "owner",
+          "reason": "synthetic nonpaid source",
+          "policy_id": "ordinary",
+          "days": 3,
+          "expect": {
+            "code": "granted"
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "periods": [
+              {
+                "ref": "operator/bonus",
+                "start": "2028-01-21T00:00:00Z",
+                "end": "2028-01-24T00:00:00Z",
+                "devices": 3,
+                "amount_minor": 0
+              }
+            ],
+            "money_count": 2
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-01-21T00:00:00Z",
+            "cap": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "trial-then-paid",
+      "criteria": [
+        "AC-5",
+        "AC-7"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "nonpaid",
+          "at": "2028-01-01T00:00:00Z",
+          "ref": "trial",
+          "kind": "trial",
+          "actor": "owner",
+          "reason": "synthetic nonpaid source",
+          "policy_id": "ordinary",
+          "days": 2,
+          "expect": {
+            "code": "granted"
+          }
+        },
+        {
+          "op": "paid",
+          "at": "2028-01-02T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T01:00:00Z",
+          "received_at": "2028-01-02T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "periods": [
+              {
+                "ref": "trial/trial",
+                "start": "2028-01-01T00:00:00Z",
+                "end": "2028-01-03T00:00:00Z",
+                "devices": 3
+              },
+              {
+                "ref": "paid/A",
+                "start": "2028-01-03T00:00:00Z",
+                "end": "2028-01-13T00:00:00Z",
+                "devices": 3,
+                "paid_at": "2028-01-01T01:00:00Z",
+                "received_at": "2028-01-02T00:00:00Z"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "negative-targeted-gap",
+      "criteria": [
+        "AC-5",
+        "AC-7",
+        "BOUNDARY"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "nonpaid",
+          "at": "2028-01-01T00:00:00Z",
+          "ref": "bonus",
+          "kind": "operator",
+          "actor": "owner",
+          "reason": "synthetic nonpaid source",
+          "policy_id": "ordinary",
+          "days": 3,
+          "expect": {
+            "code": "granted"
+          }
+        },
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "preview",
+          "at": "2028-01-01T00:00:00Z",
+          "ref": "p",
+          "id": "adjust-p",
+          "target": "operator/bonus",
+          "actor": "owner",
+          "reason": "targeted unused correction",
+          "seconds": 86400,
+          "expect": {
+            "code": "previewed",
+            "end": "2028-01-03T00:00:00Z",
+            "unchanged": true
+          }
+        },
+        {
+          "op": "adjust",
+          "ref": "p",
+          "expect": {
+            "code": "adjusted"
+          }
+        },
+        {
+          "op": "adjust",
+          "ref": "p",
+          "expect": {
+            "code": "replayed",
+            "unchanged": true
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "adjustment_count": 1,
+            "money_count": 1,
+            "periods": [
+              {
+                "ref": "operator/bonus",
+                "start": "2028-01-01T00:00:00Z",
+                "end": "2028-01-03T00:00:00Z",
+                "devices": 3
+              },
+              {
+                "ref": "paid/A",
+                "start": "2028-01-04T00:00:00Z",
+                "end": "2028-01-14T00:00:00Z",
+                "devices": 3
+              }
+            ]
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-01-03T00:00:00Z",
+            "cap": 0
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-01-04T00:00:00Z",
+            "cap": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "negative-used-time-protected",
+      "criteria": [
+        "AC-5"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "nonpaid",
+          "at": "2028-01-01T00:00:00Z",
+          "ref": "bonus",
+          "kind": "operator",
+          "actor": "owner",
+          "reason": "synthetic nonpaid source",
+          "policy_id": "ordinary",
+          "days": 3,
+          "expect": {
+            "code": "granted"
+          }
+        },
+        {
+          "op": "preview",
+          "at": "2028-01-03T01:00:00Z",
+          "ref": "p",
+          "id": "adjust-p",
+          "target": "operator/bonus",
+          "actor": "owner",
+          "reason": "targeted unused correction",
+          "seconds": 172800,
+          "expect": {
+            "code": "used_rights_protected",
+            "unchanged": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "negative-paid-requires-resolution",
+      "criteria": [
+        "AC-5"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "preview",
+          "at": "2028-01-01T00:00:00Z",
+          "ref": "p",
+          "id": "adjust-p",
+          "target": "paid/A",
+          "actor": "owner",
+          "reason": "targeted unused correction",
+          "seconds": 86400,
+          "expect": {
+            "code": "paid_resolution_required",
+            "unchanged": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "negative-owner-boundary",
+      "criteria": [
+        "AC-5"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "nonpaid",
+          "at": "2028-01-01T00:00:00Z",
+          "ref": "bonus",
+          "kind": "operator",
+          "actor": "owner",
+          "reason": "synthetic nonpaid source",
+          "policy_id": "ordinary",
+          "days": 3,
+          "expect": {
+            "code": "granted"
+          }
+        },
+        {
+          "op": "preview",
+          "at": "2028-01-01T00:00:00Z",
+          "ref": "p",
+          "id": "adjust-p",
+          "target": "operator/bonus",
+          "actor": "moderator",
+          "reason": "targeted unused correction",
+          "seconds": 86400,
+          "expect": {
+            "code": "invalid_input",
+            "unchanged": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "negative-stale-preview",
+      "criteria": [
+        "AC-5",
+        "AC-3"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "nonpaid",
+          "at": "2028-01-01T00:00:00Z",
+          "ref": "bonus",
+          "kind": "operator",
+          "actor": "owner",
+          "reason": "synthetic nonpaid source",
+          "policy_id": "ordinary",
+          "days": 3,
+          "expect": {
+            "code": "granted"
+          }
+        },
+        {
+          "op": "preview",
+          "at": "2028-01-01T00:00:00Z",
+          "ref": "p",
+          "id": "adjust-p",
+          "target": "operator/bonus",
+          "actor": "owner",
+          "reason": "targeted unused correction",
+          "seconds": 86400,
+          "expect": {
+            "code": "previewed"
+          }
+        },
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "adjust",
+          "ref": "p",
+          "expect": {
+            "code": "stale_revision",
+            "unchanged": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "activation-delay-once-with-tail",
+      "criteria": [
+        "AC-6",
+        "AC-7"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2027-12-31T23:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-B",
+          "order": "order-B",
+          "ref": "B",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 2,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "nonpaid",
+          "at": "2028-01-01T00:00:00Z",
+          "ref": "bonus",
+          "kind": "operator",
+          "actor": "owner",
+          "reason": "synthetic nonpaid source",
+          "policy_id": "ordinary",
+          "days": 3,
+          "expect": {
+            "code": "granted"
+          }
+        },
+        {
+          "op": "activate",
+          "at": "2028-01-01T02:00:00Z",
+          "target": "paid/A",
+          "expect": {
+            "code": "applied"
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "compensation_count": 1,
+            "periods": [
+              {
+                "ref": "paid/A",
+                "start": "2028-01-01T02:00:00Z",
+                "end": "2028-01-11T02:00:00Z",
+                "devices": 3,
+                "paid_at": "2027-12-31T23:00:00Z",
+                "received_at": "2028-01-01T00:00:00Z",
+                "applied_at": "2028-01-01T02:00:00Z"
+              },
+              {
+                "ref": "paid/B",
+                "start": "2028-01-11T02:00:00Z",
+                "end": "2028-01-13T02:00:00Z",
+                "devices": 3
+              },
+              {
+                "ref": "operator/bonus",
+                "start": "2028-01-13T02:00:00Z",
+                "end": "2028-01-16T02:00:00Z",
+                "devices": 3
+              }
+            ]
+          }
+        },
+        {
+          "op": "activate",
+          "at": "2028-01-02T03:00:00Z",
+          "target": "paid/A",
+          "expect": {
+            "code": "replayed",
+            "unchanged": true
+          }
+        },
+        {
+          "op": "paid",
+          "at": "2028-01-02T03:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2027-12-31T23:00:00Z",
+          "received_at": "2028-01-02T03:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "replayed",
+            "start": "2028-01-01T02:00:00Z",
+            "end": "2028-01-11T02:00:00Z",
+            "unchanged": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "continuous-boundary-not-shifted",
+      "criteria": [
+        "AC-6",
+        "BOUNDARY"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "activate",
+          "at": "2028-01-01T00:00:00Z",
+          "target": "paid/A",
+          "expect": {
+            "code": "applied"
+          }
+        },
+        {
+          "op": "paid",
+          "at": "2028-01-02T00:00:00Z",
+          "id": "pay-B",
+          "order": "order-B",
+          "ref": "B",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-02T00:00:00Z",
+          "received_at": "2028-01-02T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "activate",
+          "at": "2028-01-11T03:00:00Z",
+          "target": "paid/B",
+          "expect": {
+            "code": "applied"
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "compensation_count": 1,
+            "periods": [
+              {
+                "ref": "paid/B",
+                "start": "2028-01-11T00:00:00Z",
+                "end": "2028-01-21T00:00:00Z",
+                "devices": 3,
+                "applied_at": "2028-01-11T03:00:00Z"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "future-activation-not-due",
+      "criteria": [
+        "AC-6"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-B",
+          "order": "order-B",
+          "ref": "B",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "activate",
+          "at": "2028-01-02T00:00:00Z",
+          "target": "paid/B",
+          "expect": {
+            "code": "not_due",
+            "unchanged": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "timely-paid-late-received-explicit-resolution",
+      "criteria": [
+        "AC-7"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "activate",
+          "at": "2028-01-01T00:00:00Z",
+          "target": "paid/A",
+          "expect": {
+            "code": "applied"
+          }
+        },
+        {
+          "op": "quote",
+          "at": "2028-01-02T00:00:00Z",
+          "quantity": 1,
+          "ref": "q",
+          "order": "addon-q",
+          "valid_until": "2028-01-02T01:00:00Z",
+          "expect": {
+            "code": "quoted",
+            "reason": "ready"
+          }
+        },
+        {
+          "op": "addon",
+          "at": "2028-01-02T01:00:00Z",
+          "ref": "q",
+          "id": "pay-addon-q",
+          "order": "addon-q",
+          "paid_at": "2028-01-02T00:30:00Z",
+          "received_at": "2028-01-02T01:00:00Z",
+          "amount_minor": 900,
+          "expect": {
+            "code": "resolution_required",
+            "reason": "quote_expired"
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "money_count": 2,
+            "addon_count": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "paid-exact-quote-end-expired",
+      "criteria": [
+        "AC-7",
+        "BOUNDARY"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "quote",
+          "at": "2028-01-02T00:00:00Z",
+          "quantity": 1,
+          "ref": "q",
+          "order": "addon-q",
+          "valid_until": "2028-01-02T01:00:00Z",
+          "expect": {
+            "code": "quoted",
+            "reason": "ready"
+          }
+        },
+        {
+          "op": "addon",
+          "at": "2028-01-02T01:00:01Z",
+          "ref": "q",
+          "id": "pay-addon-q",
+          "order": "addon-q",
+          "paid_at": "2028-01-02T01:00:00Z",
+          "received_at": "2028-01-02T01:00:01Z",
+          "amount_minor": 900,
+          "expect": {
+            "code": "resolution_required",
+            "reason": "quote_expired"
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "money_count": 2,
+            "addon_count": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "old-quote-no-new-period-carry",
+      "criteria": [
+        "AC-2",
+        "AC-7"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "activate",
+          "at": "2028-01-01T00:00:00Z",
+          "target": "paid/A",
+          "expect": {
+            "code": "applied"
+          }
+        },
+        {
+          "op": "paid",
+          "at": "2028-01-02T00:00:00Z",
+          "id": "pay-B",
+          "order": "order-B",
+          "ref": "B",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-02T00:00:00Z",
+          "received_at": "2028-01-02T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "quote",
+          "at": "2028-01-10T23:00:00Z",
+          "quantity": 1,
+          "ref": "q",
+          "order": "addon-q",
+          "valid_until": "2028-01-11T00:00:00Z",
+          "expect": {
+            "code": "quoted",
+            "reason": "ready",
+            "amount_minor": 4
+          }
+        },
+        {
+          "op": "addon",
+          "at": "2028-01-11T00:00:00Z",
+          "ref": "q",
+          "id": "pay-addon-q",
+          "order": "addon-q",
+          "paid_at": "2028-01-11T00:00:00Z",
+          "received_at": "2028-01-11T00:00:00Z",
+          "amount_minor": 4,
+          "expect": {
+            "code": "resolution_required",
+            "reason": "quote_expired"
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "money_count": 3,
+            "addon_count": 0
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-01-11T00:00:00Z",
+            "cap": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "quote-revision-stale-money-retained",
+      "criteria": [
+        "AC-3",
+        "AC-7"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "activate",
+          "at": "2028-01-01T00:00:00Z",
+          "target": "paid/A",
+          "expect": {
+            "code": "applied"
+          }
+        },
+        {
+          "op": "quote",
+          "at": "2028-01-02T00:00:00Z",
+          "quantity": 1,
+          "ref": "q",
+          "order": "addon-q",
+          "valid_until": "2028-01-02T01:00:00Z",
+          "expect": {
+            "code": "quoted",
+            "reason": "ready"
+          }
+        },
+        {
+          "op": "paid",
+          "at": "2028-01-02T00:00:00Z",
+          "id": "pay-B",
+          "order": "order-B",
+          "ref": "B",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-02T00:00:00Z",
+          "received_at": "2028-01-02T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "addon",
+          "at": "2028-01-02T00:00:00Z",
+          "ref": "q",
+          "id": "pay-addon-q",
+          "order": "addon-q",
+          "paid_at": "2028-01-02T00:00:00Z",
+          "received_at": "2028-01-02T00:00:00Z",
+          "amount_minor": 900,
+          "expect": {
+            "code": "resolution_required",
+            "reason": "stale_quote"
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "period_count": 2,
+            "money_count": 3,
+            "addon_count": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "wrong-amount-no-grant",
+      "criteria": [
+        "AC-4",
+        "AC-7"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "quote",
+          "at": "2028-01-02T00:00:00Z",
+          "quantity": 1,
+          "ref": "q",
+          "order": "addon-q",
+          "valid_until": "2028-01-02T01:00:00Z",
+          "expect": {
+            "code": "quoted",
+            "reason": "ready"
+          }
+        },
+        {
+          "op": "addon",
+          "at": "2028-01-02T00:00:00Z",
+          "ref": "q",
+          "id": "pay-addon-q",
+          "order": "addon-q",
+          "paid_at": "2028-01-02T00:00:00Z",
+          "received_at": "2028-01-02T00:00:00Z",
+          "amount_minor": 899,
+          "expect": {
+            "code": "resolution_required",
+            "reason": "payment_amount_mismatch"
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "money_count": 2,
+            "addon_count": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "distinct-payments-same-order",
+      "criteria": [
+        "AC-3",
+        "AC-7"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-B",
+          "order": "order-A",
+          "ref": "B",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "resolution_required",
+            "reason": "duplicate_order_payment"
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "money_count": 2,
+            "period_count": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "same-payment-mutated-conflict",
+      "criteria": [
+        "AC-3"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 999,
+          "expect": {
+            "code": "replay_conflict",
+            "unchanged": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "nonpaid-replay",
+      "criteria": [
+        "AC-3",
+        "AC-5"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "nonpaid",
+          "at": "2028-01-01T00:00:00Z",
+          "ref": "bonus",
+          "kind": "operator",
+          "actor": "owner",
+          "reason": "synthetic nonpaid source",
+          "policy_id": "ordinary",
+          "days": 3,
+          "expect": {
+            "code": "granted"
+          }
+        },
+        {
+          "op": "nonpaid",
+          "at": "2028-01-01T00:00:00Z",
+          "ref": "bonus",
+          "kind": "operator",
+          "actor": "owner",
+          "reason": "synthetic nonpaid source",
+          "policy_id": "ordinary",
+          "days": 3,
+          "expect": {
+            "code": "replayed",
+            "unchanged": true
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "money_count": 0,
+            "period_count": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "nonpaid-replay-conflict",
+      "criteria": [
+        "AC-3",
+        "AC-5"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "nonpaid",
+          "at": "2028-01-01T00:00:00Z",
+          "ref": "bonus",
+          "kind": "operator",
+          "actor": "owner",
+          "reason": "synthetic nonpaid source",
+          "policy_id": "ordinary",
+          "days": 3,
+          "expect": {
+            "code": "granted"
+          }
+        },
+        {
+          "op": "nonpaid",
+          "at": "2028-01-01T00:00:00Z",
+          "ref": "bonus",
+          "kind": "operator",
+          "actor": "owner",
+          "reason": "synthetic nonpaid source",
+          "policy_id": "ordinary",
+          "days": 4,
+          "expect": {
+            "code": "replay_conflict",
+            "unchanged": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "incompatible-future-money-retained",
+      "criteria": [
+        "AC-2",
+        "AC-7"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 10,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 8000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 8000
+          }
+        },
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-B",
+          "order": "order-B",
+          "ref": "B",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-C",
+          "order": "order-C",
+          "ref": "C",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 4,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 2000,
+          "expect": {
+            "code": "resolution_required",
+            "reason": "incompatible_future_configuration"
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "period_count": 2,
+            "money_count": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "compatible-multiple-future-sources",
+      "criteria": [
+        "AC-1",
+        "AC-2"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-B",
+          "order": "order-B",
+          "ref": "B",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 5,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-C",
+          "order": "order-C",
+          "ref": "C",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "periods": [
+              {
+                "ref": "paid/A",
+                "start": "2028-01-01T00:00:00Z",
+                "end": "2028-01-11T00:00:00Z",
+                "devices": 3
+              },
+              {
+                "ref": "paid/B",
+                "start": "2028-01-11T00:00:00Z",
+                "end": "2028-01-16T00:00:00Z",
+                "devices": 3
+              },
+              {
+                "ref": "paid/C",
+                "start": "2028-01-16T00:00:00Z",
+                "end": "2028-01-26T00:00:00Z",
+                "devices": 3
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "quote-cannot-outlive-period",
+      "criteria": [
+        "AC-7",
+        "BOUNDARY"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "quote",
+          "at": "2028-01-02T00:00:00Z",
+          "quantity": 1,
+          "ref": "q",
+          "order": "addon-q",
+          "valid_until": "2028-01-11T00:00:01Z",
+          "expect": {
+            "code": "invalid_quote_window",
+            "reason": "",
+            "unchanged": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "quote-at-period-end-no-active",
+      "criteria": [
+        "AC-7",
+        "BOUNDARY"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "quote",
+          "at": "2028-01-11T00:00:00Z",
+          "quantity": 1,
+          "ref": "q",
+          "order": "addon-q",
+          "valid_until": "2028-01-11T01:00:00Z",
+          "expect": {
+            "code": "active_paid_period_required",
+            "reason": "",
+            "unchanged": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "remove-full-unused-nonpaid-keep-paid-dates",
+      "criteria": [
+        "AC-5",
+        "BOUNDARY"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 1,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "nonpaid",
+          "at": "2028-01-01T00:00:00Z",
+          "ref": "bonus",
+          "kind": "operator",
+          "actor": "owner",
+          "reason": "synthetic nonpaid source",
+          "policy_id": "ordinary",
+          "days": 1,
+          "expect": {
+            "code": "granted"
+          }
+        },
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-B",
+          "order": "order-B",
+          "ref": "B",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 1,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "preview",
+          "at": "2028-01-01T00:00:00Z",
+          "ref": "p",
+          "id": "adjust-p",
+          "target": "operator/bonus",
+          "actor": "owner",
+          "reason": "targeted unused correction",
+          "seconds": 86400,
+          "expect": {
+            "code": "previewed"
+          }
+        },
+        {
+          "op": "adjust",
+          "ref": "p",
+          "expect": {
+            "code": "adjusted"
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "periods": [
+              {
+                "ref": "operator/bonus",
+                "start": "2028-01-02T00:00:00Z",
+                "end": "2028-01-02T00:00:00Z",
+                "devices": 3
+              },
+              {
+                "ref": "paid/B",
+                "start": "2028-01-03T00:00:00Z",
+                "end": "2028-01-04T00:00:00Z",
+                "devices": 3
+              }
+            ]
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-01-02T00:00:00Z",
+            "cap": 0
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-01-03T00:00:00Z",
+            "cap": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "last-nanosecond-half_up",
+      "criteria": [
+        "ROUNDING",
+        "BOUNDARY"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "quote",
+          "at": "2028-01-10T23:59:59.999999999Z",
+          "quantity": 1,
+          "ref": "q",
+          "order": "addon-q",
+          "valid_until": "2028-01-11T00:00:00Z",
+          "expect": {
+            "code": "quoted",
+            "reason": "zero_amount_requires_resolution",
+            "amount_minor": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "last-nanosecond-floor",
+      "criteria": [
+        "ROUNDING",
+        "BOUNDARY"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "floor",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "quote",
+          "at": "2028-01-10T23:59:59.999999999Z",
+          "quantity": 1,
+          "ref": "q",
+          "order": "addon-q",
+          "valid_until": "2028-01-11T00:00:00Z",
+          "expect": {
+            "code": "quoted",
+            "reason": "zero_amount_requires_resolution",
+            "amount_minor": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "last-nanosecond-ceil",
+      "criteria": [
+        "ROUNDING",
+        "BOUNDARY"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "ceil",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "quote",
+          "at": "2028-01-10T23:59:59.999999999Z",
+          "quantity": 1,
+          "ref": "q",
+          "order": "addon-q",
+          "valid_until": "2028-01-11T00:00:00Z",
+          "expect": {
+            "code": "quoted",
+            "reason": "ready",
+            "amount_minor": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "distinct-paid-received-applied-times",
+      "criteria": [
+        "AC-6",
+        "AC-7"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T02:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2027-12-31T23:59:00Z",
+          "received_at": "2028-01-01T01:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "activate",
+          "at": "2028-01-01T05:00:00Z",
+          "target": "paid/A",
+          "expect": {
+            "code": "applied"
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "periods": [
+              {
+                "ref": "paid/A",
+                "start": "2028-01-01T05:00:00Z",
+                "end": "2028-01-11T05:00:00Z",
+                "devices": 3,
+                "paid_at": "2027-12-31T23:59:00Z",
+                "received_at": "2028-01-01T01:00:00Z",
+                "applied_at": "2028-01-01T05:00:00Z"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "activation-separate-addon-explicit-resolution",
+      "criteria": [
+        "AC-6",
+        "AC-7"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "quote",
+          "at": "2028-01-02T00:00:00Z",
+          "quantity": 1,
+          "ref": "q",
+          "order": "addon-q",
+          "valid_until": "2028-01-02T01:00:00Z",
+          "expect": {
+            "code": "quoted",
+            "reason": "ready"
+          }
+        },
+        {
+          "op": "addon",
+          "at": "2028-01-02T00:00:00Z",
+          "ref": "q",
+          "id": "pay-addon-q",
+          "order": "addon-q",
+          "paid_at": "2028-01-02T00:00:00Z",
+          "received_at": "2028-01-02T00:00:00Z",
+          "amount_minor": 900,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 900
+          }
+        },
+        {
+          "op": "activate",
+          "at": "2028-01-02T01:00:00Z",
+          "target": "paid/A",
+          "expect": {
+            "code": "resolution_required",
+            "reason": "addon_activation_conflict",
+            "unchanged": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "psp-minimum-never-uplift",
+      "criteria": [
+        "ROUNDING",
+        "AC-4"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1000
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "quote",
+          "at": "2028-01-02T00:00:00Z",
+          "quantity": 1,
+          "ref": "q",
+          "order": "addon-q",
+          "valid_until": "2028-01-02T01:00:00Z",
+          "expect": {
+            "code": "quoted",
+            "reason": "below_psp_minimum",
+            "amount_minor": 900
+          }
+        },
+        {
+          "op": "addon",
+          "at": "2028-01-02T00:00:00Z",
+          "ref": "q",
+          "id": "pay-addon-q",
+          "order": "addon-q",
+          "paid_at": "2028-01-02T00:00:00Z",
+          "received_at": "2028-01-02T00:00:00Z",
+          "amount_minor": 900,
+          "expect": {
+            "code": "resolution_required",
+            "reason": "below_psp_minimum"
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "money_count": 2,
+            "addon_count": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "zero-price-never-free-paid-right",
+      "criteria": [
+        "ROUNDING",
+        "AC-4"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 0,
+            "seat_rate_minor": 0,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 0,
+          "expect": {
+            "code": "resolution_required",
+            "reason": "zero_amount_requires_resolution"
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "money_count": 1,
+            "period_count": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "duration-overflow-preserves-money",
+      "criteria": [
+        "AC-7",
+        "BOUNDARY"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 9223372036854775807,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "resolution_required",
+            "reason": "duration_overflow"
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "money_count": 1,
+            "period_count": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "device-overflow-preserves-money",
+      "criteria": [
+        "AC-4",
+        "BOUNDARY"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 1,
+            "rate_basis_seconds": 9223372036854775807,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "quote",
+          "at": "2028-01-02T00:00:00Z",
+          "quantity": 9223372036854775807,
+          "ref": "q",
+          "order": "addon-q",
+          "valid_until": "2028-01-02T01:00:00Z",
+          "expect": {
+            "code": "quoted",
+            "reason": "ready",
+            "amount_minor": 777600
+          }
+        },
+        {
+          "op": "addon",
+          "at": "2028-01-02T00:00:00Z",
+          "ref": "q",
+          "id": "pay-addon-q",
+          "order": "addon-q",
+          "paid_at": "2028-01-02T00:00:00Z",
+          "received_at": "2028-01-02T00:00:00Z",
+          "amount_minor": 777600,
+          "expect": {
+            "code": "resolution_required",
+            "reason": "devices_overflow"
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "money_count": 2,
+            "addon_count": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "invalid-nonpaid-source",
+      "criteria": [
+        "AC-5"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "nonpaid",
+          "at": "2028-01-01T00:00:00Z",
+          "ref": "bonus",
+          "kind": "paid",
+          "actor": "owner",
+          "reason": "synthetic nonpaid source",
+          "policy_id": "ordinary",
+          "days": 3,
+          "expect": {
+            "code": "invalid_nonpaid_source",
+            "unchanged": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "payment-permutation-AB",
+      "criteria": [
+        "AC-3"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 2,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-B",
+          "order": "order-B",
+          "ref": "B",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 3,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 2,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "replayed",
+            "unchanged": true
+          }
+        },
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-B",
+          "order": "order-B",
+          "ref": "B",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 3,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "replayed",
+            "unchanged": true
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "money_count": 2,
+            "period_count": 2,
+            "periods": [
+              {
+                "ref": "paid/A",
+                "start": "2028-01-01T00:00:00Z",
+                "end": "2028-01-03T00:00:00Z",
+                "devices": 3
+              },
+              {
+                "ref": "paid/B",
+                "start": "2028-01-03T00:00:00Z",
+                "end": "2028-01-06T00:00:00Z",
+                "devices": 3
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "payment-permutation-BA",
+      "criteria": [
+        "AC-3"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-B",
+          "order": "order-B",
+          "ref": "B",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 3,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 2,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-B",
+          "order": "order-B",
+          "ref": "B",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 3,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "replayed",
+            "unchanged": true
+          }
+        },
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 2,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "replayed",
+            "unchanged": true
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "money_count": 2,
+            "period_count": 2,
+            "periods": [
+              {
+                "ref": "paid/B",
+                "start": "2028-01-01T00:00:00Z",
+                "end": "2028-01-04T00:00:00Z",
+                "devices": 3
+              },
+              {
+                "ref": "paid/A",
+                "start": "2028-01-04T00:00:00Z",
+                "end": "2028-01-06T00:00:00Z",
+                "devices": 3
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fractional-cent-addon-half_up",
+      "criteria": [
+        "ROUNDING",
+        "AC-4"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 2,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 101,
+            "rate_basis_seconds": 172800,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "activate",
+          "at": "2028-01-01T00:00:00Z",
+          "target": "paid/A",
+          "expect": {
+            "code": "applied"
+          }
+        },
+        {
+          "op": "quote",
+          "at": "2028-01-02T00:00:00Z",
+          "quantity": 1,
+          "ref": "q",
+          "order": "addon-q",
+          "valid_until": "2028-01-02T01:00:00Z",
+          "expect": {
+            "code": "quoted",
+            "reason": "ready",
+            "amount_minor": 51
+          }
+        },
+        {
+          "op": "addon",
+          "at": "2028-01-02T00:00:00Z",
+          "ref": "q",
+          "id": "pay-addon-q",
+          "order": "addon-q",
+          "paid_at": "2028-01-02T00:00:00Z",
+          "received_at": "2028-01-02T00:00:00Z",
+          "amount_minor": 51,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 51
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-01-02T00:00:00Z",
+            "cap": 4
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-01-03T00:00:00Z",
+            "cap": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "fractional-cent-addon-floor",
+      "criteria": [
+        "ROUNDING",
+        "AC-4"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 2,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 101,
+            "rate_basis_seconds": 172800,
+            "rounding": "floor",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "activate",
+          "at": "2028-01-01T00:00:00Z",
+          "target": "paid/A",
+          "expect": {
+            "code": "applied"
+          }
+        },
+        {
+          "op": "quote",
+          "at": "2028-01-02T00:00:00Z",
+          "quantity": 1,
+          "ref": "q",
+          "order": "addon-q",
+          "valid_until": "2028-01-02T01:00:00Z",
+          "expect": {
+            "code": "quoted",
+            "reason": "ready",
+            "amount_minor": 50
+          }
+        },
+        {
+          "op": "addon",
+          "at": "2028-01-02T00:00:00Z",
+          "ref": "q",
+          "id": "pay-addon-q",
+          "order": "addon-q",
+          "paid_at": "2028-01-02T00:00:00Z",
+          "received_at": "2028-01-02T00:00:00Z",
+          "amount_minor": 50,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 50
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-01-02T00:00:00Z",
+            "cap": 4
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-01-03T00:00:00Z",
+            "cap": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "fractional-cent-addon-ceil",
+      "criteria": [
+        "ROUNDING",
+        "AC-4"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 2,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 101,
+            "rate_basis_seconds": 172800,
+            "rounding": "ceil",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "activate",
+          "at": "2028-01-01T00:00:00Z",
+          "target": "paid/A",
+          "expect": {
+            "code": "applied"
+          }
+        },
+        {
+          "op": "quote",
+          "at": "2028-01-02T00:00:00Z",
+          "quantity": 1,
+          "ref": "q",
+          "order": "addon-q",
+          "valid_until": "2028-01-02T01:00:00Z",
+          "expect": {
+            "code": "quoted",
+            "reason": "ready",
+            "amount_minor": 51
+          }
+        },
+        {
+          "op": "addon",
+          "at": "2028-01-02T00:00:00Z",
+          "ref": "q",
+          "id": "pay-addon-q",
+          "order": "addon-q",
+          "paid_at": "2028-01-02T00:00:00Z",
+          "received_at": "2028-01-02T00:00:00Z",
+          "amount_minor": 51,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 51
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-01-02T00:00:00Z",
+            "cap": 4
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-01-03T00:00:00Z",
+            "cap": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "negative-time-advanced-after-preview",
+      "criteria": [
+        "AC-5"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "nonpaid",
+          "at": "2028-01-01T00:00:00Z",
+          "ref": "bonus",
+          "kind": "operator",
+          "actor": "owner",
+          "reason": "synthetic nonpaid source",
+          "policy_id": "ordinary",
+          "days": 3,
+          "expect": {
+            "code": "granted"
+          }
+        },
+        {
+          "op": "preview",
+          "at": "2028-01-01T00:00:00Z",
+          "ref": "p",
+          "id": "adjust-p",
+          "target": "operator/bonus",
+          "actor": "owner",
+          "reason": "targeted unused correction",
+          "seconds": 172800,
+          "expect": {
+            "code": "previewed"
+          }
+        },
+        {
+          "op": "adjust",
+          "at": "2028-01-03T00:00:00Z",
+          "ref": "p",
+          "expect": {
+            "code": "used_rights_protected",
+            "unchanged": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "paid-bonus-permutation-paid-first",
+      "criteria": [
+        "AC-3",
+        "AC-5"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 2,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "nonpaid",
+          "at": "2028-01-01T00:00:00Z",
+          "ref": "bonus",
+          "kind": "operator",
+          "actor": "owner",
+          "reason": "synthetic nonpaid source",
+          "policy_id": "ordinary",
+          "days": 3,
+          "expect": {
+            "code": "granted"
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "money_count": 1,
+            "period_count": 2,
+            "periods": [
+              {
+                "ref": "paid/A",
+                "start": "2028-01-01T00:00:00Z",
+                "end": "2028-01-03T00:00:00Z",
+                "devices": 3
+              },
+              {
+                "ref": "operator/bonus",
+                "start": "2028-01-03T00:00:00Z",
+                "end": "2028-01-06T00:00:00Z",
+                "devices": 3
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "paid-bonus-permutation-bonus-first",
+      "criteria": [
+        "AC-3",
+        "AC-5"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "nonpaid",
+          "at": "2028-01-01T00:00:00Z",
+          "ref": "bonus",
+          "kind": "operator",
+          "actor": "owner",
+          "reason": "synthetic nonpaid source",
+          "policy_id": "ordinary",
+          "days": 3,
+          "expect": {
+            "code": "granted"
+          }
+        },
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 2,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "money_count": 1,
+            "period_count": 2,
+            "periods": [
+              {
+                "ref": "operator/bonus",
+                "start": "2028-01-01T00:00:00Z",
+                "end": "2028-01-04T00:00:00Z",
+                "devices": 3
+              },
+              {
+                "ref": "paid/A",
+                "start": "2028-01-04T00:00:00Z",
+                "end": "2028-01-06T00:00:00Z",
+                "devices": 3
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "source-promo_days-replay",
+      "criteria": [
+        "AC-3",
+        "AC-5"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "nonpaid",
+          "at": "2028-01-01T00:00:00Z",
+          "ref": "bonus",
+          "kind": "promo_days",
+          "actor": "owner",
+          "reason": "synthetic nonpaid source",
+          "policy_id": "ordinary",
+          "days": 3,
+          "expect": {
+            "code": "granted"
+          }
+        },
+        {
+          "op": "nonpaid",
+          "at": "2028-01-01T00:00:00Z",
+          "ref": "bonus",
+          "kind": "promo_days",
+          "actor": "owner",
+          "reason": "synthetic nonpaid source",
+          "policy_id": "ordinary",
+          "days": 3,
+          "expect": {
+            "code": "replayed",
+            "unchanged": true
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "money_count": 0,
+            "period_count": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "source-automation-replay",
+      "criteria": [
+        "AC-3",
+        "AC-5"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "nonpaid",
+          "at": "2028-01-01T00:00:00Z",
+          "ref": "bonus",
+          "kind": "automation",
+          "actor": "owner",
+          "reason": "synthetic nonpaid source",
+          "policy_id": "ordinary",
+          "days": 3,
+          "expect": {
+            "code": "granted"
+          }
+        },
+        {
+          "op": "nonpaid",
+          "at": "2028-01-01T00:00:00Z",
+          "ref": "bonus",
+          "kind": "automation",
+          "actor": "owner",
+          "reason": "synthetic nonpaid source",
+          "policy_id": "ordinary",
+          "days": 3,
+          "expect": {
+            "code": "replayed",
+            "unchanged": true
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "money_count": 0,
+            "period_count": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "addon-never-backdated-to-paid-at",
+      "criteria": [
+        "AC-2",
+        "AC-7"
+      ],
+      "clock": "2028-01-01T00:00:00Z",
+      "steps": [
+        {
+          "op": "paid",
+          "at": "2028-01-01T00:00:00Z",
+          "id": "pay-A",
+          "order": "order-A",
+          "ref": "A",
+          "actor": "fixture-server",
+          "reason": "synthetic verified order",
+          "days": 10,
+          "devices": 3,
+          "terms": {
+            "tariff_id": "fixture-only",
+            "revision": 1,
+            "policy_id": "ordinary",
+            "base_minor": 1000,
+            "seat_rate_minor": 100,
+            "rate_basis_seconds": 86400,
+            "rounding": "half_up",
+            "psp_minimum_minor": 1
+          },
+          "paid_at": "2028-01-01T00:00:00Z",
+          "received_at": "2028-01-01T00:00:00Z",
+          "amount_minor": 1000,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 1000
+          }
+        },
+        {
+          "op": "activate",
+          "at": "2028-01-01T00:00:00Z",
+          "target": "paid/A",
+          "expect": {
+            "code": "applied"
+          }
+        },
+        {
+          "op": "quote",
+          "at": "2028-01-02T00:00:00Z",
+          "quantity": 1,
+          "ref": "q",
+          "order": "addon-q",
+          "valid_until": "2028-01-02T01:00:00Z",
+          "expect": {
+            "code": "quoted",
+            "reason": "ready"
+          }
+        },
+        {
+          "op": "addon",
+          "at": "2028-01-02T00:30:00Z",
+          "ref": "q",
+          "id": "pay-addon-q",
+          "order": "addon-q",
+          "paid_at": "2028-01-02T00:10:00Z",
+          "received_at": "2028-01-02T00:20:00Z",
+          "amount_minor": 900,
+          "expect": {
+            "code": "granted",
+            "amount_minor": 900,
+            "start": "2028-01-02T00:30:00Z",
+            "end": "2028-01-11T00:00:00Z"
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-01-02T00:29:59Z",
+            "cap": 3
+          }
+        },
+        {
+          "op": "assert",
+          "expect": {
+            "code": "observed",
+            "cap_at": "2028-01-02T00:30:00Z",
+            "cap": 4
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+# Future deployment overlay, never applied by development tests to existing data.
+# Explicit reviewed values only; queue data must never use cache eviction.
+services:
+  redis:
+    mem_limit: ${FUSION_REDIS_MEMORY:?reviewed Redis container memory required}
+    memswap_limit: ${FUSION_REDIS_MEMORY:?reviewed Redis container memory required}
+    cpus: ${FUSION_REDIS_CPUS:?reviewed Redis CPU budget required}
+    pids_limit: ${FUSION_REDIS_PIDS:?reviewed Redis PID budget required}
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - always
+      - --maxmemory
+      - ${FUSION_REDIS_MAXMEMORY_BYTES:?reviewed Redis queue memory required}
+      - --maxmemory-policy
+      - noeviction
+    logging:
+      driver: json-file
+      options:
+        max-size: ${FUSION_REDIS_LOG_MAX_SIZE:?reviewed Redis log size required}
+        max-file: ${FUSION_REDIS_LOG_MAX_FILES:?reviewed Redis log count required}

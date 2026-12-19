@@ -1,0 +1,12 @@
+{
+  "format": "remnawave-independent-backup-inventory-v1",
+  "instance_id": "",
+  "snapshot_at_utc": "",
+  "artifacts": [
+    {"id": "panel-db", "kind": "database", "encrypted_reference": "", "sha256": "", "encryption": ""},
+    {"id": "panel-config", "kind": "configuration", "encrypted_reference": "", "sha256": "", "encryption": ""},
+    {"id": "panel-secrets", "kind": "required-secrets", "encrypted_reference": "", "sha256": "", "encryption": ""},
+    {"id": "node-config", "kind": "node-configuration", "encrypted_reference": "", "sha256": "", "encryption": ""}
+  ],
+  "nodes": [{"id": "", "software_version": "", "configuration_artifact": "node-config"}]
+}

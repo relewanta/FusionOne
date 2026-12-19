@@ -1,0 +1,13 @@
+{
+  "scope": "synthetic_only; no launch pricing or remote capabilities",
+  "policy": {
+    "id": "30000000-0000-4000-8000-000000000001", "revision": 1,
+    "included_devices": 3,
+    "squad_uuids": ["40000000-0000-4000-8000-000000000002", "40000000-0000-4000-8000-000000000001"]
+  },
+  "offers": [
+    {"id":"50000000-0000-4000-8000-000000000001","policy_id":"30000000-0000-4000-8000-000000000001","revision":1,"duration_days":1,"base_minor":101,"seat_rate_minor":103,"rate_basis_seconds":86400,"psp_minimum_minor":1,"included_devices":3,"currency":"RUB","sale_state":"available","rounding_policy":"half_up"},
+    {"id":"50000000-0000-4000-8000-000000000002","policy_id":"30000000-0000-4000-8000-000000000001","revision":2,"duration_days":2,"base_minor":202,"seat_rate_minor":207,"rate_basis_seconds":172800,"psp_minimum_minor":1,"included_devices":3,"currency":"RUB","sale_state":"available","rounding_policy":"floor"},
+    {"id":"50000000-0000-4000-8000-000000000003","policy_id":"30000000-0000-4000-8000-000000000001","revision":3,"duration_days":31,"base_minor":303,"seat_rate_minor":401,"rate_basis_seconds":2678400,"psp_minimum_minor":1,"included_devices":3,"currency":"RUB","sale_state":"available","rounding_policy":"ceil"}
+  ]
+}

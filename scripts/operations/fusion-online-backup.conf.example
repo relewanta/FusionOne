@@ -1,0 +1,22 @@
+# TEMPLATE ONLY. Do not enable before current artifact/role/transfer/restore proof.
+# Install an owner-private copy manually only when separately authorized.
+# Every value is explicit; blank/unknown bindings must fail closed.
+FUSION_PROJECT=
+BACKUP_COMPOSE_FILE=
+BACKUP_CANDIDATE=
+BACKUP_DSN_FILE=
+BACKUP_DEST=
+BACKUP_PROJECT_ID=
+BACKUP_AGE_RECIPIENT=
+BACKUP_TIMEOUT_SECONDS=
+BACKUP_MAX_CAPTURE_BYTES=
+BACKUP_MIN_FREE_BYTES=
+BACKUP_KEEP=
+BACKUP_TRANSFER_HOOK=
+BACKUP_TRANSFER_TIMEOUT_SECONDS=
+BACKUP_STATUS_FILE=
+REMNAWAVE_BACKUP_INVENTORY=
+# The age private recovery identity is held OFF the source VPS, not in this file.
+# Transfer hook receives encrypted folder + ciphertext SHA; emits ONLY JSON:
+# {"sha256":"<matching ciphertext SHA>","acknowledged_at":<UTC Unix seconds>}
+# An exit0/receipt is transport acknowledgement, not independent G12 acceptance.

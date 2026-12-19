@@ -1,0 +1,174 @@
+@import "tailwindcss";
+@import "./fonts.css";
+@config "../../tailwind.config.js";
+
+
+@layer base {
+  :root {
+    --bg-app: #FFFFFF;
+    --bg-panel: #F4F4F5;
+    --bg-surface: rgba(0, 0, 0, 0.02);
+    --bg-surface-hover: rgba(0, 0, 0, 0.04);
+    --text-primary: #09090B;
+    --text-secondary: #71717A;
+    --text-tertiary: #A1A1AA;
+    --border-subtle: rgba(0, 0, 0, 0.08);
+    --border-strong: rgba(0, 0, 0, 0.16);
+    --shadow-glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.8), inset 0 -1px 0 rgba(0,0,0,0.05);
+    
+    --radius-sm: 6px;
+    --radius-base: 10px;
+    --radius-md: 14px;
+    --radius-macro: 20px;
+  }
+
+  html.dark {
+    --bg-app: #000000;
+    --bg-panel: #0A0A0A;
+    --bg-surface: #121212;
+    --bg-surface-hover: #1A1A1A;
+    --text-primary: #EDEDED;
+    --text-secondary: #A1A1AA;
+    --text-tertiary: #71717A;
+    --border-subtle: rgba(255, 255, 255, 0.06);
+    --border-strong: rgba(255, 255, 255, 0.12);
+    --shadow-glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.02);
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    min-height: 100dvh;
+    -webkit-tap-highlight-color: transparent;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  body.modal-open {
+    overflow: hidden;
+    touch-action: none;
+  }
+}
+
+@layer components {
+  /* Премиальный градиентный текст */
+  .text-glow-premium {
+    background: linear-gradient(to right, #ffffff, #818cf8, #3b82f6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  
+  /* Карточка с акцентом для рекомендованного тарифа */
+  .card-premium {
+    @apply bg-[linear-gradient(145deg,rgba(59,130,246,0.1),rgba(49,46,129,0.2))] border border-blue-500/40 shadow-[0_0_30px_rgba(59,130,246,0.15)] relative overflow-hidden;
+  }
+  
+  /* Карточка Urgency (подписка истекает) */
+  .card-danger {
+    @apply bg-[linear-gradient(145deg,rgba(244,63,94,0.1),rgba(159,18,57,0.2))] border border-rose-500/40 shadow-[0_0_30px_rgba(244,63,94,0.15)] relative overflow-hidden;
+  }
+
+  /* Мягкая подложка для иконок */
+  .icon-glass {
+    @apply w-10 h-10 rounded-xl bg-white/[0.04] border border-white/[0.08] backdrop-blur-md flex items-center justify-center shrink-0;
+  }
+  /* Базовые админские карточки */
+  .glass-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .glass-card-interactive {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .glass-card-interactive:hover {
+    background-color: var(--bg-surface-hover);
+    border-color: var(--border-strong);
+  }
+
+  .glass-panel {
+    background-color: var(--bg-panel);
+    border: 1px solid var(--border-subtle);
+  }
+
+  /* =========================================
+     PREMIUM DESIGN SYSTEM (Из HomeView)
+     ========================================= */
+  
+  /* Премиальная кнопка (используется на лендинге, в логине, дашборде и триале) */
+  .btn-primary-glow {
+    @apply bg-[linear-gradient(135deg,#3b82f6_0%,#6366f1_100%)] text-white font-bold shadow-[0_4px_14px_0_rgba(59,130,246,0.3)] border border-white/10 transition-all flex items-center justify-center gap-2;
+  }
+  .btn-primary-glow:hover {
+    @apply shadow-[0_6px_20px_0_rgba(59,130,246,0.5)] brightness-110;
+  }
+  .btn-primary-glow:active {
+    @apply scale-[0.98];
+  }
+  .btn-primary-glow:disabled {
+    @apply opacity-50 pointer-events-none;
+  }
+
+  /* Премиальная стеклянная карточка */
+  .glass-panel-premium {
+    @apply bg-white/[0.02] backdrop-blur-2xl border border-white/[0.08] shadow-2xl rounded-[32px];
+  }
+
+  /* Светящийся текст */
+  .text-glow-blue {
+    background: linear-gradient(to right, #ffffff, #93c5fd);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* ========================================= */
+
+  .admin-table th {
+    @apply text-xs font-medium text-slate-500 py-3.5 px-4 text-left border-b border-white/[0.04] select-none;
+  }
+
+  .admin-table td {
+    @apply py-3.5 px-4 border-b border-white/[0.02] text-sm text-slate-200;
+  }
+
+  .skeleton-shimmer {
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.02) 0%,
+      rgba(255, 255, 255, 0.05) 50%,
+      rgba(255, 255, 255, 0.02) 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 2s infinite linear;
+  }
+}
+
+@layer utilities {
+  .custom-scrollbar::-webkit-scrollbar { width: 4px; height: 4px; }
+  .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+  .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 9999px; }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.fade-enter-from {
+  opacity: 0;
+  transform: translateY(4px);
+}
+.fade-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}

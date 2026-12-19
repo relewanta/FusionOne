@@ -1,0 +1,9 @@
+[Unit]
+Description=Sync Fusion encrypted backups every 30 minutes
+
+[Timer]
+OnCalendar=*-*-* *:00,30:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

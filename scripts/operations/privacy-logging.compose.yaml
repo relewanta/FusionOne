@@ -1,0 +1,33 @@
+# Future deployment overlay only. Does not modify running services or global
+# Docker settings. Values require a reviewed operator profile; no defaults.
+x-private-logging: &private-logging
+  driver: json-file
+  options:
+    max-size: ${FUSION_LOG_MAX_SIZE:?explicit reviewed log size required}
+    max-file: ${FUSION_LOG_MAX_FILES:?explicit reviewed log count required}
+services:
+  bot:
+    logging: *private-logging
+    # Optional reviewed LOG-01 runtime profile. This file is not applied by
+    # development tests. A NEW dedicated volume, never an existing data volume.
+    environment:
+      FUSION_LOG_DIRECTORY: /var/lib/fusion-private-logs/journal
+      FUSION_LOG_READ_ADMIN_IDS: ${FUSION_LOG_READ_ADMIN_IDS-}
+      FUSION_LOG_ERASE_ADMIN_IDS: ${FUSION_LOG_ERASE_ADMIN_IDS-}
+    volumes:
+      - fusion-private-logs:/var/lib/fusion-private-logs
+  frontend:
+    logging: *private-logging
+volumes:
+  fusion-private-logs:
+    labels:
+      fusion.project: remnawave-fusion-r1
+      fusion.purpose: protected-private-logs
+# LOG-01 app/error/security/admin audit:14/30/90/180days. App record visibility
+# expires exactly; complete minute segments GC on the existing minute scheduler
+# has <=2minute deletion lag. Automatic SQL diagnostic audit expiry:180days.
+# Full logs require current admin role AND separate operator allowlist permission;
+# early erase has its own allowlist, whole-class scope and durable intent audit.
+# Financial, restore/source journals and unknown historical user_logs are excluded.
+# Docker/frontend/third-party stderr, backups and actual mounted profile require
+# final operational acceptance; size rotation alone is not duration proof.

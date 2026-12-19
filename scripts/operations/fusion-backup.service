@@ -1,0 +1,12 @@
+[Unit]
+Description=Encrypted full Fusion backup (database, files, Redis and configuration)
+Requires=docker.service
+After=docker.service
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/remnawave-fusion
+EnvironmentFile=/etc/fusion-backup.conf
+ExecStart=/opt/remnawave-fusion/scripts/operations/backup.sh
+UMask=0077
+TimeoutStartSec=6h
+TimeoutStopSec=150s

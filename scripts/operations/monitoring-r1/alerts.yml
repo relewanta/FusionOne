@@ -1,0 +1,57 @@
+groups:
+  - name: fusion-r1-launch
+    rules:
+      - alert: FusionCanonicalScrapeFailed
+        expr: up{job="fusion-r1"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations: {summary: "Не удаётся читать private Canonical metrics"}
+      - alert: FusionPaidOrderDelayed
+        expr: sum(fusion_oldest_paid_order_seconds{job="fusion-r1"}) > 300
+        for: 5m
+        labels: {severity: critical}
+        annotations: {summary: "Подтверждённый платёж не получил entitlement"}
+      - alert: FusionDueBoundaryDelayed
+        expr: sum(fusion_oldest_due_seconds{job="fusion-r1"}) > 120
+        for: 2m
+        labels: {severity: warning}
+        annotations: {summary: "Просрочена граница применения прав"}
+      - alert: FusionRemoteWriteUnknown
+        expr: sum(fusion_remote_write_unknown_age_seconds{job="fusion-r1"}) > 120
+        for: 2m
+        labels: {severity: critical}
+        annotations: {summary: "Неизвестен результат удалённой записи"}
+      - alert: FusionSecurityRecoveryHold
+        expr: sum(fusion_security_recovery_hold{job="fusion-r1"}) == 1
+        for: 1m
+        labels: {severity: critical}
+        annotations: {summary: "Recovery удерживает защитный запрет"}
+      - alert: FusionPausedCheckoutInFlight
+        expr: (sum(fusion_sales_paused_scopes{job="fusion-r1"}) > 0) and (sum(fusion_checkout_inflight{job="fusion-r1"}) > 0)
+        for: 1m
+        labels: {severity: warning}
+        annotations: {summary: "При stop-sales остался незавершённый checkout"}
+      - alert: FusionDatabasePoolPressure
+        expr: (sum(fusion_db_pool_in_use{job="fusion-r1"}) / sum(fusion_db_pool_max{job="fusion-r1"}) > 0.9) and (sum(fusion_db_pool_max{job="fusion-r1"}) > 0)
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "Пул БД близок к исчерпанию"}
+      - alert: FusionCanonicalTelemetryUnavailable
+        expr: absent(fusion_oldest_paid_order_seconds{job="fusion-r1"}) or absent(fusion_oldest_due_seconds{job="fusion-r1"}) or absent(fusion_remote_write_unknown_age_seconds{job="fusion-r1"}) or absent(fusion_security_recovery_hold{job="fusion-r1"}) or absent(fusion_sales_paused_scopes{job="fusion-r1"}) or absent(fusion_checkout_inflight{job="fusion-r1"}) or absent(fusion_db_pool_in_use{job="fusion-r1"}) or absent(fusion_db_pool_max{job="fusion-r1"})
+        for: 2m
+        labels: {severity: critical}
+        annotations: {summary: "Отсутствует обязательная Canonical telemetry"}
+      - alert: FusionSupportDeliveryBacklog
+        expr: sum(fusion_support_notifications_pending{job="fusion-r1"}) > 0
+        for: 15m
+        labels: {severity: warning}
+        annotations: {summary: "Ответы поддержки остаются недоставленными"}
+      - alert: FusionBypassSyncDelayed
+        expr: sum(fusion_bypass_sync_age_seconds{job="fusion-r1"}) > 120
+        for: 2m
+        labels: {severity: warning}
+        annotations: {summary: "Проверка обходного трафика отстаёт"}
+      - alert: FusionRedisWriteRejected
+        expr: increase(fusion_redis_oom_errors_total{job="fusion-r1"}[5m]) > 0
+        labels: {severity: warning}
+        annotations: {summary: "Redis отклоняет записи из-за нехватки памяти"}

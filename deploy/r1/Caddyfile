@@ -1,0 +1,45 @@
+# Legacy host Caddy config for the already-running VPS only. The official
+# fresh-install Compose embeds its own environment-driven Caddy configuration.
+# Closed initial administration; user/payment/VPN routes remain unavailable.
+{
+	# This is the runtime logger, not an access log. Keep bounded logs and
+	# redact request content that can contain account/subscription credentials.
+	log default {
+		output file /var/log/caddy/r1.log {
+			roll_size 5MiB
+			roll_keep 2
+			roll_keep_for 168h
+		}
+		format filter {
+			wrap json
+			request>uri replace "[redacted]"
+			request>headers>Cookie delete
+			request>headers>Set-Cookie delete
+			request>headers>Authorization delete
+			request>headers>Proxy-Authorization delete
+			request>remote_ip ip_mask 16 32
+			request>client_ip ip_mask 16 32
+		}
+	}
+}
+
+admin.kalitka.stream {
+	@public path /payment/* /tg/* /api/user/* /api/auth/* /api/sub/*
+	respond @public 404
+	redir / /admin
+	header X-Robots-Tag "noindex, nofollow"
+	reverse_proxy 127.0.0.1:8080 {
+		header_up X-Real-IP {remote_host}
+		header_up -CF-Connecting-IP
+	}
+}
+
+# Public landing domain serves the existing production frontend.
+kalitka.stream {
+	@admin_only path /admin /admin/* /admin.html /api/admin /api/admin/*
+	respond @admin_only 404
+	reverse_proxy 127.0.0.1:8080 {
+		header_up X-Real-IP {remote_host}
+		header_up -CF-Connecting-IP
+	}
+}

@@ -1,0 +1,21 @@
+[Unit]
+Description=Encrypted same-host R1 Fusion backup
+Requires=docker.service
+After=docker.service network-online.target
+ConditionPathExists=/etc/remnawave-fusion/profile.env
+ConditionPathExists=/etc/remnawave-fusion/runtime.env
+ConditionPathExists=/etc/remnawave-fusion/migration.env
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+UMask=0077
+WorkingDirectory=/root/remnawave-fusion
+EnvironmentFile=/etc/remnawave-fusion/backup.env
+Nice=10
+IOSchedulingClass=idle
+IOSchedulingPriority=7
+TimeoutStartSec=1h
+TimeoutStopSec=150s
+ExecStart=/usr/bin/python3 /root/remnawave-fusion/scripts/operations/fusion_backup.py create-r1 --project-dir /root/remnawave-fusion --profile-env /etc/remnawave-fusion/profile.env --runtime-env /etc/remnawave-fusion/runtime.env --migration-env /etc/remnawave-fusion/migration.env --postgres-password-file /etc/remnawave-fusion/postgres-bootstrap.pass --dest ${BACKUP_DEST} --recipient ${BACKUP_AGE_RECIPIENT} --keep ${BACKUP_KEEP}

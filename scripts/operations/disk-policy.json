@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "project_label": "remnawave-fusion-r1",
+  "builder": "default",
+  "min_free_bytes": 2147483648,
+  "max_owned_cache_bytes": 4294967296,
+  "cache_keep_seconds": 86400,
+  "protected_images": [],
+  "pinned_images": [
+    "fusion-r1-release-backend:local",
+    "fusion-r1-rollback-backend-pwa-predeploy:local",
+    "fusion-r1-release-frontend:local",
+    "fusion-r1-release-frontend-pwa-webapk:local",
+    "fusion-r1-rollback-backend:local",
+    "fusion-r1-recovery-diagnostic:local"
+  ],
+  "preserve_cache_types": [
+    "exec.cachemount"
+  ],
+  "unknown_resources": "preserve",
+  "active_or_shared_resources": "preserve",
+  "volumes": "never_access_or_delete",
+  "storage_filesystem_paths": [
+    "/var/lib/docker",
+    "/var/lib/containerd"
+  ],
+  "target_free_bytes": 5368709120,
+  "warning_free_bytes": 3221225472
+}

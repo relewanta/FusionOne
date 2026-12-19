@@ -1,0 +1,14 @@
+[Unit]
+Description=R1 Prometheus and Alertmanager
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/docker compose -f /etc/fusion-r1/monitoring/compose.yaml up -d
+ExecStop=/usr/bin/docker compose -f /etc/fusion-r1/monitoring/compose.yaml stop
+TimeoutStartSec=120
+
+[Install]
+WantedBy=multi-user.target

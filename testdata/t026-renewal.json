@@ -1,0 +1,11 @@
+{
+  "scope": "synthetic_only",
+  "now": "2028-02-29T00:00:00Z",
+  "cases": [
+    {"id":"ten_to_three","current_days":30,"current_devices":10,"future_devices":0,"future_nonpaid":false,"selected_devices":3,"want":"ready"},
+    {"id":"old_year_three_short_ten","current_days":365,"current_devices":3,"future_devices":0,"future_nonpaid":false,"selected_devices":10,"want":"ready"},
+    {"id":"same_future_configuration","current_days":30,"current_devices":10,"future_devices":3,"future_nonpaid":false,"selected_devices":3,"want":"ready"},
+    {"id":"incompatible_future_configuration","current_days":30,"current_devices":10,"future_devices":3,"future_nonpaid":false,"selected_devices":10,"want":"incompatible_future_configuration"},
+    {"id":"nonpaid_base_is_not_future_paid_choice","current_days":1,"current_devices":10,"future_devices":3,"future_nonpaid":true,"selected_devices":10,"want":"ready"}
+  ]
+}

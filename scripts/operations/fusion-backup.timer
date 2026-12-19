@@ -1,0 +1,8 @@
+[Unit]
+Description=Three-hour encrypted Fusion backup
+[Timer]
+OnCalendar=*-*-* 00/3:15:00 UTC
+Persistent=true
+RandomizedDelaySec=2m
+[Install]
+WantedBy=timers.target

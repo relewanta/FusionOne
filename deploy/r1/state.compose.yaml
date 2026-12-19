@@ -1,0 +1,102 @@
+# Persistent PostgreSQL/Redis services for the closed-sales single-host profile.
+# This is kept separate from the canonical R1 app pair in compose.yaml so the
+# database credentials never enter the application service specification.
+x-state: &state
+  labels:
+    fusion.project: remnawave-fusion-r1
+    fusion.package: R1-Deployment
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  logging:
+    driver: json-file
+    options:
+      max-size: ${FUSION_LOG_MAX_SIZE:?reviewed log size required}
+      max-file: ${FUSION_LOG_MAX_FILES:?reviewed log count required}
+  networks: [runtime]
+services:
+  db:
+    <<: *state
+    image: ${FUSION_R1_POSTGRES_IMAGE:?immutable PostgreSQL image required}
+    pull_policy: never
+    container_name: fusion-r1-postgres
+    cap_add: [CHOWN, SETGID, SETUID, DAC_OVERRIDE]
+    environment:
+      POSTGRES_USER: fusion_bootstrap
+      POSTGRES_DB: fusion
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_bootstrap_password
+      PGDATA: /var/lib/postgresql/data/pgdata
+    secrets:
+      - source: postgres_bootstrap_password
+        target: postgres_bootstrap_password
+    command:
+      - postgres
+      - -c
+      - max_connections=32
+      - -c
+      - superuser_reserved_connections=3
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - max_wal_size=256MB
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.25
+    pids_limit: 128
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m,uid=70,gid=70
+      - /var/run/postgresql:rw,noexec,nosuid,size=16m,uid=70,gid=70
+    volumes:
+      - type: bind
+        source: ${FUSION_R1_POSTGRES_DATA_DIR:?prepared PostgreSQL data directory required}
+        target: /var/lib/postgresql/data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U fusion_bootstrap -d fusion']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+  redis:
+    <<: *state
+    image: ${FUSION_R1_REDIS_IMAGE:?immutable Redis image required}
+    pull_policy: never
+    container_name: fusion-r1-redis
+    cap_add: [CHOWN, SETGID, SETUID, DAC_OVERRIDE]
+    command:
+      - redis-server
+      - --appendonly
+      - 'yes'
+      - --appendfsync
+      - always
+      - --maxmemory
+      - 64mb
+      - --maxmemory-policy
+      - noeviction
+    mem_limit: 96m
+    memswap_limit: 96m
+    cpus: 0.08
+    pids_limit: 64
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=8m
+    volumes:
+      - type: bind
+        source: ${FUSION_R1_REDIS_DATA_DIR:?prepared Redis data directory required}
+        target: /data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'PING']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+secrets:
+  postgres_bootstrap_password:
+    file: ${FUSION_R1_POSTGRES_PASSWORD_FILE:?root-owned PostgreSQL password file required}
+networks:
+  runtime:
+    external: true
+    name: ${FUSION_R1_NETWORK:?reviewed runtime network required}

@@ -1,0 +1,10 @@
+.number-motion{position:relative;display:inline-block;vertical-align:baseline;font-variant-numeric:tabular-nums;white-space:nowrap}
+.number-motion.number-motion,.number-motion span{font-size:inherit;font-weight:inherit;letter-spacing:inherit;color:inherit}
+.number-reader{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0}
+.number-visual{display:inline-flex;align-items:baseline;white-space:pre;line-height:inherit}
+.number-unit{display:inline-block;white-space:pre;line-height:inherit}.number-unit:before{content:attr(data-text);white-space:pre}
+.number-group{display:inline-flex;align-items:baseline;white-space:pre;font-variant-numeric:tabular-nums;line-height:inherit}
+.number-slot{display:inline-grid;grid-template-areas:'glyph';align-items:baseline;overflow:hidden;width:.62em;height:1.15em;line-height:1.15;text-align:center;flex:0 0 auto}
+.number-slot.punctuation{width:.29em}.number-slot.space{width:.27em}
+.digit-glyph{display:block;grid-area:glyph;line-height:1.15;min-width:0;transform-origin:50% 50%;pointer-events:none}
+.digit-glyph:before{content:attr(data-glyph);white-space:pre}

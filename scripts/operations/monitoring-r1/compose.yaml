@@ -1,0 +1,65 @@
+services:
+  prometheus:
+    image: prom/prometheus@sha256:63805ebb8d2b3920190daf1cb14a60871b16fd38bed42b857a3182bc621f4996
+    container_name: fusion-r1-prometheus
+    restart: unless-stopped
+    user: "65534:65534"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.50
+    pids_limit: 64
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--storage.tsdb.retention.time=24h", "--storage.tsdb.retention.size=128MB", "--storage.tsdb.wal-compression", "--web.listen-address=:9090"]
+    volumes:
+      - /etc/fusion-r1/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - /etc/fusion-r1/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - /etc/fusion-r1/monitoring/metrics.token:/run/secrets/metrics-token:ro
+      - promdata:/prometheus
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=8m,uid=65534,gid=65534,mode=0700
+    networks: [private]
+    logging:
+      driver: json-file
+      options: {max-size: 5m, max-file: "2"}
+    labels:
+      fusion.project: remnawave-fusion-r1
+      fusion.package: R1-Production-Monitoring
+  alertmanager:
+    image: prom/alertmanager@sha256:27c475db5fb156cab31d5c18a4251ac7ed567746a2483ff264516437a39b15ba
+    container_name: fusion-r1-alertmanager
+    restart: unless-stopped
+    user: "65534:65534"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.25
+    pids_limit: 32
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager", "--data.retention=24h", "--web.listen-address=:9093", "--cluster.listen-address="]
+    volumes:
+      - /etc/fusion-r1/monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - /etc/fusion-r1/monitoring/telegram-bot.token:/run/secrets/telegram-bot-token:ro
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=8m,uid=65534,gid=65534,mode=0700
+      - /alertmanager:rw,nosuid,nodev,size=32m,uid=65534,gid=65534,mode=0700
+    networks: [private, egress]
+    logging:
+      driver: json-file
+      options: {max-size: 5m, max-file: "2"}
+    labels:
+      fusion.project: remnawave-fusion-r1
+      fusion.package: R1-Production-Monitoring
+networks:
+  private:
+    external: true
+    name: fusion-r1-monitoring-private
+  egress:
+    external: true
+    name: fusion-r1-monitoring-egress
+volumes:
+  promdata:
+    external: true
+    name: fusion-r1-monitoring-prometheus

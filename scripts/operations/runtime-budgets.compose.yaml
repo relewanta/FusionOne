@@ -1,0 +1,46 @@
+# Future-only profile. Merge with base Compose and redis-queue.compose.yaml.
+# Values come from a reviewed host/load profile; development does not apply it.
+x-bounded-logging: &bounded-logging
+  driver: json-file
+  options:
+    max-size: ${FUSION_LOG_MAX_SIZE:?explicit log size required}
+    max-file: ${FUSION_LOG_MAX_FILES:?explicit log count required}
+services:
+  frontend:
+    mem_limit: ${FUSION_FRONTEND_MEMORY:?explicit frontend RAM required}
+    memswap_limit: ${FUSION_FRONTEND_MEMORY:?explicit frontend RAM required}
+    cpus: ${FUSION_FRONTEND_CPUS:?explicit frontend CPU required}
+    pids_limit: ${FUSION_FRONTEND_PIDS:?explicit frontend PID budget required}
+    logging: *bounded-logging
+  bot:
+    mem_limit: ${FUSION_BACKEND_MEMORY:?explicit backend RAM required}
+    memswap_limit: ${FUSION_BACKEND_MEMORY:?explicit backend RAM required}
+    cpus: ${FUSION_BACKEND_CPUS:?explicit backend CPU required}
+    pids_limit: ${FUSION_BACKEND_PIDS:?explicit backend PID budget required}
+    logging: *bounded-logging
+    environment:
+      DB_MAX_OPEN_CONNS: ${DB_MAX_OPEN_CONNS:?explicit pool budget required}
+      DB_MAX_IDLE_CONNS: ${DB_MAX_IDLE_CONNS:?explicit idle pool budget required}
+      DB_OPERATIONAL_RESERVE: ${DB_OPERATIONAL_RESERVE:?explicit operational reserve required}
+  db:
+    mem_limit: ${FUSION_POSTGRES_MEMORY:?explicit PostgreSQL RAM required}
+    memswap_limit: ${FUSION_POSTGRES_MEMORY:?explicit PostgreSQL RAM required}
+    cpus: ${FUSION_POSTGRES_CPUS:?explicit PostgreSQL CPU required}
+    pids_limit: ${FUSION_POSTGRES_PIDS:?explicit PostgreSQL PID budget required}
+    logging: *bounded-logging
+    command:
+      - postgres
+      - -c
+      - max_connections=${FUSION_POSTGRES_MAX_CONNECTIONS:?explicit PostgreSQL connection budget required}
+      - -c
+      - superuser_reserved_connections=${FUSION_POSTGRES_RESERVED_CONNECTIONS:?explicit reserved-slot budget required}
+      - -c
+      - shared_buffers=${FUSION_POSTGRES_SHARED_BUFFERS:?explicit PostgreSQL buffers required}
+      - -c
+      - max_wal_size=${FUSION_POSTGRES_MAX_WAL_SIZE:?explicit WAL target required}
+  uploads-init:
+    mem_limit: ${FUSION_UPLOADS_INIT_MEMORY:?explicit init RAM required}
+    memswap_limit: ${FUSION_UPLOADS_INIT_MEMORY:?explicit init RAM required}
+    cpus: ${FUSION_UPLOADS_INIT_CPUS:?explicit init CPU required}
+    pids_limit: ${FUSION_UPLOADS_INIT_PIDS:?explicit init PID budget required}
+    logging: *bounded-logging

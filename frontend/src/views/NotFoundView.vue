@@ -1,0 +1,1 @@
+<template><main class="min-h-screen grid place-content-center gap-4 p-8 text-center"><h1 class="text-3xl font-bold">Страница не найдена</h1><p>Проверьте адрес или вернитесь на главную.</p><RouterLink to="/">На главную</RouterLink></main></template>

@@ -1,0 +1,98 @@
+[
+  {
+    "name": "base",
+    "plan": {
+      "price": 199.5,
+      "included_devices": 3,
+      "extra_device_price": 50
+    },
+    "devices": 3,
+    "discount": 0,
+    "amount": 199.5,
+    "effective_devices": 3
+  },
+  {
+    "name": "extra-device",
+    "plan": {
+      "price": 199.5,
+      "included_devices": 3,
+      "extra_device_price": 50
+    },
+    "devices": 4,
+    "discount": 0,
+    "amount": 249.5,
+    "effective_devices": 4
+  },
+  {
+    "name": "discount-after-extras",
+    "plan": {
+      "price": 199.5,
+      "included_devices": 3,
+      "extra_device_price": 50
+    },
+    "devices": 4,
+    "discount": 10,
+    "amount": 224.55,
+    "effective_devices": 4
+  },
+  {
+    "name": "included-five",
+    "plan": {
+      "price": 250,
+      "included_devices": 5,
+      "extra_device_price": 20
+    },
+    "devices": 1,
+    "discount": 0,
+    "amount": 250,
+    "effective_devices": 5
+  },
+  {
+    "name": "maximum-devices",
+    "plan": {
+      "price": 100,
+      "included_devices": 1,
+      "extra_device_price": 30
+    },
+    "devices": 10,
+    "discount": 0,
+    "amount": 370,
+    "effective_devices": 10
+  },
+  {
+    "name": "fractional-price",
+    "plan": {
+      "price": 199.99,
+      "included_devices": 2,
+      "extra_device_price": 20.25
+    },
+    "devices": 4,
+    "discount": 15,
+    "amount": 204.42,
+    "effective_devices": 4
+  },
+  {
+    "name": "full-discount",
+    "plan": {
+      "price": 100,
+      "included_devices": 1,
+      "extra_device_price": 30
+    },
+    "devices": 2,
+    "discount": 100,
+    "amount": 0,
+    "effective_devices": 2
+  },
+  {
+    "name": "half-kopeck-rounds-up",
+    "plan": {
+      "price": 0.29,
+      "included_devices": 1,
+      "extra_device_price": 0
+    },
+    "devices": 1,
+    "discount": 50,
+    "amount": 0.15,
+    "effective_devices": 1
+  }
+]

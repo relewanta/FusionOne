@@ -1,0 +1,72 @@
+{
+  "edition": "synthetic-test-edition",
+  "publication": "NOT_PUBLISHED",
+  "seller": {
+    "name": "SYNTHETIC SELLER",
+    "form": "self_employed",
+    "contact": "legal@example.test",
+    "settlement_process": "Synthetic document procedure for tests.",
+    "manual_refund_process": "Synthetic controlled refund for tests.",
+    "approval_ref": "fixture_seller_process_approval"
+  },
+  "documents": {
+    "terms": {
+      "file": "terms.md",
+      "sha256": "d1718cc996b3f80d078dc284e6569d79338a32630190ad8c2a35058427c4c48b"
+    },
+    "subscriptions": {
+      "file": "subscriptions.md",
+      "sha256": "02469ac5786d0533509a3aad8ab79129a60687f29ffc722d94ecc86e23bc4c01"
+    },
+    "sla": {
+      "file": "sla.md",
+      "sha256": "d942ca9ff46a661b9bb0a1fce231145e4d4599c4dca44c748a88df2d53f47721"
+    },
+    "rules": {
+      "file": "rules.md",
+      "sha256": "4fcb0fef5d5c7936128aaf3a1133da136adb920626f1ef6c5ea855aeec41a344"
+    },
+    "aup": {
+      "file": "aup.md",
+      "sha256": "5ab1fb725381c72f375c8268a67e166d597c57e3507cebeb81201394fbd13651"
+    },
+    "complaints": {
+      "file": "complaints.md",
+      "sha256": "f71a9fbaa8ad83ce7aac830bb8a1c1249fe6ef4517954e2f61fa571f1c2d9af5"
+    },
+    "privacy": {
+      "file": "privacy.md",
+      "sha256": "8226511686915d9be0148422a79d76e4a4db41850c16458a489d5c56dd36d67f"
+    },
+    "processing": {
+      "file": "processing.md",
+      "sha256": "eb946aeffc3847a5f7b67243cbe85fcc695c1df681caad23efbb8358be9377bd"
+    },
+    "security": {
+      "file": "security.md",
+      "sha256": "ae747bdc6fcfe4a06300a19ee21c0c281e7aeb5070cc7fdb1865e8820960c3c1"
+    }
+  },
+  "archive_groups": {
+    "terms": [
+      "terms",
+      "subscriptions",
+      "sla"
+    ],
+    "rules": [
+      "rules",
+      "aup",
+      "complaints"
+    ],
+    "privacy": [
+      "privacy",
+      "processing",
+      "security"
+    ]
+  },
+  "archive_sha256": {
+    "terms": "71fd1313ed91db581e7b5fe66b615e4d6fadcab89d1cbe4c78f49b62d0d5eff7",
+    "rules": "844f02da58d98bdaecdfe7c7bb1d86e7b2fe86727220e3f9ed4121352b92c8e4",
+    "privacy": "4439019be457de4bae5c5215cb94f3280c0eb46d0a35586ac2aa54864a037682"
+  }
+}

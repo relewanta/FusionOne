@@ -1,0 +1,10 @@
+# Copy to /etc/fusion-backup.conf, chmod 600.
+# Existing age archive encryption remains; no separate custody/key store is required.
+# Keep usable decryption credentials available for restore; never commit private keys.
+BACKUP_AGE_RECIPIENT=age1_REPLACE_WITH_YOUR_PUBLIC_RECIPIENT
+BACKUP_DEST=/var/backups/kalitka
+# Keep the last 14 complete backups. 0 disables automatic removal.
+BACKUP_KEEP=14
+# Optional remote directory, already accessible via SSH with host-key verification.
+# The private SSH key and age recovery key must not be in the project directory.
+# BACKUP_REMOTE=backupuser@backup.example:/srv/backups/kalitka/

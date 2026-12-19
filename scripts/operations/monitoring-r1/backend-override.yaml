@@ -1,0 +1,21 @@
+services:
+  bot:
+    image: fusion-r1-notifications-canonical:local
+    env_file:
+      - /etc/fusion-r1/monitoring/backend-extra.env
+    environment:
+      FUSION_LOG_DIRECTORY: /tmp/fusion-logs
+      R1_PAYMENT_TEST_INBOX_EMAIL: ""
+      R1_PAYMENT_TEST_INBOX_ID: ""
+      R1_PAYMENT_TEST_INBOX_PASSWORD: ""
+      R1_PAYMENT_TEST_INBOX_TOKEN: ""
+      R1_PAYMENT_TEST_USER_ID: ""
+      R1_PAYMENT_TEST_USER_SESSION: ""
+    networks:
+      default: {}
+      monitoring:
+        aliases: [fusion-r1-canonical]
+networks:
+  monitoring:
+    external: true
+    name: fusion-r1-monitoring-private

@@ -1,0 +1,5 @@
+# Install as /etc/remnawave-fusion/backup.env with mode 0600.
+# This recipient is public; the age identity stays outside routine backup jobs.
+BACKUP_AGE_RECIPIENT=age1_REPLACE_WITH_PUBLIC_AGE_RECIPIENT
+BACKUP_DEST=/var/lib/remnawave-fusion/backups
+BACKUP_KEEP=14

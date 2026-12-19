@@ -1,0 +1,13 @@
+version: "2"
+
+linters:
+  enable:
+    - staticcheck
+    - govet
+  disable:
+    - errcheck
+
+issues:
+  exclude-rules:
+    - linters:
+        - errcheck

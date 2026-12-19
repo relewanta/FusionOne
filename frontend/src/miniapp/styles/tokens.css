@@ -1,0 +1,41 @@
+/* Mini App · токены. Один акцент, спокойные поверхности, строгая шкала размеров. */
+:root {
+  --m-bg: #090A0D;
+  --m-surface: #111318;
+  --m-surface-2: #171A21;
+  --m-line: rgba(255, 255, 255, 0.07);
+  --m-line-strong: rgba(255, 255, 255, 0.12);
+
+  --m-text: #F5F7FA;
+  --m-muted: #9299A8;
+  --m-faint: #5F6575;
+
+  --m-accent: #6B8CFF;
+  --m-success: #42D6A0;
+  --m-warning: #F5B14A;
+  --m-danger: #F26A7A;
+
+  /* Радиусы: 12 мелкое · 16 контролы · 20 карточки · 24 крупное */
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r-lg: 20px;
+  --r-xl: 24px;
+
+  --m-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Статусные цвета: задаются через --c в формате «R G B» */
+.m-tone-blue    { --c: 107 140 255; }
+.m-tone-emerald { --c: 66 214 160; }
+.m-tone-amber   { --c: 245 177 74; }
+.m-tone-rose    { --c: 242 106 122; }
+.m-tone-slate   { --c: 146 153 168; }
+
+body {
+  margin: 0;
+  background: var(--m-bg);
+  color: var(--m-text);
+  min-height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+}
+body.modal-open { overflow: hidden; touch-action: none; }

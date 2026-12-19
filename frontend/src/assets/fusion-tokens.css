@@ -1,0 +1,35 @@
+/* Shared account/Mini App palette and motion. Exact previous visual values. */
+:root {
+  --fusion-bg: #121316;
+  --fusion-surface: #1b1f25;
+  --fusion-surface-2: #272d36;
+  --fusion-text: #f3f5fc;
+  --fusion-muted: #b9c3cf;
+  --fusion-faint: #9aa8b8;
+  --fusion-link: #c1ddf8;
+  --fusion-line: rgba(255,255,255,.07);
+  --fusion-line-strong: rgba(255,255,255,.12);
+  --fusion-highlight: rgba(255,255,255,.035);
+  --fusion-dim: #666a72;
+  --fusion-glass: rgba(28,34,42,.96);
+  --fusion-nav-glass: rgba(34,40,52,.7);
+  --fusion-action-surface: linear-gradient(120deg,#fff,#e4f1ff);
+  --fusion-action-ink: #172c42;
+  --fusion-accent-a: #326fe2;
+  --fusion-accent-b: #2b8fac;
+  --fusion-ease: cubic-bezier(.2,.8,.2,1);
+  --fusion-cyan: rgba(81,209,232,.14);
+  --fusion-blue: rgba(83,124,255,.18);
+  --fusion-glow-blue: rgba(84,150,212,.12);
+  --fusion-card-fill: linear-gradient(145deg,rgba(36,43,52,.98),rgba(26,30,37,.98));
+  --fusion-card-edge: linear-gradient(135deg,rgba(216,235,255,.23),rgba(167,200,255,.05) 35%,rgba(128,153,222,.06) 65%,rgba(163,192,255,.16));
+  --fusion-shadow-card: 0 6px 18px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.04),inset 0 -1px 0 rgba(255,255,255,.015);
+  --fusion-shadow-sheet: 0 2px 4px rgba(0,0,0,.16),0 18px 55px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.07);
+  --fusion-shadow-button: 0 1px 2px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.2);
+}
+
+/* Shared semantic aliases used by the Web account and Mini App shells. */
+.account-ui,:root,:root[data-mini-theme="dark"],:root[data-mini-theme="light"] {
+  --m-bg:var(--fusion-bg);--m-surface:var(--fusion-surface);--m-surface-2:var(--fusion-surface-2);--m-text:var(--fusion-text);--m-muted:var(--fusion-muted);--m-faint:var(--fusion-faint);--m-link:var(--fusion-link);--m-line:var(--fusion-line);--m-line-strong:var(--fusion-line-strong);--m-highlight:var(--fusion-highlight);--m-dim:var(--fusion-dim);--m-glass:var(--fusion-glass);--m-nav-glass:var(--fusion-nav-glass);--m-action-surface:var(--fusion-action-surface);--m-action-ink:var(--fusion-action-ink);--m-accent-a:var(--fusion-accent-a);--m-accent-b:var(--fusion-accent-b);--m-ease:var(--fusion-ease);
+  --m-cyan:var(--fusion-cyan);--m-blue:var(--fusion-blue);--m-glow-blue:var(--fusion-glow-blue);--m-card-fill:var(--fusion-card-fill);--m-card-edge:var(--fusion-card-edge);--m-shadow-card:var(--fusion-shadow-card);--m-shadow-sheet:var(--fusion-shadow-sheet);--m-shadow-button:var(--fusion-shadow-button);
+}

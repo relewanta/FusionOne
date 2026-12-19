@@ -1,0 +1,564 @@
+# Official single-host production stack. App images are published by stage 6;
+# override the defaults with immutable GHCR tags/digests for controlled updates.
+x-bounded-logging: &bounded-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-backup-service: &backup-service
+  image: ${FUSION_BACKEND_IMAGE:-ghcr.io/relewanta/remnawave-fusion-backend:main}
+  user: "0:0"
+  entrypoint: ["python3", "/app/backup/compose_backup.py"]
+  mem_limit: 512m
+  memswap_limit: 512m
+  cpus: 0.75
+  pids_limit: 64
+  security_opt: [no-new-privileges:true]
+  logging: *bounded-logging
+
+x-backup-environment: &backup-environment
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+  BACKUP_PROJECT: ${COMPOSE_PROJECT_NAME}
+  BACKUP_MAX_MIB: ${BACKUP_MAX_MIB:-1024}
+
+services:
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    mem_limit: 128m
+    memswap_limit: 192m
+    logging: *bounded-logging
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        cat > /etc/caddy/Caddyfile <<'CADDY'
+        {
+          log default {
+            output file /var/log/caddy/r1.log {
+              roll_size 5MiB
+              roll_keep 2
+              roll_keep_for 168h
+            }
+            format filter {
+              wrap json
+              request>uri replace "[redacted]"
+              request>headers>Cookie delete
+              request>headers>Set-Cookie delete
+              request>headers>Authorization delete
+              request>headers>Proxy-Authorization delete
+              request>remote_ip ip_mask 16 32
+              request>client_ip ip_mask 16 32
+            }
+          }
+        }
+
+        {$$ADMIN_DOMAIN} {
+          @public path /payment/* /tg/* /api/user/* /api/auth/* /api/sub/*
+          respond @public 404
+          redir / /admin
+          header X-Robots-Tag "noindex, nofollow"
+          reverse_proxy frontend-edge:8080 {
+            header_up X-Real-IP {remote_host}
+            header_up -CF-Connecting-IP
+          }
+        }
+
+        {$$PUBLIC_DOMAINS} {
+          @admin_only path /admin /admin/* /admin.html /api/admin /api/admin/*
+          respond @admin_only 404
+          reverse_proxy frontend-edge:8080 {
+            header_up X-Real-IP {remote_host}
+            header_up -CF-Connecting-IP
+          }
+        }
+        CADDY
+        exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+    environment:
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN:?Set ADMIN_DOMAIN in .env}
+      PUBLIC_DOMAINS: ${PUBLIC_DOMAINS:?Set PUBLIC_DOMAINS in .env}
+    ports:
+      - "${CADDY_HTTP_PORT:-80}:80"
+      - "${CADDY_HTTPS_PORT:-443}:443"
+      - "${CADDY_HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - caddydata:/data
+      - caddyconfig:/config
+      - caddylogs:/var/log/caddy
+    networks:
+      edge:
+        ipv4_address: ${FUSION_CADDY_IP:-172.30.248.2}
+    depends_on:
+      frontend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "caddy", "validate", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  frontend:
+    image: ${FUSION_FRONTEND_IMAGE:-ghcr.io/relewanta/remnawave-fusion-frontend:main}
+    restart: unless-stopped
+    mem_limit: 96m
+    memswap_limit: 128m
+    logging: *bounded-logging
+    environment:
+      FRONTEND_TRUSTED_PROXY_CIDR: ${FRONTEND_TRUSTED_PROXY_CIDR:-172.30.247.2/32}
+    expose:
+      - "8080"
+    networks:
+      default:
+        ipv4_address: ${FUSION_FRONTEND_IP:-172.30.247.3}
+      edge:
+        ipv4_address: ${FUSION_FRONTEND_EDGE_IP:-172.30.248.3}
+        aliases:
+          - frontend-edge
+    depends_on:
+      bot:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -Y off -O - http://127.0.0.1:8080/healthz >/dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  bot:
+    image: ${FUSION_BACKEND_IMAGE:-ghcr.io/relewanta/remnawave-fusion-backend:main}
+    restart: unless-stopped
+    stop_grace_period: 45s
+    mem_limit: 512m
+    memswap_limit: 768m
+    logging: *bounded-logging
+    environment:
+      PORT: "8081"
+      DATABASE_URL: postgres://fusion_runtime_login:${RUNTIME_PASSWORD:?Set RUNTIME_PASSWORD in .env}@db:5432/remnawave?sslmode=disable&connect_timeout=5
+      REDIS_URL: redis:6379
+      R1_AUTH_REDIS_ADDR: redis:6379
+      R1_VERIFIED_CLOCK_SKEW: 30s
+      TRUSTED_PROXY_CIDRS: ${FUSION_FRONTEND_IP:-172.30.247.3}/32
+      JWT_ADMIN_SECRET: ${JWT_ADMIN_SECRET:?Set JWT_ADMIN_SECRET in .env}
+      JWT_USER_SECRET: ${JWT_USER_SECRET:?Set JWT_USER_SECRET in .env}
+      MFA_ACTIVE_KEY_ID: ${MFA_ACTIVE_KEY_ID:?Set MFA_ACTIVE_KEY_ID in .env}
+      MFA_ENCRYPTION_KEYS: ${MFA_ENCRYPTION_KEYS:?Set MFA_ENCRYPTION_KEYS in .env}
+      BOT_TOKEN: ${BOT_TOKEN:-}
+      BOT_USERNAME: ${BOT_USERNAME:-}
+      R1_BOT_WEBHOOK_SECRET: ${R1_BOT_WEBHOOK_SECRET:-}
+      TELEGRAM_EXCHANGE_TTL_SECONDS: "120"
+      TELEGRAM_SESSION_TTL_SECONDS: "600"
+      USER_DOMAIN: https://${USER_DOMAIN:?Set USER_DOMAIN in .env}
+      ADMIN_DOMAIN: https://${ADMIN_DOMAIN:?Set ADMIN_DOMAIN in .env}
+      MINI_APP_URL: https://${USER_DOMAIN:?Set USER_DOMAIN in .env}/app/
+      PANEL_URL: ${PANEL_URL:-}
+      API_TOKEN: ${API_TOKEN:-}
+      SUB_BASE_URL: ${SUB_BASE_URL:-}
+      R1_STOCK_NATIVE_RISK: ${R1_STOCK_NATIVE_RISK:-}
+      PLATEGA_MERCHANT_ID: ${PLATEGA_MERCHANT_ID:-}
+      PLATEGA_SECRET: ${PLATEGA_SECRET:-}
+      R1_PLATEGA_PAYLOAD_KEYS: ${R1_PLATEGA_PAYLOAD_KEYS:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      LOG_LEVEL: info
+      # Init-only credentials are explicitly blank in the serving process.
+      POSTGRES_ADMIN_DATABASE_URL: ""
+      MIGRATION_DATABASE_URL: ""
+      ADMIN_LOGIN: ""
+      ADMIN_PASSWORD: ""
+      ADMIN_PASSWORD_FILE: ""
+    expose:
+      - "8081"
+    volumes:
+      - uploadsdata:/app/data/uploads
+    networks:
+      default: {}
+      data: {}
+      monitoring:
+        aliases:
+          - fusion-r1-canonical
+    depends_on:
+      uploads-init:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      r1-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "./remnawave-fusion", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  r1-init:
+    image: ${FUSION_BACKEND_IMAGE:-ghcr.io/relewanta/remnawave-fusion-backend:main}
+    command: ["./remnawave-fusion", "r1-init"]
+    restart: "no"
+    mem_limit: 512m
+    memswap_limit: 768m
+    logging: *bounded-logging
+    environment:
+      POSTGRES_ADMIN_DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/remnawave?sslmode=disable&connect_timeout=5
+      MIGRATION_DATABASE_URL: postgres://fusion_migration_login:${MIGRATION_PASSWORD:?Set MIGRATION_PASSWORD in .env}@db:5432/remnawave?sslmode=disable&connect_timeout=5
+      DATABASE_URL: postgres://fusion_runtime_login:${RUNTIME_PASSWORD:?Set RUNTIME_PASSWORD in .env}@db:5432/remnawave?sslmode=disable&connect_timeout=5
+      ADMIN_LOGIN: ${ADMIN_LOGIN:?Set ADMIN_LOGIN in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_PASSWORD_FILE: ""
+      R1_INIT_LOCK_DATABASE: postgres
+      POSTGRES_PASSWORD: ""
+      MIGRATION_PASSWORD: ""
+      RUNTIME_PASSWORD: ""
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - data
+
+  uploads-init:
+    image: alpine:3.22
+    user: "0:0"
+    command: ["sh", "-c", "mkdir -p /uploads && chown -R 10001:10001 /uploads"]
+    volumes:
+      - uploadsdata:/uploads
+    network_mode: none
+    restart: "no"
+    mem_limit: 32m
+    memswap_limit: 64m
+    logging: *bounded-logging
+
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    mem_limit: 384m
+    memswap_limit: 512m
+    logging: *bounded-logging
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: remnawave
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=50"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d remnawave"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory", "64mb", "--maxmemory-policy", "noeviction"]
+    restart: unless-stopped
+    mem_limit: 128m
+    memswap_limit: 192m
+    logging: *bounded-logging
+    volumes:
+      - redisdata:/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  backup:
+    <<: *backup-service
+    command: ["schedule"]
+    restart: unless-stopped
+    environment:
+      <<: *backup-environment
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+      BACKUP_TELEGRAM_BOT_TOKEN: ${BACKUP_TELEGRAM_BOT_TOKEN:-}
+      BACKUP_TELEGRAM_CHAT_ID: ${BACKUP_TELEGRAM_CHAT_ID:-}
+      BACKUP_BACKEND_IMAGE: ${FUSION_BACKEND_IMAGE:-ghcr.io/relewanta/remnawave-fusion-backend:main}
+      BACKUP_FRONTEND_IMAGE: ${FUSION_FRONTEND_IMAGE:-ghcr.io/relewanta/remnawave-fusion-frontend:main}
+    volumes:
+      - ${BACKUP_DIRECTORY:-./backups}:/backups
+      - ${BACKUP_CONFIG_FILE:-./.env}:/run/fusion/config.env:ro
+      - uploadsdata:/app/data/uploads:ro
+    networks: [data, backup-egress]
+    depends_on:
+      bot:
+        condition: service_healthy
+
+  restore:
+    <<: *backup-service
+    profiles: [restore]
+    restart: "no"
+    environment:
+      <<: *backup-environment
+      RUNTIME_PASSWORD: ${RUNTIME_PASSWORD:?Set RUNTIME_PASSWORD in .env}
+      MIGRATION_PASSWORD: ${MIGRATION_PASSWORD:?Set MIGRATION_PASSWORD in .env}
+      MFA_ACTIVE_KEY_ID: ${MFA_ACTIVE_KEY_ID:?Set MFA_ACTIVE_KEY_ID in .env}
+      MFA_ENCRYPTION_KEYS: ${MFA_ENCRYPTION_KEYS:?Set MFA_ENCRYPTION_KEYS in .env}
+    volumes:
+      - ${BACKUP_DIRECTORY:-./backups}:/backups
+      - ${BACKUP_RECOVERY_DIR:-./recovery}:/recovery:ro
+      - uploadsdata:/app/data/uploads
+    networks: [data]
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  prometheus:
+    profiles: [monitoring]
+    image: prom/prometheus@sha256:63805ebb8d2b3920190daf1cb14a60871b16fd38bed42b857a3182bc621f4996
+    restart: unless-stopped
+    user: "65534:65534"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.50
+    pids_limit: 64
+    logging: *bounded-logging
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        cat > /tmp/alerts.yml <<'RULES'
+        groups:
+          - name: fusion-r1-launch
+            rules:
+              - alert: FusionCanonicalScrapeFailed
+                expr: up{job="fusion-r1"} == 0
+                for: 1m
+                labels: {severity: critical}
+                annotations: {summary: "Не удаётся читать private Canonical metrics"}
+              - alert: FusionPaidOrderDelayed
+                expr: sum(fusion_oldest_paid_order_seconds{job="fusion-r1"}) > 300
+                for: 5m
+                labels: {severity: critical}
+                annotations: {summary: "Подтверждённый платёж не получил entitlement"}
+              - alert: FusionDueBoundaryDelayed
+                expr: sum(fusion_oldest_due_seconds{job="fusion-r1"}) > 120
+                for: 2m
+                labels: {severity: warning}
+                annotations: {summary: "Просрочена граница применения прав"}
+              - alert: FusionRemoteWriteUnknown
+                expr: sum(fusion_remote_write_unknown_age_seconds{job="fusion-r1"}) > 120
+                for: 2m
+                labels: {severity: critical}
+                annotations: {summary: "Неизвестен результат удалённой записи"}
+              - alert: FusionSecurityRecoveryHold
+                expr: sum(fusion_security_recovery_hold{job="fusion-r1"}) == 1
+                for: 1m
+                labels: {severity: critical}
+                annotations: {summary: "Recovery удерживает защитный запрет"}
+              - alert: FusionPausedCheckoutInFlight
+                expr: (sum(fusion_sales_paused_scopes{job="fusion-r1"}) > 0) and (sum(fusion_checkout_inflight{job="fusion-r1"}) > 0)
+                for: 1m
+                labels: {severity: warning}
+                annotations: {summary: "При stop-sales остался незавершённый checkout"}
+              - alert: FusionDatabasePoolPressure
+                expr: (sum(fusion_db_pool_in_use{job="fusion-r1"}) / sum(fusion_db_pool_max{job="fusion-r1"}) > 0.9) and (sum(fusion_db_pool_max{job="fusion-r1"}) > 0)
+                for: 5m
+                labels: {severity: warning}
+                annotations: {summary: "Пул БД близок к исчерпанию"}
+              - alert: FusionCanonicalTelemetryUnavailable
+                expr: absent(fusion_oldest_paid_order_seconds{job="fusion-r1"}) or absent(fusion_oldest_due_seconds{job="fusion-r1"}) or absent(fusion_remote_write_unknown_age_seconds{job="fusion-r1"}) or absent(fusion_security_recovery_hold{job="fusion-r1"}) or absent(fusion_sales_paused_scopes{job="fusion-r1"}) or absent(fusion_checkout_inflight{job="fusion-r1"}) or absent(fusion_db_pool_in_use{job="fusion-r1"}) or absent(fusion_db_pool_max{job="fusion-r1"})
+                for: 2m
+                labels: {severity: critical}
+                annotations: {summary: "Отсутствует обязательная Canonical telemetry"}
+              - alert: FusionSupportDeliveryBacklog
+                expr: sum(fusion_support_notifications_pending{job="fusion-r1"}) > 0
+                for: 15m
+                labels: {severity: warning}
+                annotations: {summary: "Ответы поддержки остаются недоставленными"}
+              - alert: FusionBypassSyncDelayed
+                expr: sum(fusion_bypass_sync_age_seconds{job="fusion-r1"}) > 120
+                for: 2m
+                labels: {severity: warning}
+                annotations: {summary: "Проверка обходного трафика отстаёт"}
+              - alert: FusionRedisWriteRejected
+                expr: increase(fusion_redis_oom_errors_total{job="fusion-r1"}[5m]) > 0
+                labels: {severity: warning}
+                annotations: {summary: "Redis отклоняет записи из-за нехватки памяти"}
+        RULES
+
+        config=/tmp/prometheus.yml
+        umask 077
+        if [ -n "$${METRICS_TOKEN:-}" ]; then
+          case "$$METRICS_TOKEN" in
+            *[!A-Za-z0-9._~-]*) echo "METRICS_TOKEN must use URL-safe characters" >&2; exit 1 ;;
+          esac
+          if [ "$${#METRICS_TOKEN}" -lt 32 ]; then
+            echo "METRICS_TOKEN must contain at least 32 characters" >&2
+            exit 1
+          fi
+          cat > "$$config" <<EOF
+        global:
+          scrape_interval: 30s
+          evaluation_interval: 30s
+        rule_files:
+          - /tmp/alerts.yml
+        alerting:
+          alertmanagers:
+            - static_configs:
+                - targets: ["alertmanager:9093"]
+        scrape_configs:
+          - job_name: fusion-r1
+            metrics_path: /metrics
+            static_configs:
+              - targets: ["fusion-r1-canonical:8081"]
+            authorization:
+              type: Bearer
+              credentials: "$$METRICS_TOKEN"
+        EOF
+        else
+          cat > "$$config" <<'EOF'
+        global:
+          evaluation_interval: 30s
+        rule_files:
+          - /tmp/alerts.yml
+        alerting:
+          alertmanagers:
+            - static_configs:
+                - targets: ["alertmanager:9093"]
+        scrape_configs: []
+        EOF
+        fi
+        exec /bin/prometheus --config.file="$$config" "$$@"
+      - prometheus
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=512MB
+      - --storage.tsdb.wal-compression
+      - --web.listen-address=:9090
+    volumes:
+      - promdata:/prometheus
+    environment:
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=8m,uid=65534,gid=65534,mode=0700
+    networks:
+      - monitoring
+    depends_on:
+      bot:
+        condition: service_started
+      alertmanager:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "/bin/sh", "-c", "wget -q -O /dev/null http://127.0.0.1:9090/-/healthy"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  alertmanager:
+    profiles: [monitoring]
+    image: prom/alertmanager@sha256:27c475db5fb156cab31d5c18a4251ac7ed567746a2483ff264516437a39b15ba
+    restart: unless-stopped
+    user: "65534:65534"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.25
+    pids_limit: 32
+    logging: *bounded-logging
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        config=/tmp/alertmanager.yml
+        umask 077
+        if [ -n "$${ALERTMANAGER_TELEGRAM_BOT_TOKEN:-}" ] || [ -n "$${ALERTMANAGER_TELEGRAM_CHAT_ID:-}" ]; then
+          if [ -z "$${ALERTMANAGER_TELEGRAM_BOT_TOKEN:-}" ] || [ -z "$${ALERTMANAGER_TELEGRAM_CHAT_ID:-}" ]; then
+            echo "Set both ALERTMANAGER_TELEGRAM_BOT_TOKEN and ALERTMANAGER_TELEGRAM_CHAT_ID, or leave both blank" >&2
+            exit 1
+          fi
+          case "$$ALERTMANAGER_TELEGRAM_BOT_TOKEN" in *[!A-Za-z0-9:_-]*) echo "Invalid Telegram bot token characters" >&2; exit 1 ;; esac
+          chat_digits=$${ALERTMANAGER_TELEGRAM_CHAT_ID#-}
+          case "$$chat_digits" in ''|*[!0-9]*) echo "ALERTMANAGER_TELEGRAM_CHAT_ID must be an integer" >&2; exit 1 ;; esac
+          printf '%s' "$$ALERTMANAGER_TELEGRAM_BOT_TOKEN" > /tmp/telegram-bot-token
+          cat > "$$config" <<EOF
+        global:
+          resolve_timeout: 5m
+        route:
+          receiver: owner-telegram
+          group_by: [alertname]
+          group_wait: 5s
+          group_interval: 5m
+          repeat_interval: 4h
+        receivers:
+          - name: owner-telegram
+            telegram_configs:
+              - bot_token_file: /tmp/telegram-bot-token
+                chat_id: $$ALERTMANAGER_TELEGRAM_CHAT_ID
+                send_resolved: false
+                parse_mode: ""
+                message: '{{ range .Alerts }}R1 {{ .Status }}: {{ .Labels.alertname }} — {{ .Annotations.summary }}{{ end }}'
+        EOF
+        else
+          cat > "$$config" <<'EOF'
+        global:
+          resolve_timeout: 5m
+        route:
+          receiver: "null"
+        receivers:
+          - name: "null"
+        EOF
+        fi
+        exec /bin/alertmanager --config.file="$$config" "$$@"
+      - alertmanager
+      - --storage.path=/alertmanager
+      - --data.retention=24h
+      - --web.listen-address=:9093
+      - --cluster.listen-address=
+    volumes:
+      - alertdata:/alertmanager
+    environment:
+      ALERTMANAGER_TELEGRAM_BOT_TOKEN: ${ALERTMANAGER_TELEGRAM_BOT_TOKEN:-}
+      ALERTMANAGER_TELEGRAM_CHAT_ID: ${ALERTMANAGER_TELEGRAM_CHAT_ID:-}
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=8m,uid=65534,gid=65534,mode=0700
+    networks:
+      - monitoring
+      - monitoring-egress
+    healthcheck:
+      test: ["CMD", "/bin/sh", "-c", "wget -q -O /dev/null http://127.0.0.1:9093/-/healthy"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  caddydata:
+  caddyconfig:
+  caddylogs:
+  pgdata:
+  redisdata:
+  uploadsdata:
+  promdata:
+  alertdata:
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${FUSION_SUBNET:-172.30.247.0/24}
+  edge:
+    ipam:
+      config:
+        - subnet: ${FUSION_EDGE_SUBNET:-172.30.248.0/24}
+  data:
+    internal: true
+  monitoring:
+    internal: true
+  monitoring-egress: {}
+  backup-egress: {}

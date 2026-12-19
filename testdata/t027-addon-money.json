@@ -1,0 +1,144 @@
+{
+  "scope": "synthetic_only",
+  "cases": [
+    {
+      "id": "fractional_half_up",
+      "rate_minor": "101",
+      "quantity": "1",
+      "remaining_ns": "86400000000000",
+      "basis_seconds": "172800",
+      "rounding_policy": "half_up",
+      "psp_minimum_minor": "1",
+      "amount_minor": "51",
+      "decision": "ready"
+    },
+    {
+      "id": "fractional_floor",
+      "rate_minor": "101",
+      "quantity": "1",
+      "remaining_ns": "86400000000000",
+      "basis_seconds": "172800",
+      "rounding_policy": "floor",
+      "psp_minimum_minor": "1",
+      "amount_minor": "50",
+      "decision": "ready"
+    },
+    {
+      "id": "fractional_ceil",
+      "rate_minor": "101",
+      "quantity": "1",
+      "remaining_ns": "86400000000000",
+      "basis_seconds": "172800",
+      "rounding_policy": "ceil",
+      "psp_minimum_minor": "1",
+      "amount_minor": "51",
+      "decision": "ready"
+    },
+    {
+      "id": "whole_year_is_not_day",
+      "rate_minor": "101",
+      "quantity": "1",
+      "remaining_ns": "31536000000000000",
+      "basis_seconds": "86400",
+      "rounding_policy": "half_up",
+      "psp_minimum_minor": "1",
+      "amount_minor": "36865",
+      "decision": "ready"
+    },
+    {
+      "id": "below_minimum_not_changed_price",
+      "rate_minor": "101",
+      "quantity": "1",
+      "remaining_ns": "86400000000000",
+      "basis_seconds": "172800",
+      "rounding_policy": "floor",
+      "psp_minimum_minor": "51",
+      "amount_minor": "50",
+      "decision": "below_psp_minimum"
+    },
+    {
+      "id": "last_microsecond_floor",
+      "rate_minor": "101",
+      "quantity": "1",
+      "remaining_ns": "1000",
+      "basis_seconds": "86400",
+      "rounding_policy": "floor",
+      "psp_minimum_minor": "1",
+      "amount_minor": "0",
+      "decision": "zero_amount_requires_resolution"
+    },
+    {
+      "id": "last_microsecond_ceil",
+      "rate_minor": "101",
+      "quantity": "1",
+      "remaining_ns": "1000",
+      "basis_seconds": "86400",
+      "rounding_policy": "ceil",
+      "psp_minimum_minor": "1",
+      "amount_minor": "1",
+      "decision": "ready"
+    },
+    {
+      "id": "large_exact_multiplication",
+      "rate_minor": "9007199254740991",
+      "quantity": "1",
+      "remaining_ns": "1000000000",
+      "basis_seconds": "1",
+      "rounding_policy": "half_up",
+      "psp_minimum_minor": "1",
+      "amount_minor": "9007199254740991",
+      "decision": "ready"
+    },
+    {
+      "id": "integer_product_overflow",
+      "rate_minor": "9223372036854775807",
+      "quantity": "2",
+      "remaining_ns": "1000000000",
+      "basis_seconds": "1",
+      "rounding_policy": "half_up",
+      "psp_minimum_minor": "1",
+      "error": "amount_overflow"
+    },
+    {
+      "id": "one_round_after_quantity",
+      "rate_minor": "101",
+      "quantity": "2",
+      "remaining_ns": "86400000000000",
+      "basis_seconds": "172800",
+      "rounding_policy": "half_up",
+      "psp_minimum_minor": "1",
+      "amount_minor": "101",
+      "decision": "ready"
+    },
+    {
+      "id": "policy_required",
+      "rate_minor": "101",
+      "quantity": "1",
+      "remaining_ns": "86400000000000",
+      "basis_seconds": "172800",
+      "rounding_policy": "",
+      "psp_minimum_minor": "1",
+      "error": "policy_required"
+    },
+    {
+      "id": "invalid_policy",
+      "rate_minor": "101",
+      "quantity": "1",
+      "remaining_ns": "86400000000000",
+      "basis_seconds": "172800",
+      "rounding_policy": "bankers",
+      "psp_minimum_minor": "1",
+      "error": "invalid_policy"
+    },
+    {
+      "id": "zero_basis",
+      "rate_minor": "101",
+      "quantity": "1",
+      "remaining_ns": "86400000000000",
+      "basis_seconds": "0",
+      "rounding_policy": "half_up",
+      "psp_minimum_minor": "1",
+      "error": "invalid_input"
+    }
+  ]
+}

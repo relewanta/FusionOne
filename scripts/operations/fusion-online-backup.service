@@ -1,0 +1,12 @@
+[Unit]
+Description=Opt-in encrypted online Fusion snapshot (explicit verified bindings)
+Requires=docker.service
+After=docker.service
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/fusion-online-backup.conf
+Environment=PATH=/usr/local/lib/fusion-r1-backup:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=/usr/bin/python3 ${FUSION_PROJECT}/scripts/operations/online_backup_operator.py --project-dir ${FUSION_PROJECT} --compose-file ${BACKUP_COMPOSE_FILE} --candidate ${BACKUP_CANDIDATE} --backup-dsn-file ${BACKUP_DSN_FILE} --dest ${BACKUP_DEST} --project-id ${BACKUP_PROJECT_ID} --recipient ${BACKUP_AGE_RECIPIENT} --timeout ${BACKUP_TIMEOUT_SECONDS} --max-bytes ${BACKUP_MAX_CAPTURE_BYTES} --min-free-bytes ${BACKUP_MIN_FREE_BYTES} --keep ${BACKUP_KEEP} --transfer-hook ${BACKUP_TRANSFER_HOOK} --transfer-timeout ${BACKUP_TRANSFER_TIMEOUT_SECONDS} --status-file ${BACKUP_STATUS_FILE} --remnawave-inventory ${REMNAWAVE_BACKUP_INVENTORY}
+UMask=0077
+TimeoutStartSec=7h
+TimeoutStopSec=30s

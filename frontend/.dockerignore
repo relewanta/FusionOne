@@ -1,0 +1,8 @@
+node_modules
+dist
+.env
+.env.*
+.git
+.quality-artifacts
+test-results
+playwright-report

@@ -1,0 +1,181 @@
+package web
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"remnawave-fusion/internal/auth"
+	orderdto "remnawave-fusion/internal/contracts/order"
+	"remnawave-fusion/internal/db/v1candidate"
+	"remnawave-fusion/internal/domain/actor"
+	"remnawave-fusion/internal/domain/orderdraft"
+	"remnawave-fusion/internal/httputil"
+	"remnawave-fusion/internal/middleware"
+	"remnawave-fusion/internal/payment"
+	"time"
+)
+
+func (h *Handler) SetR1PurchaseQuotes(s *v1candidate.PurchaseQuotes) { h.r1Quotes = s }
+func (h *Handler) HandleR1Quote(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store, private")
+	owner, err := h.resolveUserID(r.Context(), middleware.GetUserClaims(r.Context()))
+	if err != nil {
+		respondOrderError(w, 401, "session_unavailable")
+		return
+	}
+	if h.r1Quotes == nil {
+		orderReadError(w, errors.New("r1_not_bound"))
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 4096)
+	raw, err := io.ReadAll(r.Body)
+	if err != nil {
+		orderReadError(w, orderdraft.ErrInvalid)
+		return
+	}
+	selection, err := orderdto.DecodeRequest(raw, orderdto.Context{Owner: owner.String()})
+	if err != nil {
+		orderReadError(w, err)
+		return
+	}
+	channel := r.Header.Get("X-Fusion-Channel")
+	if channel == "" {
+		channel = "web"
+	}
+	// Channel is attribution only; both shells have identical authenticated rights.
+	ctx := actor.WithContext(r.Context(), actor.Principal{Kind: actor.User, Channel: actor.HTTP, ID: owner.String()})
+	quote, err := h.r1Quotes.Select(ctx, owner.String(), channel, selection, r.Header.Get("X-Fusion-Discount-Grant"))
+	if err != nil {
+		if errors.Is(err, orderdraft.ErrAccountChanged) || errors.Is(err, orderdraft.ErrSelectionChanged) {
+			respondOrderError(w, 409, "selection_changed")
+			return
+		}
+		orderReadError(w, err)
+		return
+	}
+	httputil.RespondJSON(w, 201, quote)
+}
+
+func (h *Handler) HandleR1PurchaseOptions(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store, private")
+	owner, err := h.resolveUserID(r.Context(), middleware.GetUserClaims(r.Context()))
+	if err != nil {
+		respondOrderError(w, 401, "session_unavailable")
+		return
+	}
+	if h.r1Quotes == nil {
+		orderReadError(w, errors.New("r1_not_bound"))
+		return
+	}
+	ctx := actor.WithContext(r.Context(), actor.Principal{Kind: actor.User, Channel: actor.HTTP, ID: owner.String()})
+	options, err := h.r1Quotes.Options(ctx, owner.String())
+	if err != nil {
+		orderReadError(w, err)
+		return
+	}
+	httputil.RespondJSON(w, 200, options)
+}
+
+func (h *Handler) HandleR1Bypass(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store, private")
+	owner, err := h.resolveUserID(r.Context(), middleware.GetUserClaims(r.Context()))
+	if err != nil {
+		respondOrderError(w, 401, "session_unavailable")
+		return
+	}
+	if h.r1Quotes == nil {
+		orderReadError(w, errors.New("r1_not_bound"))
+		return
+	}
+	ctx := actor.WithContext(r.Context(), actor.Principal{Kind: actor.User, Channel: actor.HTTP, ID: owner.String()})
+	options, err := h.r1Quotes.Options(ctx, owner.String())
+	if err != nil {
+		orderReadError(w, err)
+		return
+	}
+	balance, err := h.r1Quotes.BypassBalance(ctx, owner.String())
+	if err != nil {
+		orderReadError(w, err)
+		return
+	}
+	packages := make([]map[string]any, 0, len(options.Packages))
+	for _, item := range options.Packages {
+		whole, fraction := item.PriceMinor/100, item.PriceMinor%100
+		packages = append(packages, map[string]any{
+			"id": item.ID, "traffic_bytes": item.Bytes,
+			"name":  fmt.Sprintf("%d ГБ", item.Bytes/1_000_000_000),
+			"price": fmt.Sprintf("%d.%02d", whole, fraction),
+		})
+	}
+	httputil.RespondJSON(w, 200, map[string]any{
+		"enabled":         options.PaymentsAvailable && len(packages) > 0,
+		"packages":        packages,
+		"purchased_bytes": balance.PurchasedBytes,
+		"used_bytes":      balance.UsedBytes,
+		"remaining_bytes": balance.RemainingBytes,
+	})
+}
+
+func (h *Handler) HandleR1OrderPay(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store, private")
+	owner, err := h.resolveUserID(r.Context(), middleware.GetUserClaims(r.Context()))
+	if err != nil {
+		respondOrderError(w, 401, "session_unavailable")
+		return
+	}
+	if h.r1Quotes == nil {
+		orderReadError(w, errors.New("r1_not_bound"))
+		return
+	}
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1))
+	if err != nil || len(body) != 0 {
+		orderReadError(w, orderdraft.ErrInvalid)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+	defer cancel()
+	ctx = actor.WithContext(ctx, actor.Principal{Kind: actor.User, Channel: actor.HTTP, ID: owner.String()})
+	view, err := h.r1Quotes.Open(ctx, owner.String(), r.PathValue("id"), r.Header.Get("If-Match"))
+	if err != nil {
+		if errors.Is(err, auth.ErrRestoreSession) {
+			respondOrderError(w, 401, "session_unavailable")
+			return
+		}
+		if errors.Is(err, v1candidate.ErrConsentRequired) {
+			respondOrderError(w, 403, "agreements_required")
+			return
+		}
+		status, code := orderPayError(err)
+		respondOrderError(w, status, code)
+		return
+	}
+	httputil.RespondJSON(w, 200, view)
+}
+
+func orderPayError(err error) (int, string) {
+	switch {
+	case errors.Is(err, payment.ErrCustomerEmailRequired):
+		return 409, "verified_email_required"
+	case errors.Is(err, v1candidate.ErrCheckoutNotSent):
+		return 409, "payment_not_sent"
+	case errors.Is(err, v1candidate.ErrActivePurchase):
+		return 409, "active_purchase_requires_resolution"
+	case errors.Is(err, orderdraft.ErrSelectionChanged), errors.Is(err, orderdraft.ErrAccountChanged), errors.Is(err, orderdraft.ErrExpired):
+		return 409, "selection_changed"
+	default:
+		return 503, "payment_unavailable"
+	}
+}
+
+// Once canonical checkout is bound, legacy mutable invoice producers cannot
+// bypass immutable drafts, the attempt journal or the current account fence.
+func (h *Handler) rejectLegacyPurchase(w http.ResponseWriter) bool {
+	if h.r1Quotes == nil {
+		return false
+	}
+	w.Header().Set("Cache-Control", "no-store, private")
+	respondOrderError(w, 409, "canonical_order_required")
+	return true
+}

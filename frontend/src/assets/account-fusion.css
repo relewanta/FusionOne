@@ -1,0 +1,6392 @@
+@font-face {
+  font-family: 'Russo One';
+  src: url('../features/landing/assets/fonts/russo-one-full.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+body:has(.account-fusion) {
+  background: #efefec;
+}
+
+.account-ui.account-fusion {
+  --m-bg: #efefec;
+  --m-surface: #fcfcf9;
+  --m-surface-2: #f1f2f3;
+  --m-text: #17191d;
+  --m-muted: #555b65;
+  --m-faint: #727985;
+  --m-link: #2448cf;
+  --m-line: #dfe1e3;
+  --m-line-strong: #c7cbd1;
+  --m-highlight: #f2f4f7;
+  --m-dim: #737983;
+  --m-glass: rgb(252 252 249 / 96%);
+  --m-nav-glass: rgb(252 252 249 / 96%);
+  --m-action-surface: #3558f4;
+  --m-action-ink: #fff;
+  --m-accent-a: #3558f4;
+  --m-accent-b: #278cc3;
+  --m-card-fill: #fcfcf9;
+  --m-card-edge: #d9dce0;
+  --m-shadow-card: none;
+  --m-shadow-sheet: 0 20px 60px rgb(22 30 45 / 20%);
+  --m-shadow-button: none;
+  --ac-bg: #efefec;
+  --ac-surface: #fcfcf9;
+  --ac-raised: #f1f2f3;
+  --ac-line: #dfe1e3;
+  --ac-text: #17191d;
+  --ac-muted: #555b65;
+  --ac-blue: #3558f4;
+  min-height: 100dvh;
+  color: var(--m-text);
+  background: var(--m-bg);
+  color-scheme: light;
+  font-family: 'Manrope', Inter, sans-serif;
+}
+
+.account-fusion .ac-app {
+  background: var(--m-bg);
+}
+
+.account-fusion .ac-sidebar {
+  width: 248px;
+  padding: 28px 18px 22px;
+  border-right-color: var(--m-line);
+  background: var(--m-bg);
+}
+
+.account-fusion .ac-sidebar > .ac-brand {
+  padding-left: 8px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.account-fusion .ac-brand-mark {
+  color: var(--m-accent-a);
+}
+
+.account-fusion .ac-nav-caption {
+  margin: 42px 12px 13px !important;
+  color: var(--m-faint) !important;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.01em;
+}
+
+.account-fusion .ac-nav {
+  gap: 4px;
+}
+
+.account-ui.account-fusion .ac-nav {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.account-ui.account-fusion .ac-brand {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.account-fusion .ac-nav a {
+  min-height: 47px;
+  gap: 12px;
+  border: 0;
+  border-radius: 10px;
+  color: #555b65;
+  font-size: 14px;
+  font-weight: 650;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.account-fusion .ac-nav a:hover:not(.selected) {
+  color: var(--m-text);
+  background: #e7e9eb;
+}
+
+.account-fusion .ac-nav a.selected {
+  color: #213eae;
+  background: #e4eaff;
+  box-shadow: inset 0 0 0 1px #cfdaff;
+}
+
+.account-ui.account-fusion .ac-nav a.selected {
+  color: #213eae;
+  background: #e4eaff;
+}
+
+.account-fusion .ac-nav-count {
+  color: #434a55;
+  background: #e6e8ea;
+}
+
+.account-fusion .ac-sidebar-bottom {
+  padding-top: 22px;
+}
+
+.account-fusion .ac-sidebar-bottom > .ac-text-button {
+  justify-content: flex-start;
+  padding-inline: 12px;
+  color: var(--m-muted);
+}
+
+.account-fusion .ac-sidebar-help {
+  border-color: #d9e2f2;
+  border-radius: 14px;
+  background: #e9effa;
+}
+
+.account-fusion .ac-sidebar-help > svg {
+  color: var(--m-accent-a);
+}
+
+.account-fusion .ac-workspace {
+  min-width: 0;
+  margin-left: 248px;
+}
+
+.account-fusion .ac-topbar {
+  height: 74px;
+  padding-inline: clamp(28px, 4vw, 56px);
+  border-bottom-color: var(--m-line);
+  background: rgb(252 252 249 / 80%);
+}
+
+.account-fusion .ac-desktop-label {
+  color: var(--m-muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.account-fusion .ac-top-email,
+.account-fusion .ac-main-footer {
+  color: var(--m-muted);
+}
+
+.account-fusion .ac-main {
+  width: min(1248px, 100%);
+  max-width: 1248px;
+  gap: 22px;
+  padding: 38px clamp(28px, 4vw, 56px) 30px;
+}
+
+.account-fusion .ac-page-heading {
+  margin-bottom: 2px;
+}
+
+.account-fusion .ac-page-heading h1 {
+  margin: 3px 0 5px;
+  color: var(--m-text);
+  font-size: clamp(30px, 3.1vw, 38px);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.12;
+}
+
+.account-fusion .ac-page-heading > div > p:last-child {
+  color: var(--m-muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.account-fusion .ac-small-label {
+  color: var(--m-faint);
+}
+
+.account-fusion .ac-card {
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid var(--m-line);
+  border-radius: 16px;
+  background: var(--m-surface);
+  box-shadow: none;
+}
+
+.account-fusion .ac-card h2,
+.account-fusion .ac-card .ac-between h2 {
+  color: var(--m-text);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+
+.account-fusion .ac-card p,
+.account-fusion .ac-note,
+.account-fusion .ac-card small {
+  color: var(--m-muted);
+}
+
+.account-fusion .ac-home-grid {
+  grid-template-columns: minmax(0, 1.12fr) minmax(270px, 0.88fr);
+  gap: 18px;
+}
+
+.account-fusion .ac-subscription {
+  min-height: 300px;
+  padding: 27px;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 19px;
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 100% 100%, rgb(47 116 235 / 62%), transparent 58%),
+    linear-gradient(145deg, #15233d 2%, #193f7c 58%, #244fca 100%);
+  box-shadow: none;
+}
+
+.account-fusion .ac-subscription .ac-hero-top,
+.account-fusion .ac-subscription .ac-subscription-tag {
+  color: #e2eaff;
+}
+
+.account-fusion .ac-subscription-tag {
+  padding: 6px 10px;
+  border-color: rgb(255 255 255 / 25%);
+  background: rgb(255 255 255 / 10%);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.account-fusion .ac-subscription-tag.ac-success {
+  color: #eaffad !important;
+}
+
+.account-fusion .ac-subscription-tag.ac-warning {
+  color: #ffe3a6 !important;
+}
+
+.account-fusion .ac-subscription-tag.ac-muted {
+  color: #e2eaff !important;
+}
+
+.account-fusion h2.ac-subscription-expiry {
+  color: #fff;
+  font-size: clamp(36px, 4vw, 52px);
+  font-weight: 750;
+  letter-spacing: -0.06em;
+  line-height: 1.08;
+}
+
+.account-fusion .ac-subscription .ac-capacity {
+  color: #d8e5ff;
+  font-size: 14px;
+}
+
+.account-fusion .ac-subscription .ac-note {
+  color: #d8e5ff;
+}
+
+.account-fusion .ac-subscription .ac-hero-renew {
+  min-height: 52px;
+  border-radius: 11px;
+  color: var(--m-action-ink);
+  background: var(--m-action-surface);
+  font-weight: 800;
+}
+
+.account-fusion .bypass-card.is-compact {
+  padding: 20px 22px;
+  border: 1px solid var(--m-line);
+  border-radius: 14px;
+  background: var(--m-surface);
+  box-shadow: none;
+}
+
+.account-fusion .bypass-card.is-compact .bypass-balance {
+  color: var(--m-text);
+}
+
+.account-fusion .bypass-card.is-compact .topup-button {
+  border: 1px solid var(--m-line-strong);
+  border-radius: 9px;
+  color: var(--m-text);
+  background: #fff;
+  box-shadow: none;
+}
+
+.account-fusion .bypass-card.is-compact .bypass-progress {
+  background: #e5e8ee;
+  box-shadow: none;
+}
+
+.account-fusion .bypass-card.is-compact .bypass-progress span {
+  background: var(--m-accent-a);
+  box-shadow: none;
+}
+
+.account-fusion .bypass-card.is-compact .bypass-note {
+  color: var(--m-muted);
+}
+
+.account-fusion .ac-home-side {
+  gap: 12px;
+}
+
+.account-fusion .ac-device-summary {
+  flex: 1;
+}
+
+.account-fusion .ac-device-summary h2 {
+  font-size: 16px;
+}
+
+.account-fusion .ac-device-number {
+  color: var(--m-text);
+  font-size: 48px;
+  font-weight: 750;
+  letter-spacing: -0.06em;
+}
+
+.account-fusion .ac-device-number span {
+  color: var(--m-muted);
+}
+
+.account-fusion .ac-device-slots > span {
+  border-color: #cbd0d7;
+  color: #747b85;
+}
+
+.account-fusion .ac-device-slots > span.used {
+  border-color: #b9c9ff;
+  color: #2448cf;
+  background: #e8edff;
+}
+
+.account-fusion .ac-quick-link,
+.account-fusion .ac-devices-link {
+  border: 1px solid var(--m-line);
+  border-radius: 14px;
+  color: var(--m-text);
+  background: var(--m-surface);
+  text-align: left;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.account-fusion .ac-quick-link:hover,
+.account-fusion .ac-devices-link:hover {
+  border-color: #a9b8e8;
+  background: #f5f7ff;
+}
+
+.account-fusion .ac-tile {
+  border: 1px solid #d6def7;
+  border-radius: 12px;
+  color: var(--m-accent-a);
+  background: #edf1ff;
+  box-shadow: none;
+}
+
+.account-fusion .ac-quick-link small,
+.account-fusion .ac-devices-link small {
+  color: var(--m-muted);
+}
+
+.account-fusion .ac-help-strip {
+  gap: 16px;
+}
+
+.account-fusion .ac-help-strip > .ac-tile {
+  flex: 0 0 auto;
+}
+
+.account-fusion .ac-help-strip .ac-button {
+  flex: 0 0 auto;
+}
+
+.account-fusion .ac-main-footer {
+  padding-top: 15px;
+  border-top: 1px solid var(--m-line);
+  font-size: 12px;
+}
+
+.account-fusion .ac-main-footer .ac-text-button {
+  color: var(--m-link);
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.account-fusion .ac-button {
+  min-height: 48px;
+  padding: 12px 17px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 750;
+  transition: transform 140ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+
+.account-fusion .ac-primary {
+  border-color: transparent;
+  color: #fff;
+  background: var(--m-action-surface);
+  box-shadow: none;
+}
+
+.account-fusion .ac-primary:hover:not(:disabled) {
+  color: #fff;
+  background: #2848d5;
+  box-shadow: none;
+}
+
+.account-fusion .ac-secondary {
+  border: 1px solid #c7cbd1;
+  color: var(--m-text);
+  background: var(--m-surface);
+}
+
+.account-fusion .ac-secondary:hover:not(:disabled) {
+  border-color: #9ea9c4;
+  color: var(--m-text);
+  background: #f2f4f8;
+}
+
+.account-fusion .ac-text-button {
+  color: var(--m-link);
+  font-weight: 700;
+}
+
+.account-fusion .ac-icon-button {
+  color: var(--m-muted);
+}
+
+.account-fusion .ac-icon-button:hover {
+  color: var(--m-text);
+  background: #f0f2f4;
+}
+
+.account-fusion .ac-empty {
+  padding: 44px 24px;
+  border: 1px solid var(--m-line);
+  border-radius: 16px;
+  background: var(--m-surface);
+}
+
+.account-fusion .ac-empty > svg {
+  color: var(--m-accent-a);
+}
+
+.account-fusion .ac-success {
+  color: #1b7441 !important;
+}
+
+.account-fusion .ac-warning {
+  color: #895300 !important;
+}
+
+.account-fusion .ac-muted {
+  color: var(--m-muted) !important;
+}
+
+.account-fusion .ac-error {
+  border: 1px solid #e8b9bd;
+  border-radius: 11px;
+  color: #8f1f2c !important;
+  background: #fff1f2;
+}
+
+.account-fusion .ac-notice {
+  border-color: #d5dce9;
+  border-radius: 12px;
+  color: var(--m-muted);
+  background: #f3f5f8;
+}
+
+.account-fusion .ac-skip:focus {
+  color: #fff;
+  background: var(--m-action-surface);
+}
+
+.account-fusion :focus-visible {
+  outline: 3px solid rgb(53 88 244 / 48%);
+  outline-offset: 3px;
+}
+
+.account-fusion .ac-card input:not([type='checkbox']),
+.account-fusion .ac-card select,
+.account-fusion .ac-card textarea {
+  border-color: #c7cbd1;
+  border-radius: 10px;
+  color: var(--m-text);
+  background: #fff;
+}
+
+.account-fusion .ac-card input::placeholder,
+.account-fusion .ac-card textarea::placeholder {
+  color: #757b85;
+}
+
+.account-fusion .ac-detail-list dd {
+  color: var(--m-text);
+}
+
+.account-fusion .ac-detail-list dt,
+.account-fusion .ac-device-row small {
+  color: var(--m-muted);
+}
+
+.account-fusion .ac-device-row {
+  border-top-color: var(--m-line);
+}
+
+.account-fusion .ac-faq {
+  border-top-color: var(--m-line);
+}
+
+.account-fusion .ac-faq summary {
+  color: var(--m-text);
+}
+
+.account-fusion .ac-faq p {
+  color: var(--m-muted);
+}
+
+.account-fusion .ac-dialog {
+  border: 1px solid #d9dce0;
+  border-radius: 16px;
+  color: var(--m-text);
+  background: var(--m-surface);
+  box-shadow: var(--m-shadow-sheet);
+}
+
+.account-fusion .ac-dialog::backdrop {
+  background: rgb(18 24 36 / 45%);
+  backdrop-filter: blur(2px);
+}
+
+.account-fusion .ac-segment {
+  border-color: var(--m-line);
+  border-radius: 11px;
+  background: #f0f1f2;
+}
+
+.account-fusion .ac-segment > a,
+.account-fusion .ac-segment > button {
+  min-height: 44px;
+  color: var(--m-muted);
+}
+
+.account-fusion .ac-segment .selected {
+  color: #fff;
+  background: var(--m-accent-a);
+  box-shadow: none;
+}
+
+.account-fusion .ac-step {
+  border-bottom-color: var(--m-line);
+}
+
+.account-fusion .ac-step-number {
+  border-color: #cbd6f6;
+  color: #2448cf;
+  background: #e8edff;
+}
+
+.account-fusion .ac-manual summary {
+  color: var(--m-link);
+}
+
+.account-fusion .ac-tariff {
+  border-color: var(--m-line);
+  border-radius: 14px;
+  background: var(--m-surface);
+}
+
+.account-fusion .ac-tariff:hover {
+  border-color: #9eadd9;
+}
+
+.account-fusion .ac-tariff.selected {
+  border-color: #8299f2;
+  background: #eef1ff;
+  box-shadow: inset 0 0 0 1px #8299f2;
+}
+
+.account-fusion .ac-tariff-price small,
+.account-fusion .ac-tariff-devices {
+  color: var(--m-muted);
+}
+
+.account-fusion .ac-tariff-devices,
+.account-fusion .ac-total {
+  border-top-color: var(--m-line);
+}
+
+.account-fusion .ac-purchase-tabs {
+  border-color: var(--m-line);
+  background: #f0f1f2;
+}
+
+.account-fusion .ac-purchase-tabs button {
+  color: var(--m-muted);
+}
+
+.account-fusion .ac-purchase-tabs button[aria-pressed='true'] {
+  color: #fff;
+  background: var(--m-accent-a);
+  box-shadow: none;
+}
+
+.account-fusion .ac-total strong {
+  color: var(--m-text);
+}
+
+.account-fusion .subscription-summary {
+  position: static;
+}
+
+.account-fusion .device-panel.is-web {
+  color: var(--m-text);
+}
+
+.account-fusion .device-capacity {
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 17px;
+  box-shadow: none;
+}
+
+.account-fusion .device-capacity .capacity-copy span {
+  color: #d8e5ff;
+}
+
+.account-fusion .device-capacity .capacity-meter span {
+  background: rgb(255 255 255 / 30%);
+}
+
+.account-fusion .device-capacity .capacity-meter .filled {
+  background: #d4fa3a;
+}
+
+.account-fusion .device-card,
+.account-fusion .device-empty {
+  border-color: var(--m-line);
+  border-radius: 14px;
+  color: var(--m-text);
+  background: var(--m-surface);
+  box-shadow: none;
+}
+
+.account-fusion .device-info > span,
+.account-fusion .device-empty p {
+  color: var(--m-muted);
+}
+
+.account-fusion .device-mark,
+.account-fusion .empty-mark {
+  border-radius: 12px;
+  color: var(--m-accent-a);
+  background: #edf1ff;
+}
+
+.account-fusion .icon-action {
+  border-color: var(--m-line-strong);
+  border-radius: 10px;
+  color: var(--m-muted);
+}
+
+.account-fusion .device-status {
+  color: #1b7441;
+  background: #e8f5eb;
+}
+
+.account-fusion .connection-setup {
+  color: var(--m-text);
+}
+
+.account-fusion .platform-options button {
+  border-color: var(--m-line);
+  border-radius: 12px;
+  color: var(--m-muted);
+  background: var(--m-surface);
+}
+
+.account-fusion .platform-options button[aria-pressed='true'] {
+  border-color: #8299f2;
+  color: #2448cf;
+  background: #eef1ff;
+  box-shadow: none;
+}
+
+.account-fusion .app-options {
+  border-color: var(--m-line);
+  border-radius: 14px;
+  background: var(--m-surface);
+  box-shadow: none;
+}
+
+.account-fusion .app-options button {
+  color: var(--m-text);
+}
+
+.account-fusion .app-options button + button {
+  border-top-color: var(--m-line);
+}
+
+.account-fusion .app-options button[aria-pressed='true'] {
+  background: #f0f3ff;
+}
+
+.account-fusion .client-symbol {
+  border-color: #d6def7;
+  color: #2448cf;
+  background: #edf1ff;
+  box-shadow: none;
+}
+
+.account-fusion .client-check {
+  border-color: #b7bfcc;
+}
+
+.account-fusion .app-options button[aria-pressed='true'] .client-check {
+  border-color: var(--m-accent-a);
+  color: #fff;
+  background: var(--m-accent-a);
+  box-shadow: none;
+}
+
+.account-fusion .connect-primary {
+  min-height: 50px;
+  border: 0;
+  border-radius: 10px;
+  color: #fff;
+  background: var(--m-accent-a);
+  box-shadow: none;
+}
+
+.account-fusion .connect-primary:hover:not(:disabled) {
+  background: #2848d5;
+  box-shadow: none;
+}
+
+.account-fusion .connect-secondary {
+  min-height: 48px;
+  border-color: var(--m-line-strong);
+  border-radius: 10px;
+  color: var(--m-text);
+  background: var(--m-surface);
+}
+
+.account-fusion .connect-progress,
+.account-fusion .connect-journey li,
+.account-fusion .connect-note,
+.account-fusion .connection-setup p {
+  color: var(--m-muted);
+}
+
+.account-fusion .connect-journey li {
+  border-bottom-color: var(--m-line);
+}
+
+.account-fusion .connect-journey li.current,
+.account-fusion .connect-journey li.done {
+  color: #2448cf;
+  border-bottom-color: #8299f2;
+}
+
+.account-fusion .connect-journey li > span {
+  color: #2448cf;
+  background: #e8edff;
+}
+
+.account-fusion .connect-card {
+  border: 1px solid var(--m-line);
+  border-radius: 16px;
+  color: var(--m-text);
+  background: var(--m-surface);
+  box-shadow: none;
+}
+
+.account-fusion .step-art-tile {
+  border: 1px solid #d6def7;
+  border-radius: 14px;
+  color: #2448cf;
+  background: #edf1ff;
+  box-shadow: none;
+  transform: none;
+}
+
+.account-fusion .step-art-tile svg {
+  transform: none;
+}
+
+.account-fusion .step-caption {
+  color: #2448cf;
+}
+
+.account-fusion .account-help-links a {
+  border-color: var(--m-line);
+  border-radius: 11px;
+  color: var(--m-link);
+  background: var(--m-surface);
+}
+
+.account-fusion .notification-preferences,
+.account-fusion .notification-body {
+  color: var(--m-text);
+}
+
+.account-fusion .notification-option strong,
+.account-fusion .notification-field label {
+  color: var(--m-text);
+}
+
+.account-fusion .notification-option small,
+.account-fusion .notification-note {
+  color: var(--m-muted);
+}
+
+.account-fusion .notification-option input[type='checkbox'] {
+  accent-color: var(--m-accent-a);
+}
+
+.account-fusion .notification-field select {
+  border-color: var(--m-line-strong);
+  border-radius: 10px;
+  color: var(--m-text);
+  background: #fff;
+}
+
+.account-fusion .notification-save {
+  border: 0;
+  border-radius: 10px;
+  color: #fff;
+  background: var(--m-accent-a);
+}
+
+.account-fusion .notification-save:disabled {
+  color: #f5f6f8;
+  background: #7b89c5;
+}
+
+.account-fusion .support-notification {
+  border-color: #cbd6f6;
+  border-radius: 13px;
+  color: #202c49;
+  background: #e9efff;
+  box-shadow: none;
+}
+
+.account-fusion .support-notification > svg,
+.account-fusion .support-notification small {
+  color: #405486;
+}
+
+.account-fusion .support-unread-count {
+  color: #fff;
+  background: var(--m-accent-a);
+}
+
+body:has(.account-fusion) .support-chat {
+  --chat-bg: #fcfcf9;
+  --chat-surface: #f2f3f4;
+  --chat-line: #dfe1e3;
+  --chat-text: #17191d;
+  --chat-muted: #555b65;
+  --chat-accent: #3558f4;
+}
+
+body:has(.account-fusion) .support-chat-header {
+  background: var(--chat-surface);
+}
+
+body:has(.account-fusion) .support-chat-avatar {
+  border-color: #d6def7;
+  color: #2448cf;
+  background: #edf1ff;
+}
+
+body:has(.account-fusion) .support-bubble {
+  border-color: #dfe1e3;
+  color: #17191d;
+  background: #f0f1f2;
+}
+
+body:has(.account-fusion) .support-message-own .support-bubble {
+  border-color: #3558f4;
+  color: #fff;
+  background: #3558f4;
+}
+
+body:has(.account-fusion) .support-message-own .support-message-time {
+  color: #e0e7ff;
+}
+
+body:has(.account-fusion) .support-composer {
+  border-top-color: var(--chat-line);
+  background: var(--chat-surface);
+}
+
+body:has(.account-fusion) .support-composer textarea {
+  border-color: #c7cbd1;
+  border-radius: 11px;
+  color: var(--chat-text);
+  background: #fff;
+}
+
+body:has(.account-fusion) .support-composer textarea::placeholder {
+  color: #757b85;
+}
+
+body:has(.account-fusion) .support-composer .support-send {
+  border: 0;
+  border-radius: 11px;
+  color: #fff;
+  background: #3558f4;
+}
+
+body:has(.account-fusion) .support-templates button {
+  border-color: var(--chat-line);
+  color: var(--chat-text);
+  background: #fff;
+}
+
+.account-fusion .ac-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .account-fusion .ac-sidebar {
+    width: 220px;
+  }
+
+  .account-fusion .ac-workspace {
+    margin-left: 220px;
+  }
+
+  .account-fusion .ac-main {
+    padding-inline: 28px;
+  }
+
+  .account-fusion .ac-home-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .account-fusion .ac-subscription {
+    grid-row: auto;
+  }
+}
+
+@media (max-width: 920px) {
+  .account-fusion .ac-sidebar {
+    display: none;
+  }
+
+  .account-fusion .ac-workspace {
+    margin-left: 0;
+  }
+
+  .account-fusion .ac-topbar {
+    display: flex;
+    height: 64px;
+    padding-inline: 20px;
+    border-bottom: 1px solid var(--m-line);
+    background: var(--m-bg);
+  }
+
+  .account-fusion .ac-mobile-brand {
+    display: flex;
+    max-width: min(75vw, 380px);
+    gap: 8px;
+    align-items: center;
+    overflow: hidden;
+    color: var(--m-text);
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .account-fusion .ac-main {
+    width: min(680px, 100%);
+    padding: 24px 24px calc(118px + env(safe-area-inset-bottom));
+    gap: 20px;
+  }
+
+  .account-fusion .ac-page-heading h1 {
+    font-size: clamp(29px, 7vw, 34px);
+  }
+
+  .account-fusion .ac-home-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .account-fusion .ac-subscription {
+    grid-row: auto;
+    min-height: 0;
+    padding: 23px;
+  }
+
+  .account-fusion .ac-bottom-nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 40;
+    display: flex;
+    justify-content: center;
+    padding: 8px 16px calc(12px + env(safe-area-inset-bottom));
+    border: 0;
+    background: transparent;
+    pointer-events: none;
+  }
+
+  .account-fusion .ac-nav-shell {
+    width: min(100%, 570px);
+    padding: 6px;
+    border: 0;
+    border-radius: 100px;
+    background: #fcfcf9;
+    box-shadow: 0 8px 28px rgb(20 30 50 / 18%);
+    pointer-events: auto;
+  }
+
+  .account-fusion .ac-nav-grid {
+    position: relative;
+  }
+
+  .account-fusion .ac-nav-indicator {
+    border-radius: 100px;
+    background: #e4eaff;
+    box-shadow: none;
+  }
+
+  .account-fusion .ac-nav-grid > a {
+    min-height: 54px;
+    color: var(--m-muted);
+  }
+
+  .account-fusion .ac-nav-grid > a.selected {
+    color: #2448cf;
+  }
+
+  .account-fusion .ac-nav-grid > a.selected svg {
+    color: #2448cf;
+  }
+
+  .account-fusion .ac-card {
+    padding: 21px;
+    border-radius: 14px;
+  }
+
+  .account-fusion .ac-subscription {
+    border-radius: 17px;
+  }
+
+  .account-fusion .ac-help-strip {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .account-fusion .ac-help-strip > div {
+    flex-basis: calc(100% - 64px);
+  }
+
+  .account-fusion .ac-help-strip > .ac-button {
+    width: 100%;
+    margin: 0;
+  }
+
+  .account-fusion .subscription-checkout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .account-fusion .subscription-summary {
+    position: static;
+  }
+}
+
+@media (max-width: 560px) {
+  .account-fusion .ac-main-home .ac-page-heading h1 {
+    font-size: 31px;
+  }
+
+  .account-fusion .ac-topbar {
+    padding-inline: 18px;
+  }
+
+  .account-fusion .ac-main {
+    padding: 20px 18px calc(116px + env(safe-area-inset-bottom));
+    gap: 18px;
+  }
+
+  .account-fusion .ac-page-heading h1 {
+    font-size: 30px;
+  }
+
+  .account-fusion .ac-page-heading > div > p:last-child {
+    font-size: 14px;
+  }
+
+  .account-fusion .ac-subscription {
+    padding: 21px 19px;
+  }
+
+  .account-fusion h2.ac-subscription-expiry {
+    font-size: clamp(34px, 10vw, 42px);
+  }
+
+  .account-fusion .ac-main-footer {
+    padding-bottom: 10px;
+  }
+}
+
+/* Keep the home summary readable without nesting a second dark card inside it. */
+.account-fusion .ac-subscription-body {
+  grid-template-columns: minmax(0, 1fr) minmax(205px, 0.58fr);
+}
+
+.account-fusion .ac-subscription-device-summary {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  align-items: center;
+  gap: 12px;
+  padding: 22px;
+  border: 0;
+  border-left: 2px solid #171717;
+  border-radius: 0;
+  color: #171717;
+  background: #fff;
+  box-shadow: none;
+  text-align: left;
+  transition: background-color 160ms ease, transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.account-fusion .ac-subscription-device-copy {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: 3px;
+}
+
+.account-fusion .ac-subscription-device-copy strong {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.account-fusion .ac-subscription-device-copy small {
+  overflow: hidden;
+  color: #555;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-fusion .ac-subscription-device-count {
+  margin-left: auto;
+  padding: 5px 8px;
+  border-radius: 999px;
+  color: #fff;
+  background: #6241b8;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.account-fusion .ac-subscription-device-arrow {
+  flex: 0 0 auto;
+  color: #6241b8;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .account-fusion .ac-subscription-device-summary:hover {
+    background: #f6f3ff;
+    transform: translateY(-1px);
+  }
+}
+
+@media (max-width: 920px) {
+  .account-fusion .ac-subscription-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .account-fusion .ac-subscription-device-summary {
+    min-height: 68px;
+    padding: 12px 18px;
+    border-top: 2px solid #171717;
+    border-left: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .account-fusion .ac-subscription-device-summary {
+    min-height: 58px;
+    gap: 9px;
+    padding: 9px 13px;
+  }
+
+  .account-fusion .ac-subscription-device-copy {
+    gap: 2px;
+  }
+
+  .account-fusion .ac-subscription-device-copy strong {
+    font-size: 12px;
+  }
+
+  .account-fusion .ac-subscription-device-copy small {
+    font-size: 12px;
+  }
+
+  .account-fusion .ac-subscription-device-count {
+    padding: 4px 7px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 360px) {
+  .account-fusion .ac-topbar {
+    padding-inline: 12px;
+  }
+
+  .account-fusion .ac-mobile-brand {
+    font-size: 13px;
+  }
+
+  .account-fusion .pwa-install-button {
+    gap: 6px;
+    padding-inline: 8px;
+    font-size: 11px;
+  }
+}
+
+/* Mobile account detail screens follow the same outlined, tactile language as
+   the refreshed home screen while retaining the original controls and flows. */
+.account-fusion .connection-setup {
+  color: #171717;
+}
+
+.account-fusion .connection-setup fieldset {
+  margin-bottom: 27px;
+}
+
+.account-fusion .connection-setup legend {
+  margin-bottom: 13px;
+  color: #171717;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+.account-fusion .platform-options {
+  gap: 9px;
+}
+
+.account-fusion .platform-options button {
+  min-height: 88px;
+  gap: 9px;
+  padding: 11px 4px;
+  border: 1.5px solid #171717;
+  border-radius: 16px;
+  color: #555;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.account-fusion .platform-options button[aria-pressed='true'] {
+  border-color: #171717;
+  color: #171717;
+  background: #eff5d9;
+  box-shadow: inset 0 0 0 2px #c6f222;
+}
+
+.account-fusion .app-options {
+  border: 2px solid #171717;
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 5px 0 #171717;
+}
+
+.account-fusion .app-options button {
+  min-height: 72px;
+  gap: 14px;
+  padding: 12px 16px;
+  color: #171717;
+}
+
+.account-fusion .app-options button + button {
+  border-top: 1.5px solid #171717;
+}
+
+.account-fusion .app-options button[aria-pressed='true'] {
+  background: #f3f5e8;
+}
+
+.account-fusion .client-symbol {
+  width: 42px;
+  height: 42px;
+  border: 1.5px solid #171717;
+  border-radius: 13px;
+  color: #171717;
+  background: #c6f222;
+  box-shadow: none;
+}
+
+.account-fusion .client-incy,
+.account-fusion .client-v2raytun {
+  color: #171717;
+  background: #f0f0ed;
+}
+
+.account-fusion .client-name {
+  font-size: 17px;
+  font-weight: 750;
+}
+
+.account-fusion .client-check {
+  width: 23px;
+  height: 23px;
+  border: 1.5px solid #777;
+  color: #171717;
+}
+
+.account-fusion .app-options button[aria-pressed='true'] .client-check {
+  border-color: #171717;
+  color: #171717;
+  background: #c6f222;
+  box-shadow: none;
+}
+
+.account-fusion .connect-primary,
+.account-fusion .connect-secondary {
+  min-height: 56px;
+  border-radius: 13px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.account-fusion .connect-primary {
+  border: 2px solid #171717;
+  color: #fff;
+  background: #171717;
+  box-shadow: 0 5px 0 #171717;
+}
+
+.account-fusion .connect-primary:active,
+.account-fusion .connect-secondary:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #171717;
+}
+
+.account-fusion .connect-secondary {
+  border: 2px solid #171717;
+  color: #171717;
+  background: #fff;
+  box-shadow: 0 4px 0 #171717;
+}
+
+.account-fusion .connect-progress {
+  color: #555;
+  font-size: 14px;
+}
+
+.account-fusion .connect-progress button {
+  color: #171717;
+}
+
+.account-fusion .connect-journey {
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.account-fusion .connect-journey li {
+  gap: 7px;
+  padding-bottom: 11px;
+  border-bottom: 2px solid #b6b6b2;
+  color: #686868;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.account-fusion .connect-journey li > span {
+  width: 21px;
+  height: 21px;
+  border: 1px solid #b6b6b2;
+  background: #fff;
+  color: #171717;
+}
+
+.account-fusion .connect-journey .current,
+.account-fusion .connect-journey .done {
+  border-color: #171717;
+  color: #171717;
+}
+
+.account-fusion .connect-journey .current > span,
+.account-fusion .connect-journey .done > span {
+  border-color: #171717;
+  background: #c6f222;
+}
+
+.account-fusion .connect-card {
+  padding: 25px 23px 23px;
+  border: 2px solid #171717;
+  border-radius: 18px;
+  color: #171717;
+  background: #fff;
+  box-shadow: 0 7px 0 #171717;
+}
+
+.account-fusion .step-art-halo {
+  display: none;
+}
+
+.account-fusion .step-art-tile {
+  width: 62px;
+  height: 62px;
+  border: 2px solid #171717;
+  border-radius: 17px;
+  color: #171717;
+  background: #c6f222;
+  box-shadow: 0 4px 0 #171717;
+  transform: none;
+}
+
+.account-fusion .step-art-tile svg {
+  transform: none;
+}
+
+.account-fusion .step-caption {
+  color: #555;
+  font-weight: 800;
+}
+
+.account-fusion .connect-card h2 {
+  color: #171717;
+  font-size: clamp(27px, 7.5vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+}
+
+.account-fusion .connect-card p {
+  color: #555;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.account-fusion .connect-note {
+  color: #555;
+}
+
+.account-fusion .ac-screen-profile .m-disclosure.profile-panel,
+.account-fusion .ac-screen-profile .ac-card {
+  border: 1.5px solid #171717;
+  border-radius: 17px;
+  color: #171717;
+  background: #fff;
+  box-shadow: 0 5px 0 #171717;
+}
+
+.account-fusion .ac-screen-profile .m-disclosure.profile-panel {
+  margin: 0;
+  padding: 0 16px;
+}
+
+.account-fusion .ac-screen-profile .m-disclosure.profile-panel summary {
+  min-height: 84px;
+  gap: 13px;
+  padding: 15px 0;
+  color: #171717;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.account-fusion .ac-screen-profile .disclosure-icon {
+  color: #777;
+}
+
+.account-fusion .ac-screen-profile .disclosure-toggle {
+  color: #555;
+}
+
+.account-fusion .ac-screen-profile .disclosure-copy small {
+  margin-top: 4px;
+  color: #666;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.account-fusion .ac-screen-profile .disclosure-body {
+  border-top: 1px solid #d8d8d4;
+  color: #454545;
+}
+
+.account-fusion .ac-screen-profile .ac-card {
+  padding: 22px 18px;
+}
+
+.account-fusion .ac-screen-profile .ac-card h2 {
+  color: #171717;
+  font-size: 20px;
+  font-weight: 850;
+}
+
+.account-fusion .ac-screen-profile .ac-detail-list > div {
+  gap: 12px;
+  padding: 15px 0;
+  border-bottom: 1px solid #d8d8d4;
+}
+
+.account-fusion .ac-screen-profile .ac-detail-list dt {
+  color: #666;
+  font-size: 13px;
+}
+
+.account-fusion .ac-screen-profile .ac-detail-list dd {
+  color: #171717;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.account-fusion .ac-screen-profile .ac-button {
+  min-height: 50px;
+  border-radius: 12px;
+  font-weight: 800;
+}
+
+.account-fusion .ac-screen-billing .ac-purchase-tabs {
+  gap: 5px;
+  padding: 5px;
+  border: 1.5px solid #171717;
+  border-radius: 999px;
+  background: #fff;
+}
+
+.account-fusion .ac-screen-billing .ac-purchase-tabs button {
+  min-height: 44px;
+  border-radius: 999px;
+  color: #555;
+  font-weight: 750;
+}
+
+.account-fusion .ac-screen-billing .ac-purchase-tabs button[aria-pressed='true'] {
+  color: #fff;
+  background: #171717;
+}
+
+.account-fusion .ac-screen-billing .subscription-plans {
+  gap: 14px;
+}
+
+.account-fusion .ac-screen-billing .plans-legend {
+  margin-bottom: 3px;
+  color: #171717;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.account-fusion .ac-screen-billing .plans-legend > span {
+  color: #666;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.account-fusion .ac-screen-billing .period-option {
+  min-height: 112px;
+  padding: 19px 18px;
+  border: 1.5px solid #171717;
+  border-radius: 16px;
+  color: #171717;
+  background: #fff;
+  box-shadow: 0 5px 0 #171717;
+}
+
+.account-fusion .ac-screen-billing .period-option::before {
+  display: none;
+}
+
+.account-fusion .ac-screen-billing .period-option.is-selected {
+  border-width: 2px;
+  background: #f0f5dc;
+  box-shadow: 0 5px 0 #171717, inset 0 0 0 2px #c6f222;
+}
+
+.account-fusion .ac-screen-billing .plan-heading strong {
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.account-fusion .ac-screen-billing .plan-name,
+.account-fusion .ac-screen-billing .plan-included {
+  color: #555;
+  font-size: 12px;
+}
+
+.account-fusion .ac-screen-billing .plan-discount {
+  width: fit-content;
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: #171717;
+  background: #c6f222;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.account-fusion .ac-screen-billing .plan-full-price {
+  font-size: clamp(25px, 7vw, 31px);
+  font-weight: 850;
+}
+
+.account-fusion .ac-screen-billing .plan-monthly {
+  color: #666;
+  font-size: 12px;
+}
+
+.account-fusion .ac-screen-billing .subscription-summary {
+  border: 2px solid #171717;
+  border-radius: 17px;
+  color: #171717;
+  background: #fff;
+  box-shadow: 0 6px 0 #171717;
+}
+
+.account-fusion .ac-screen-billing .subscription-summary h2 {
+  font-size: 21px;
+  font-weight: 850;
+}
+
+.account-fusion .ac-screen-billing .web-renewal-note,
+.account-fusion .ac-screen-billing .checkout-selection,
+.account-fusion .ac-screen-billing .ac-note {
+  color: #555;
+}
+
+.account-fusion .pwa-dialog-backdrop {
+  background: rgb(0 0 0 / 64%);
+  backdrop-filter: blur(3px);
+}
+
+.account-fusion .pwa-dialog {
+  padding: 25px 21px 21px;
+  border: 2px solid #171717;
+  border-radius: 20px;
+  color: #171717;
+  background: #fff;
+  box-shadow: 0 8px 0 #171717;
+}
+
+.account-fusion .pwa-dialog h2 {
+  max-width: 13ch;
+  margin: 0 42px 13px 0;
+  font-family: 'Russo One', 'Manrope', sans-serif;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.account-fusion .pwa-dialog p {
+  color: #494949;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.account-fusion .pwa-dialog .pwa-dialog-note {
+  color: #666;
+  font-size: 13px;
+}
+
+.account-fusion .pwa-dialog-close {
+  top: 11px;
+  right: 11px;
+  border: 1.5px solid #171717;
+  border-radius: 50%;
+  color: #171717;
+  background: #fff;
+  font-size: 25px;
+}
+
+.account-fusion .pwa-dialog-done {
+  min-height: 52px;
+  border: 2px solid #171717;
+  border-radius: 13px;
+  color: #171717;
+  background: #c6f222;
+  box-shadow: 0 4px 0 #171717;
+  font-weight: 850;
+}
+
+.account-fusion .ac-bottom-nav .support-unread-count {
+  min-width: 16px;
+  height: 16px;
+  margin-inline-start: -5px;
+  border: 1px solid #171717;
+  border-radius: 999px;
+  color: #171717;
+  background: #c6f222;
+  box-shadow: 0 1px 0 #171717;
+  font-size: 9px;
+  font-weight: 900;
+}
+
+@media (max-width: 560px) {
+  .account-fusion .ac-home-grid {
+    gap: 18px;
+  }
+
+  .account-fusion .ac-subscription {
+    border-radius: 14px;
+    box-shadow: 0 5px 0 #171717;
+  }
+
+  .account-fusion .ac-subscription .ac-hero-top {
+    min-height: 50px;
+    padding: 8px 14px;
+    border-radius: 11px 11px 0 0;
+    font-size: 12px;
+  }
+
+  .account-fusion .ac-subscription-copy {
+    padding: 15px 17px 17px;
+  }
+
+  .account-fusion h2.ac-subscription-expiry {
+    max-width: none;
+    margin: 10px 0 5px;
+    font-size: clamp(34px, 9vw, 39px);
+    line-height: 1.05;
+  }
+
+  .account-fusion .ac-subscription .ac-capacity {
+    font-size: 13px;
+  }
+
+  .account-fusion .ac-subscription .ac-hero-renew {
+    min-height: 46px;
+    margin-top: 14px;
+    padding: 9px 15px;
+    border-radius: 12px;
+    box-shadow: 0 3px 0 #171717;
+    font-size: 11px;
+  }
+
+  .account-fusion .ac-subscription-device-panel {
+    min-height: 0;
+    padding: 13px 17px 14px;
+    border-top-width: 2px;
+  }
+
+  .account-fusion .ac-subscription-device-heading {
+    padding-bottom: 7px;
+    font-size: 11px;
+  }
+
+  .account-fusion .ac-subscription-device-heading strong {
+    font-size: 14px;
+  }
+
+  .account-fusion .ac-subscription-device-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 9px;
+    padding-block: 6px 8px;
+  }
+
+  .account-fusion .ac-subscription-device {
+    min-height: 27px;
+    font-size: 12px;
+  }
+
+  .account-fusion .ac-subscription-device svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .account-fusion .ac-subscription-device-more {
+    padding-left: 23px;
+    font-size: 11px;
+  }
+
+  .account-fusion .ac-subscription-devices-link,
+  .account-fusion .ac-subscription-no-devices button {
+    min-height: 37px;
+    padding: 7px 11px;
+    border-radius: 11px;
+    box-shadow: 0 2px 0 #fff;
+    font-size: 10px;
+  }
+
+  .account-fusion .ac-home-details .bypass-card.is-compact {
+    gap: 7px 12px;
+    padding: 15px 16px;
+    border-width: 2px;
+    border-radius: 14px;
+    box-shadow: 0 5px 0 #171717;
+  }
+
+  .account-fusion .ac-home-details .bypass-heading h2 {
+    margin: 0;
+    font-size: 12px;
+  }
+
+  .account-fusion .ac-home-details .bypass-card.is-compact .bypass-balance {
+    margin: 2px 0 0;
+    font-size: clamp(28px, 7.5vw, 32px);
+  }
+
+  .account-fusion .ac-home-details .bypass-balance > span:last-child:not(.animated-value) {
+    font-size: 12px;
+  }
+
+  .account-fusion .ac-home-details .bypass-card.is-compact .topup-button {
+    min-height: 39px;
+    padding: 8px 11px;
+    border-radius: 11px;
+    font-size: 10px;
+  }
+
+  .account-fusion .ac-home-details .bypass-card.is-compact .bypass-progress {
+    height: 8px;
+  }
+
+  .account-fusion .ac-home-details .bypass-card.is-compact .bypass-note {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 560px) {
+  .account-fusion .ac-main-connect:has(.connect-card) > .ac-page-heading,
+  .account-fusion .ac-main-connect:has(.connect-card) > .support-notification-wrap {
+    display: none;
+  }
+
+  .account-fusion .ac-main-connect:has(.connect-card) {
+    gap: 14px;
+    padding-top: 18px;
+  }
+
+  .account-fusion .ac-main-connect:has(.connect-card) .connect-journey {
+    margin-bottom: 17px;
+  }
+
+  .account-fusion .ac-main-connect:has(.connect-card) .step-art {
+    height: 57px;
+    margin-bottom: 15px;
+  }
+
+  .account-fusion .ac-main-connect:has(.connect-card) .step-art-tile {
+    width: 54px;
+    height: 54px;
+  }
+
+  .account-fusion .ac-main-connect:has(.connect-card) .connect-card p {
+    margin-bottom: 18px;
+  }
+
+  .account-fusion .connection-setup fieldset {
+    margin-bottom: 26px;
+  }
+
+  .account-fusion .platform-options button {
+    min-height: 84px;
+    border-radius: 15px;
+  }
+
+  .account-fusion .connect-card {
+    padding: 22px 19px 20px;
+  }
+
+  .account-fusion .ac-screen-profile .m-disclosure.profile-panel {
+    padding-inline: 14px;
+  }
+
+  .account-fusion .ac-screen-profile .m-disclosure.profile-panel summary {
+    min-height: 82px;
+  }
+
+  .account-fusion .ac-screen-billing .period-option {
+    min-height: 105px;
+    padding: 17px 15px;
+    gap: 8px;
+  }
+
+  .account-fusion .ac-screen-billing .plan-heading strong {
+    font-size: 19px;
+  }
+
+  .account-fusion .ac-screen-billing .plan-full-price {
+    font-size: 25px;
+  }
+}
+
+@media (max-width: 360px) {
+  .account-fusion .platform-options {
+    gap: 6px;
+  }
+
+  .account-fusion .platform-options button {
+    min-height: 78px;
+    gap: 7px;
+    font-size: 11px;
+  }
+
+  .account-fusion .connect-journey {
+    gap: 4px;
+  }
+
+  .account-fusion .connect-journey li {
+    gap: 4px;
+    font-size: 10px;
+  }
+
+  .account-fusion .ac-screen-billing .period-option {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-inline: 12px;
+  }
+
+  .account-fusion .ac-screen-billing .plan-heading strong {
+    font-size: 17px;
+  }
+
+  .account-fusion .ac-screen-billing .plan-full-price {
+    font-size: 22px;
+  }
+
+  .account-fusion .ac-screen-billing .plan-monthly {
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-fusion *,
+  .account-fusion *::before,
+  .account-fusion *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Fusion account: ink outlines, lime markers and confident mobile-first type. */
+.account-ui.account-fusion {
+  --m-bg: #efefec;
+  --m-surface: #fff;
+  --m-surface-2: #e5e5e1;
+  --m-text: #171717;
+  --m-muted: #515151;
+  --m-faint: #666;
+  --m-line: #171717;
+  --m-line-strong: #171717;
+  --m-link: #171717;
+  --m-accent-a: #171717;
+  --m-accent-b: #7c4dff;
+  --m-action-surface: #171717;
+  --m-action-ink: #fff;
+  --m-card-fill: #fff;
+  --m-card-edge: #171717;
+  --m-shadow-card: 0 7px 0 #171717;
+  --ac-bg: #efefec;
+  --ac-surface: #fff;
+  --ac-raised: #e5e5e1;
+  --ac-line: #171717;
+  --ac-text: #171717;
+  --ac-muted: #515151;
+  --ac-blue: #171717;
+  color: #171717;
+  background: #efefec;
+}
+
+body:has(.account-fusion) {
+  background: #efefec;
+}
+
+.account-fusion .ac-app,
+.account-fusion .ac-workspace {
+  background: #efefec;
+}
+
+.account-fusion .ac-sidebar {
+  border-right: 2px solid #171717;
+  background: #efefec;
+}
+
+.account-fusion .ac-nav a {
+  min-height: 48px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  color: #171717;
+  font-weight: 750;
+}
+
+.account-fusion .ac-nav a:hover:not(.selected) {
+  border-color: #171717;
+  background: #fff;
+}
+
+.account-fusion .ac-nav a.selected,
+.account-ui.account-fusion .ac-nav a.selected {
+  border-color: #171717;
+  color: #fff;
+  background: #171717;
+  box-shadow: 0 4px 0 #171717;
+}
+
+.account-fusion .ac-nav a.selected svg {
+  color: #c6f222;
+}
+
+.account-fusion .ac-page-heading h1 {
+  color: #171717;
+  font-family: 'Russo One', 'Manrope', sans-serif;
+  font-size: clamp(34px, 3.8vw, 48px);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.account-fusion .ac-page-heading > div > p:last-child {
+  max-width: 40ch;
+  color: #515151;
+  font-weight: 600;
+}
+
+.account-fusion .support-notification {
+  min-height: 64px;
+  padding: 12px 17px;
+  border: 2px solid #171717;
+  border-radius: 14px;
+  color: #171717;
+  background: #fff;
+  box-shadow: 0 5px 0 #171717;
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.account-fusion .support-notification > svg {
+  color: #171717;
+}
+
+.account-fusion .support-notification small {
+  color: #515151;
+}
+
+.account-fusion .support-unread-count {
+  color: #171717;
+  background: #c6f222;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .account-fusion .support-notification:hover {
+    box-shadow: 0 7px 0 #171717;
+    transform: translateY(-2px);
+  }
+}
+
+/* Light theme icon tiles use the site's ink outline and soft lime paper tint. */
+html:not([data-fusion-theme='dark']) .account-fusion .ac-screen-profile .disclosure-icon {
+  border: 2px solid #17191c;
+  border-radius: 12px;
+  color: #17191c;
+  background: #e8efbf;
+  box-shadow: 0 3px 0 #17191c;
+}
+html:not([data-fusion-theme='dark']) .account-fusion .support-notification > svg {
+  border: 2px solid #17191c;
+  border-radius: 12px;
+  color: #17191c;
+  background: #e8efbf;
+  box-shadow: 0 3px 0 #17191c;
+}
+html:not([data-fusion-theme='dark']) .account-fusion .ac-screen-help .ac-help-guide-icon {
+  border: 2px solid #17191c;
+  border-radius: 12px;
+  color: #17191c;
+  background: #e8efbf;
+  box-shadow: 0 3px 0 #17191c;
+}
+html:not([data-fusion-theme='dark']) .account-fusion .access-style-3 .ac-subscription-device-summary {
+  min-height: 58px;
+  margin-top: 7px;
+  padding: 13px 0 0;
+  border: 0;
+  border-top: 1px solid rgb(23 25 28 / 16%);
+  border-radius: 0;
+  color: #17191c;
+  background: transparent;
+  box-shadow: none;
+}
+html:not([data-fusion-theme='dark']) .account-fusion .access-style-3 .ac-subscription-device-mark {
+  color: #17191c;
+}
+html:not([data-fusion-theme='dark']) .account-fusion .access-style-3 .ac-subscription-device-copy small {
+  color: #62656b;
+}
+html:not([data-fusion-theme='dark']) .account-fusion .access-style-3 .ac-subscription-device-count {
+  border: 1px solid #17191c;
+  color: #17191c;
+  background: #e8efbf;
+  box-shadow: 0 2px 0 #17191c;
+}
+html:not([data-fusion-theme='dark']) .account-fusion .ac-screen-devices .ac-device-row .ac-tile {
+  border: 2px solid #17191c;
+  border-radius: 12px;
+  color: #17191c;
+  background: #e8efbf;
+  box-shadow: 0 3px 0 #17191c;
+}
+
+/* Setup screen: keep all platforms in one compact row and simplify app choices. */
+.account-fusion .connection-setup .platform-options {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.account-fusion .connection-setup .platform-options button {
+  min-height: 48px;
+  flex-direction: row;
+  gap: 4px;
+  padding: 6px 2px;
+  border: 1.5px solid #17191c;
+  border-radius: 999px;
+  color: #555;
+  background: #fff;
+  font-size: clamp(9px, 2.8vw, 11px);
+  line-height: 1;
+}
+.account-fusion .connection-setup .platform-options button svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+}
+.account-fusion .connection-setup .platform-options button[aria-pressed='true'] {
+  border-color: #17191c;
+  color: #17191c;
+  background: #c6f222;
+  box-shadow: 0 2px 0 #17191c;
+}
+.account-fusion .connection-setup .platform-options button[aria-pressed='true'] svg {
+  color: #17191c;
+}
+.account-fusion .connection-setup .app-options {
+  border: 2px solid #17191c;
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 4px 0 #17191c;
+}
+.account-fusion .connection-setup .app-options button {
+  min-height: 66px;
+  gap: 12px;
+  padding: 11px 15px;
+  border-left: 4px solid transparent;
+  color: #17191c;
+  background: #fff;
+}
+.account-fusion .connection-setup .app-options button + button {
+  border-top: 1px solid rgb(23 25 28 / 20%);
+}
+.account-fusion .connection-setup .app-options button[aria-pressed='true'] {
+  border-left-color: #c6f222;
+  background: #f3f6e7;
+}
+.account-fusion .connection-setup .client-symbol,
+.account-fusion .connection-setup .app-options button[aria-pressed='true'] .client-symbol {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 0;
+  color: #17191c;
+  background: transparent;
+  box-shadow: none;
+}
+.account-fusion .connection-setup .client-name {
+  font-size: 16px;
+  font-weight: 750;
+}
+.account-fusion .connection-setup .client-check {
+  width: 21px;
+  height: 21px;
+  border: 1.5px solid #6a6b68;
+  background: #fff;
+}
+.account-fusion .connection-setup .app-options button[aria-pressed='true'] .client-check {
+  border: 6px solid #17191c;
+  background: #c6f222;
+}
+.account-fusion .connection-setup .connect-primary {
+  min-height: 54px;
+  border: 2px solid #17191c;
+  border-radius: 14px;
+  color: #17191c;
+  background: #c6f222;
+  box-shadow: 0 4px 0 #17191c;
+}
+@media (max-width: 360px) {
+  .account-fusion .connection-setup .platform-options {
+    gap: 4px;
+  }
+  .account-fusion .connection-setup .platform-options button {
+    gap: 2px;
+    font-size: 9px;
+  }
+  .account-fusion .connection-setup .platform-options button svg {
+    width: 15px;
+    height: 15px;
+    flex-basis: 15px;
+  }
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .platform-options button {
+  border-color: #41464b;
+  color: #bfc1c2;
+  background: #202327;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .platform-options button[aria-pressed='true'] {
+  border-color: #17191c;
+  color: #17191c;
+  background: #c6f222;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .app-options {
+  border-color: #41464b;
+  background: #202327;
+  box-shadow: 0 4px 0 #0d0f12;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .app-options button {
+  color: #f2f1ed;
+  background: #202327;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .app-options button + button {
+  border-top-color: #41464b;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .app-options button[aria-pressed='true'] {
+  border-left-color: #c6f222;
+  color: #f2f1ed;
+  background: #292d32;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .client-symbol,
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .app-options button[aria-pressed='true'] .client-symbol {
+  color: #c5dc63;
+  background: transparent;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .client-check {
+  border-color: #777d84;
+  background: #202327;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-primary {
+  border-color: #17191c;
+  color: #17191c;
+  background: #c6f222;
+  box-shadow: 0 4px 0 #0d0f12;
+}
+
+/* Replace the thin generic progress rules with compact project-style step chips. */
+.account-fusion .connection-setup .connect-journey {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 20px;
+}
+.account-fusion .connection-setup .connect-journey li {
+  min-height: 42px;
+  gap: 5px;
+  padding: 5px 4px;
+  border: 1.5px solid #17191c;
+  border-radius: 999px;
+  color: #515151;
+  background: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+.account-fusion .connection-setup .connect-journey li > span {
+  width: 19px;
+  height: 19px;
+  border: 1px solid #17191c;
+  color: #17191c;
+  background: transparent;
+  font-size: 10px;
+}
+.account-fusion .connection-setup .connect-journey li.current {
+  border-color: #17191c;
+  color: #17191c;
+  background: #c6f222;
+  box-shadow: 0 2px 0 #17191c;
+}
+.account-fusion .connection-setup .connect-journey li.current > span,
+.account-fusion .connection-setup .connect-journey li.done > span {
+  border-color: #c6f222;
+  color: #c6f222;
+  background: #17191c;
+}
+.account-fusion .connection-setup .connect-journey li.done {
+  border-color: #17191c;
+  color: #17191c;
+  background: #eff4d8;
+}
+@media (max-width: 360px) {
+  .account-fusion .connection-setup .connect-journey {
+    gap: 4px;
+  }
+  .account-fusion .connection-setup .connect-journey li {
+    gap: 3px;
+    padding-inline: 3px;
+    font-size: 9px;
+  }
+  .account-fusion .connection-setup .connect-journey li > span {
+    width: 17px;
+    height: 17px;
+    font-size: 9px;
+  }
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-journey li {
+  border-color: #41464b;
+  color: #bfc1c2;
+  background: #202327;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-journey li > span {
+  border-color: #777d84;
+  color: #f2f1ed;
+  background: transparent;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-journey li.current {
+  border-color: #17191c;
+  color: #17191c;
+  background: #c6f222;
+  box-shadow: 0 2px 0 #0d0f12;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-journey li.current > span,
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-journey li.done > span {
+  border-color: #17191c;
+  color: #c6f222;
+  background: #17191c;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-journey li.done {
+  border-color: #687344;
+  color: #f2f1ed;
+  background: #292e27;
+}
+
+/* Progress is informational, so use a continuous rail instead of button-like chips. */
+.account-fusion .connection-setup .connect-journey {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  padding: 0 0 10px;
+  margin: 0 0 20px;
+}
+.account-fusion .connection-setup .connect-journey::before,
+.account-fusion .connection-setup .connect-journey::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  content: '';
+}
+.account-fusion .connection-setup .connect-journey::before {
+  background: #d0d0ca;
+}
+.account-fusion .connection-setup .connect-journey::after {
+  width: var(--step-progress, 33.33%);
+  right: auto;
+  background: #c6f222;
+  transition: width 240ms ease;
+}
+.account-fusion .connection-setup .connect-journey li {
+  display: flex;
+  min-width: 0;
+  min-height: 24px;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+  padding: 0 3px 7px;
+  border: 0;
+  border-radius: 0;
+  color: #777873;
+  background: transparent;
+  box-shadow: none;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.account-fusion .connection-setup .connect-journey li > span {
+  display: inline;
+  width: auto;
+  height: auto;
+  flex: none;
+  border: 0;
+  border-radius: 0;
+  color: #999a95;
+  background: transparent;
+  font-size: 10px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.account-fusion .connection-setup .connect-journey li.current {
+  color: #17191c;
+  background: transparent;
+  box-shadow: none;
+  font-weight: 800;
+}
+.account-fusion .connection-setup .connect-journey li.current > span {
+  color: #799500;
+}
+.account-fusion .connection-setup .connect-journey li.done {
+  color: #555750;
+  background: transparent;
+}
+.account-fusion .connection-setup .connect-journey li.done > span {
+  color: #799500;
+  background: transparent;
+}
+@media (max-width: 360px) {
+  .account-fusion .connection-setup .connect-journey li {
+    gap: 3px;
+    padding-inline: 1px;
+    font-size: 9px;
+  }
+  .account-fusion .connection-setup .connect-journey li > span {
+    font-size: 9px;
+  }
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-journey::before {
+  background: #41464b;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-journey li {
+  color: #92989b;
+  background: transparent;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-journey li > span {
+  color: #92989b;
+  background: transparent;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-journey li.current {
+  color: #f2f1ed;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-journey li.current > span,
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-journey li.done > span {
+  color: #c6f222;
+  background: transparent;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-journey li.done {
+  color: #bfc1c2;
+  background: transparent;
+}
+
+.account-fusion .ac-home-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 34px;
+}
+
+.account-fusion .ac-subscription {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 3px solid #171717;
+  border-radius: 18px;
+  color: #171717;
+  background: #fff;
+  box-shadow: 0 9px 0 #171717;
+}
+
+.account-fusion .ac-subscription-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 26px 28px 30px;
+}
+
+.account-fusion .ac-subscription .ac-hero-top {
+  width: 100%;
+  min-height: 64px;
+  margin: 0;
+  padding: 13px 22px;
+  border-bottom: 3px solid #171717;
+  border-radius: 14px 14px 0 0;
+  color: #171717;
+  background: #c6f222;
+  font-size: 15px;
+  font-weight: 850;
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
+}
+
+.account-fusion .ac-subscription-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 0.88fr);
+  align-items: stretch;
+}
+
+.account-fusion .ac-subscription-device-panel {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 22px 24px;
+  border-left: 3px solid #171717;
+  color: #fff;
+  background: #171717;
+}
+
+.account-fusion .ac-subscription-device-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgb(255 255 255 / 30%);
+  font-size: 13px;
+  font-weight: 850;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.account-fusion .ac-subscription-device-heading strong {
+  color: #c6f222;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.account-fusion .ac-subscription-device-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding-block: 9px;
+}
+
+.account-fusion .ac-subscription-device {
+  display: flex;
+  min-width: 0;
+  min-height: 34px;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.account-fusion .ac-subscription-device svg {
+  flex: 0 0 auto;
+  color: #c6f222;
+}
+
+.account-fusion .ac-subscription-device span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-fusion .ac-subscription-device-more {
+  padding-left: 27px;
+  color: #dedede;
+  font-size: 12px;
+}
+
+.account-fusion .ac-subscription-no-devices {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  gap: 14px;
+  color: #fff;
+  font-size: 14px;
+}
+
+.account-fusion .ac-subscription-no-devices p {
+  margin: 0;
+  color: #fff;
+}
+
+.account-fusion .ac-subscription-no-devices button,
+.account-fusion .ac-subscription-devices-link {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  align-self: flex-start;
+  padding: 9px 13px;
+  border: 2px solid #171717;
+  border-radius: 999px;
+  color: #171717;
+  background: #c6f222;
+  font-size: 11px;
+  font-weight: 850;
+  text-transform: uppercase;
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.account-fusion .ac-subscription-no-devices button:hover,
+.account-fusion .ac-subscription-devices-link:hover {
+  box-shadow: 0 3px 0 #fff;
+  transform: translateY(-1px);
+}
+
+.account-fusion .ac-subscription .ac-subscription-tag {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  padding: 5px 11px;
+  border: 2px solid #171717;
+  border-radius: 999px;
+  color: #fff;
+  background: #171717;
+  font-size: 11px;
+  font-weight: 850;
+}
+
+.account-fusion .ac-subscription-tag > span {
+  width: 8px;
+  height: 8px;
+  background: #c6f222;
+}
+
+.account-fusion .ac-subscription-tag.ac-success,
+.account-fusion .ac-subscription-tag.ac-warning,
+.account-fusion .ac-subscription-tag.ac-muted {
+  color: #fff !important;
+}
+
+.account-fusion h2.ac-subscription-expiry {
+  max-width: 12ch;
+  margin: 27px 0 8px;
+  color: #171717;
+  font-family: 'Russo One', 'Manrope', sans-serif;
+  font-size: clamp(42px, 5.2vw, 64px);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+.account-fusion .ac-subscription .ac-capacity {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  color: #515151;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.account-fusion .ac-subscription .ac-capacity svg {
+  color: #171717;
+}
+
+.account-fusion .ac-subscription .ac-hero-renew {
+  width: auto;
+  min-height: 52px;
+  align-self: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 24px;
+  padding: 12px 20px;
+  border: 2px solid #171717;
+  border-radius: 999px;
+  color: #fff;
+  background: #171717;
+  box-shadow: 0 4px 0 #171717;
+  font-size: 14px;
+  font-weight: 850;
+  text-transform: uppercase;
+  transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .account-fusion .ac-subscription .ac-hero-renew:hover {
+    color: #171717;
+    background: #c6f222;
+    box-shadow: 0 6px 0 #171717;
+    transform: translateY(-2px);
+  }
+}
+
+.account-fusion .ac-subscription .ac-hero-renew:active {
+  box-shadow: none;
+  transform: translateY(4px);
+}
+
+.account-fusion .ac-home-details {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  color: #171717;
+  background: transparent;
+}
+
+.account-fusion .ac-home-details .bypass-card.is-compact,
+.account-fusion .ac-home-details .ac-devices-link {
+  min-width: 0;
+  min-height: 190px;
+  padding: 22px;
+  border: 3px solid #171717;
+  border-radius: 16px;
+  color: #171717;
+  background: #fff;
+  box-shadow: 0 8px 0 #171717;
+}
+
+.account-fusion .ac-home-details .bypass-card.is-compact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'heading heading'
+    'balance action'
+    'progress progress'
+    'note note';
+  align-content: center;
+  align-items: center;
+  gap: 12px 18px;
+  margin: 0;
+}
+
+.account-fusion .ac-home-details .bypass-heading {
+  grid-area: heading;
+}
+
+.account-fusion .ac-home-details .bypass-heading h2 {
+  color: #171717;
+  font-size: 15px;
+  font-weight: 850;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.account-fusion .ac-home-details .info-button {
+  color: #171717;
+}
+
+.account-fusion .ac-home-details .balance-row {
+  display: contents;
+}
+
+.account-fusion .ac-home-details .bypass-card.is-compact .bypass-balance {
+  grid-area: balance;
+  color: #171717;
+  font-size: clamp(34px, 4vw, 48px);
+  font-weight: 850;
+}
+
+.account-fusion .ac-home-details .bypass-balance span {
+  color: #515151;
+}
+
+.account-fusion .ac-home-details .bypass-card.is-compact .topup-button {
+  grid-area: action;
+  justify-self: end;
+  min-height: 44px;
+  padding: 9px 15px;
+  border: 2px solid #171717;
+  border-radius: 999px;
+  color: #fff;
+  background: #171717;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.account-fusion .ac-home-details .bypass-card.is-compact .topup-button:hover {
+  color: #171717;
+  background: #c6f222;
+}
+
+.account-fusion .ac-home-details .bypass-card.is-compact .bypass-progress {
+  grid-area: progress;
+  width: 100%;
+  height: 10px;
+  border: 2px solid #171717;
+  background: #fff;
+  box-shadow: none;
+}
+
+.account-fusion .ac-home-details .bypass-card.is-compact .bypass-progress span {
+  background: #7c4dff;
+  box-shadow: none;
+}
+
+.account-fusion .ac-home-details .bypass-card.is-compact .bypass-note {
+  grid-area: note;
+  margin: 0;
+  color: #515151;
+  font-size: 12px;
+}
+
+.account-fusion .ac-home-details .ac-devices-link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: center;
+  gap: 15px;
+  text-align: left;
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.account-fusion .ac-home-details .ac-devices-link:hover {
+  box-shadow: 0 10px 0 #171717;
+  transform: translateY(-2px);
+}
+
+.account-fusion .ac-home-details .ac-tile {
+  width: 54px;
+  height: 54px;
+  border: 2px solid #171717;
+  border-radius: 13px;
+  color: #171717;
+  background: #c6f222;
+  box-shadow: none;
+}
+
+.account-fusion .ac-home-details .ac-devices-link strong {
+  display: block;
+  color: #171717;
+  font-size: 16px;
+  font-weight: 850;
+}
+
+.account-fusion .ac-home-details .ac-devices-link small,
+.account-fusion .ac-home-details .ac-devices-link > svg:last-child {
+  color: #515151;
+}
+
+.account-fusion .ac-home-details .ac-devices-link small {
+  margin-top: 5px;
+  font-size: 13px;
+}
+
+.account-fusion .ac-bottom-nav .ac-nav-shell {
+  border: 2px solid #171717;
+  background: #fff;
+  box-shadow: 0 5px 0 #171717;
+}
+
+.account-fusion .ac-bottom-nav .ac-nav-indicator {
+  border: 2px solid #171717;
+  border-radius: 999px;
+  background: #171717;
+  box-shadow: none;
+}
+
+.account-fusion .ac-bottom-nav .ac-nav-grid > a.selected,
+.account-fusion .ac-bottom-nav .ac-nav-grid > a.selected svg {
+  color: #fff;
+}
+
+.account-fusion .ac-bottom-nav .ac-nav-grid > a.selected svg {
+  color: #c6f222;
+}
+
+.account-fusion .ac-topbar .pwa-install-button {
+  border: 2px solid #171717;
+  border-radius: 999px;
+  color: #171717;
+  background: #c6f222;
+  font-weight: 850;
+  text-transform: uppercase;
+}
+
+.account-fusion .ac-secondary {
+  border: 2px solid #171717;
+  border-radius: 999px;
+  color: #171717;
+  background: #fff;
+  box-shadow: 0 4px 0 #171717;
+}
+
+.account-fusion .ac-primary {
+  border: 2px solid #171717;
+  border-radius: 999px;
+  color: #171717;
+  background: #c6f222;
+  box-shadow: 0 4px 0 #171717;
+}
+
+.account-fusion .ac-primary:hover:not(:disabled) {
+  color: #171717;
+  background: #d5ff35;
+}
+
+.account-fusion :focus-visible {
+  outline: 3px solid #7c4dff;
+  outline-offset: 3px;
+}
+
+@media (max-width: 920px) {
+  .account-fusion .ac-sidebar {
+    border-right: 0;
+  }
+
+  .account-fusion .ac-topbar {
+    height: 68px;
+    border-bottom: 2px solid #171717;
+    background: #171717;
+  }
+
+  .account-fusion .ac-mobile-brand {
+    color: #fff;
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  .account-fusion .ac-topbar .pwa-install-button {
+    border-color: #fff;
+    color: #171717;
+    background: #fff;
+  }
+
+  .account-fusion .ac-home-details {
+    width: 100%;
+  }
+
+  .account-fusion .ac-subscription-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .account-fusion .ac-subscription-device-panel {
+    min-height: 205px;
+    border-top: 3px solid #171717;
+    border-left: 0;
+  }
+
+  .account-fusion .ac-home-details .bypass-card.is-compact,
+  .account-fusion .ac-home-details .ac-devices-link {
+    min-height: 170px;
+  }
+
+  .account-fusion .ac-page-heading h1 {
+    font-size: clamp(34px, 8vw, 44px);
+  }
+}
+
+@media (max-width: 560px) {
+  .account-fusion .ac-main {
+    gap: 19px;
+    padding: 22px 18px calc(118px + env(safe-area-inset-bottom));
+  }
+
+  .account-fusion .ac-page-heading h1 {
+    font-size: 34px;
+  }
+
+  .account-fusion .ac-home-grid {
+    gap: 26px;
+  }
+
+  .account-fusion .ac-subscription {
+    border-radius: 15px;
+    box-shadow: 0 7px 0 #171717;
+  }
+
+  .account-fusion .ac-subscription-copy {
+    padding: 0 20px 22px;
+  }
+
+  .account-fusion .ac-subscription .ac-hero-top {
+    width: 100%;
+    min-height: 58px;
+    margin: 0;
+    padding: 10px 16px;
+    border-radius: 12px 12px 0 0;
+    font-size: 13px;
+  }
+
+  .account-fusion .ac-subscription .ac-subscription-tag {
+    min-height: 31px;
+    padding: 4px 8px;
+    font-size: 10px;
+  }
+
+  .account-fusion h2.ac-subscription-expiry {
+    margin: 26px 0 8px;
+    font-size: clamp(39px, 10.8vw, 48px);
+  }
+
+  .account-fusion .ac-subscription .ac-capacity {
+    font-size: 15px;
+  }
+
+  .account-fusion .ac-subscription .ac-hero-renew {
+    width: 100%;
+    min-height: 50px;
+    justify-content: center;
+    margin-top: 21px;
+  }
+
+  .account-fusion .ac-home-details .bypass-card.is-compact,
+  .account-fusion .ac-home-details .ac-devices-link {
+    min-height: 0;
+    padding: 20px;
+    border-width: 2px;
+    border-radius: 14px;
+    box-shadow: 0 6px 0 #171717;
+  }
+
+  .account-fusion .ac-home-details .bypass-card.is-compact {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'heading'
+      'balance'
+      'action'
+      'progress'
+      'note';
+    gap: 10px 12px;
+  }
+
+  .account-fusion .ac-home-details .bypass-card.is-compact .bypass-balance {
+    font-size: 38px;
+  }
+
+  .account-fusion .ac-home-details .ac-devices-link {
+    min-height: 88px;
+  }
+
+  .account-fusion .ac-subscription-device-panel {
+    min-height: 184px;
+    padding: 17px 20px;
+  }
+
+  .account-fusion .ac-subscription-device-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 4px 16px;
+    padding-block: 12px;
+  }
+
+  .account-fusion .ac-subscription-device {
+    min-height: 32px;
+    flex: 1 1 42%;
+    font-size: 13px;
+  }
+
+  .account-fusion .ac-subscription .ac-hero-renew {
+    gap: 10px;
+    padding-inline: 13px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 360px) {
+  .account-fusion .ac-mobile-brand {
+    gap: 6px;
+    font-size: 12px;
+  }
+
+  .account-fusion .ac-topbar .pwa-install-button {
+    gap: 4px;
+    padding-inline: 6px;
+    font-size: 10px;
+  }
+
+  .account-fusion .ac-home-details .bypass-card.is-compact {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'heading'
+      'balance'
+      'action'
+      'progress'
+      'note';
+  }
+
+  .account-fusion .ac-home-details .bypass-card.is-compact .topup-button {
+    justify-self: start;
+  }
+
+  .account-fusion .ac-subscription-device-panel {
+    min-height: 170px;
+    padding: 12px 16px;
+  }
+
+  .account-fusion .ac-subscription-device-heading {
+    padding-bottom: 8px;
+  }
+
+  .account-fusion .ac-subscription-device-list {
+    gap: 2px 10px;
+    padding-block: 8px;
+  }
+
+  .account-fusion .ac-subscription-device {
+    min-height: 28px;
+  }
+}
+
+/* Latest mobile pass: keep the account summary compact and the setup flow focused. */
+@media (max-width: 560px) {
+  .account-fusion .ac-home-grid {
+    gap: 16px;
+  }
+
+  .account-fusion .ac-subscription {
+    border-radius: 14px;
+    box-shadow: 0 4px 0 #171717;
+  }
+
+  .account-fusion .ac-subscription .ac-hero-top {
+    min-height: 46px;
+    padding: 7px 13px;
+    border-radius: 10px 10px 0 0;
+    font-size: 11px;
+  }
+
+  .account-fusion .ac-subscription-copy {
+    padding: 10px 15px 12px;
+  }
+
+  .account-fusion h2.ac-subscription-expiry {
+    max-width: none;
+    margin: 5px 0 3px;
+    font-size: clamp(32px, 8.2vw, 36px);
+    line-height: 1;
+  }
+
+  .account-fusion .ac-subscription .ac-capacity {
+    font-size: 12px;
+  }
+
+  .account-fusion .ac-subscription .ac-hero-renew {
+    min-height: 42px;
+    margin-top: 10px;
+    padding: 8px 13px;
+    border-radius: 11px;
+    box-shadow: 0 2px 0 #171717;
+    font-size: 10px;
+  }
+
+  .account-fusion .ac-subscription-device-panel {
+    display: grid;
+    min-height: 0;
+    align-content: start;
+    gap: 0;
+    padding: 10px 15px 12px;
+    border-top-width: 2px;
+  }
+
+  .account-fusion .ac-subscription-device-heading {
+    padding-bottom: 5px;
+    font-size: 10px;
+  }
+
+  .account-fusion .ac-subscription-device-heading strong {
+    font-size: 13px;
+  }
+
+  .account-fusion .ac-subscription-device-list {
+    display: none;
+  }
+
+  .account-fusion .ac-subscription-device {
+    min-height: 23px;
+    font-size: 11px;
+  }
+
+  .account-fusion .ac-subscription-device svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .account-fusion .ac-subscription-device-more {
+    padding-left: 22px;
+    font-size: 10px;
+  }
+
+  .account-fusion .ac-subscription-devices-link,
+  .account-fusion .ac-subscription-no-devices button {
+    min-height: 34px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    box-shadow: 0 2px 0 #fff;
+    font-size: 9px;
+  }
+
+  .account-fusion .ac-home-details .bypass-card.is-compact {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'heading heading'
+      'balance action'
+      'progress progress'
+      'note note';
+    align-items: center;
+    gap: 5px 10px;
+    padding: 13px 14px;
+    border-width: 2px;
+    border-radius: 13px;
+    box-shadow: 0 4px 0 #171717;
+  }
+
+  .account-fusion .ac-home-details .bypass-heading h2 {
+    margin: 0;
+    font-size: 11px;
+  }
+
+  .account-fusion .ac-home-details .bypass-card.is-compact .bypass-balance {
+    margin: 0;
+    font-size: clamp(25px, 6.7vw, 28px);
+  }
+
+  .account-fusion .ac-home-details .bypass-balance > span:last-child:not(.animated-value) {
+    font-size: 11px;
+  }
+
+  .account-fusion .ac-home-details .bypass-card.is-compact .topup-button {
+    justify-self: end;
+    min-height: 34px;
+    padding: 6px 8px;
+    border-radius: 10px;
+    font-size: 9px;
+  }
+
+  .account-fusion .ac-home-details .bypass-card.is-compact .bypass-progress {
+    height: 7px;
+  }
+
+  .account-fusion .ac-home-details .bypass-card.is-compact .bypass-note {
+    font-size: 10px;
+  }
+
+  .account-fusion .connect-journey li,
+  .account-fusion .connection-setup .connect-journey li.current,
+  .account-fusion .connection-setup .connect-journey li.done {
+    color: #555;
+    border-bottom-color: #c7c7c2;
+  }
+
+  .account-fusion .connection-setup .connect-journey li.current {
+    color: #171717;
+    border-bottom-color: #171717;
+  }
+
+  .account-fusion .connection-setup .connect-journey li.done {
+    color: #171717;
+    border-bottom-color: #c6f222;
+  }
+
+  .account-fusion .connection-setup .connect-journey li.current > span,
+  .account-fusion .connection-setup .connect-journey li.done > span {
+    border-color: #171717;
+    color: #171717;
+    background: #c6f222;
+  }
+
+  .account-fusion:has(.ac-screen-connect .connect-card) .ac-bottom-nav {
+    display: none;
+  }
+
+  .account-fusion .ac-main-connect:has(.connect-card) {
+    padding-bottom: calc(28px + env(safe-area-inset-bottom));
+  }
+}
+
+body:has(.account-fusion) .support-chat {
+  --chat-bg: #efefec;
+  --chat-surface: #f7f7f4;
+  --chat-line: #c9c9c4;
+  --chat-text: #171717;
+  --chat-muted: #5d5d59;
+  --chat-accent: #171717;
+}
+
+body:has(.account-fusion) .support-chat-header {
+  border-bottom: 1.5px solid #c9c9c4;
+  background: #f7f7f4;
+}
+
+body:has(.account-fusion) .support-chat-avatar {
+  border: 1.5px solid #171717;
+  color: #171717;
+  background: #c6f222;
+}
+
+body:has(.account-fusion) .support-chat .support-icon-button {
+  color: #171717;
+}
+
+body:has(.account-fusion) .support-history {
+  scrollbar-color: #b3b3ae transparent;
+}
+
+body:has(.account-fusion) .support-day time {
+  color: #666;
+  background: #efefec;
+}
+
+body:has(.account-fusion) .support-message-own .support-bubble {
+  border-color: #171717;
+  color: #fff;
+  background: #171717;
+}
+
+body:has(.account-fusion) .support-message-own .support-message-time {
+  color: #d7d7d2;
+}
+
+body:has(.account-fusion) .support-bubble {
+  border-color: #c9c9c4;
+  color: #171717;
+  background: #fff;
+}
+
+body:has(.account-fusion) .support-composer {
+  border-top: 1.5px solid #171717;
+  background: #f7f7f4;
+}
+
+body:has(.account-fusion) .support-composer textarea {
+  border: 1.5px solid #171717;
+  border-radius: 13px;
+  color: #171717;
+  background: #fff;
+}
+
+body:has(.account-fusion) .support-composer textarea::placeholder {
+  color: #777;
+}
+
+body:has(.account-fusion) .support-composer .support-send {
+  border: 1.5px solid #171717;
+  border-radius: 13px;
+  color: #171717;
+  background: #c6f222;
+}
+
+body:has(.account-fusion) .liquid-sheet {
+  border: 2px solid #171717;
+  border-bottom: 0;
+  color: #171717;
+  background: #fff;
+  box-shadow: 0 -8px 32px rgb(0 0 0 / 16%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+body:has(.account-fusion) .liquid-sheet::backdrop {
+  background: rgb(20 20 20 / 42%);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+body:has(.account-fusion) .liquid-sheet .sheet-handle {
+  background: #b8b8b2;
+}
+
+body:has(.account-fusion) .liquid-sheet .sheet-heading h2 {
+  color: #171717;
+  font-size: clamp(24px, 6.3vw, 29px);
+  font-weight: 850;
+  letter-spacing: -0.04em;
+}
+
+body:has(.account-fusion) .liquid-sheet .sheet-heading p,
+body:has(.account-fusion) .liquid-sheet .bypass-note {
+  color: #50504c;
+}
+
+body:has(.account-fusion) .liquid-sheet .sheet-close {
+  border: 1.5px solid #171717;
+  color: #171717;
+  background: #fff;
+}
+
+body:has(.account-fusion) .liquid-sheet .bypass-primary {
+  min-height: 50px;
+  border: 2px solid #171717;
+  border-radius: 13px;
+  color: #171717;
+  background: #c6f222;
+  box-shadow: 0 4px 0 #171717;
+  font-weight: 850;
+}
+
+.account-fusion .ac-dialog {
+  width: min(520px, calc(100% - 32px));
+  padding: 0;
+  border: 2px solid #171717;
+  border-radius: 18px;
+  color: #171717;
+  background: #fff;
+  box-shadow: 0 7px 0 #171717, 0 24px 60px rgb(0 0 0 / 28%);
+}
+
+.account-fusion .ac-dialog::backdrop {
+  background: rgb(20 20 20 / 48%);
+  backdrop-filter: blur(4px);
+}
+
+.account-fusion .ac-dialog-inner {
+  gap: 16px;
+  padding: 22px 20px;
+}
+
+.account-fusion .ac-dialog .ac-between {
+  padding-bottom: 13px;
+  border-bottom: 1.5px solid #d4d4cf;
+}
+
+.account-fusion .ac-dialog h2 {
+  color: #171717;
+  font-size: 21px;
+  font-weight: 850;
+  letter-spacing: -0.035em;
+}
+
+.account-fusion .ac-dialog .ac-icon-button {
+  width: 40px;
+  height: 40px;
+  border: 1.5px solid #171717;
+  border-radius: 50%;
+  color: #171717;
+  background: #fff;
+}
+
+.account-fusion .ac-dialog .ac-confirm-text {
+  color: #555b63;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.account-fusion .ac-dialog .ac-button {
+  width: 100%;
+  min-height: 50px;
+  border: 2px solid #171717;
+  border-radius: 13px;
+  font-size: 14px;
+  font-weight: 850;
+}
+
+.account-fusion .ac-dialog .ac-primary {
+  color: #171717;
+  background: #c6f222;
+  box-shadow: 0 4px 0 #171717;
+}
+
+.account-fusion .ac-dialog .ac-danger {
+  color: #171717;
+  background: #f28a99;
+  box-shadow: 0 4px 0 #171717;
+}
+
+.account-fusion .ac-dialog .ac-secondary {
+  color: #171717;
+  background: #f1f1ee;
+  box-shadow: 0 3px 0 #171717;
+}
+
+.account-fusion .ac-screen-profile .disclosure-icon {
+  display: block;
+  width: 38px;
+  height: 38px;
+  padding: 9px;
+  border: 1px solid #c8d0f2;
+  border-radius: 12px;
+  color: #435cc3;
+  background: #e9edff;
+}
+
+.account-fusion .ac-screen-profile .profile-install .pwa-install-button {
+  min-height: 46px;
+  padding: 9px 13px;
+  border: 2px solid #171717;
+  border-radius: 12px;
+  color: #171717;
+  background: #c6f222;
+  box-shadow: 0 3px 0 #171717;
+  font-size: 12px;
+  font-weight: 850;
+}
+
+@media (max-width: 560px) {
+  .account-fusion .ac-dialog-inner {
+    padding: 19px 17px;
+  }
+
+  .account-fusion .ac-dialog h2 {
+    font-size: 20px;
+  }
+}
+
+@keyframes account-tab-pop {
+  0% { transform: translateY(1px) scale(0.96); }
+  64% { transform: translateY(-1px) scale(1.06); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes account-support-nudge {
+  0%, 86%, 100% { transform: translateY(0); }
+  89% { transform: translateY(-2px); }
+  93% { transform: translateY(0); }
+}
+
+@keyframes account-unread-pulse {
+  0%, 86%, 100% { transform: scale(1); }
+  90% { transform: scale(1.08); }
+  94% { transform: scale(1); }
+}
+
+@keyframes account-support-dot-arrive {
+  0% { opacity: 0; transform: scale(0.82); }
+  70% { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.account-fusion .ac-bottom-nav .ac-nav-indicator {
+  transition: transform 260ms cubic-bezier(0.2, 1.15, 0.35, 1),
+    border-radius 180ms ease, background-color 180ms ease;
+}
+
+.account-fusion .ac-bottom-nav .ac-nav-grid > a {
+  transition: color 160ms ease, transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.account-fusion .ac-bottom-nav .ac-nav-grid > a:active {
+  transform: scale(0.97);
+}
+
+.account-fusion .ac-bottom-nav .ac-nav-grid > a.selected svg {
+  animation: account-tab-pop 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.account-fusion .ac-bottom-nav .support-nav-dot {
+  animation: account-support-dot-arrive 190ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.account-fusion .support-notification {
+  transform-origin: center right;
+}
+
+.account-fusion .support-notification-wrap {
+  animation: account-support-nudge 4.8s ease-in-out 650ms infinite;
+}
+
+.account-fusion .support-alert-enter-active,
+.account-fusion .support-alert-appear-active {
+  transition: opacity 180ms ease-out, transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.account-fusion .support-alert-enter-from,
+.account-fusion .support-alert-appear-from {
+  opacity: 0;
+  transform: translateY(-5px) scale(0.99);
+}
+
+.account-fusion .support-alert-leave-active {
+  transition: opacity 130ms ease-in, transform 130ms ease-in;
+}
+
+.account-fusion .support-alert-leave-to {
+  opacity: 0;
+  transform: translateY(-3px) scale(0.99);
+}
+
+.account-fusion .support-notification .support-unread-count {
+  animation: account-unread-pulse 4.8s ease-in-out 650ms infinite;
+}
+
+.help-brand {
+  word-spacing: 0.1em;
+  letter-spacing: -0.035em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-fusion .ac-bottom-nav .ac-nav-indicator,
+  .account-fusion .ac-bottom-nav .ac-nav-grid > a,
+  .account-fusion .ac-bottom-nav .ac-nav-grid > a.selected svg,
+  .account-fusion .ac-bottom-nav .support-nav-dot,
+  .account-fusion .support-notification-wrap,
+  .account-fusion .support-notification,
+  .account-fusion .support-notification .support-unread-count {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 560px) {
+  body:has(.account-fusion) .connection-setup .connect-primary {
+    border-color: #171717;
+    color: #fff;
+    background: #171717;
+    box-shadow: 0 4px 0 #171717;
+  }
+
+  body:has(.account-fusion) .connection-setup .connect-primary:hover:not(:disabled) {
+    border-color: #171717;
+    color: #fff;
+    background: #171717;
+    box-shadow: 0 4px 0 #171717;
+  }
+
+  body:has(.account-fusion) .connection-setup .connect-primary:active {
+    box-shadow: 0 2px 0 #171717;
+  }
+
+  body:has(.account-fusion) .connection-setup .connect-secondary {
+    border-color: #171717;
+    color: #171717;
+    background: #fff;
+    box-shadow: 0 4px 0 #171717;
+  }
+
+  .account-fusion .ac-subscription .ac-hero-top {
+    min-height: 43px;
+  }
+
+  .account-fusion h2.ac-subscription-expiry {
+    font-size: clamp(30px, 7.8vw, 34px);
+  }
+
+  .account-fusion .ac-subscription .ac-hero-renew {
+    min-height: 39px;
+    margin-top: 8px;
+    font-size: 10px;
+  }
+
+  .account-fusion .ac-subscription-device-panel {
+    padding-block: 8px 10px;
+  }
+
+  .account-fusion .ac-subscription-devices-link {
+    min-height: 31px;
+    padding-block: 5px;
+  }
+}
+
+/* Fast tactile feedback, with reduced-motion handling inherited from account.css. */
+.account-fusion .ac-button,
+.account-fusion .notification-save,
+.account-fusion .ac-purchase-tabs button,
+.account-fusion .ac-screen-billing .period-option,
+.account-fusion .ac-icon-button,
+.account-fusion .ac-text-button,
+.account-fusion .ac-help-guide,
+.account-fusion .support-notification,
+.account-fusion .ac-subscription-device-summary {
+  transition-property: transform, color, background-color, border-color, box-shadow;
+  transition-duration: 160ms;
+  transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.account-fusion .connection-setup .connect-primary,
+.account-fusion .connection-setup .connect-secondary,
+.account-fusion .connection-setup .platform-options button,
+.account-fusion .connection-setup .app-options button,
+.account-fusion .device-primary,
+.account-fusion .device-secondary,
+.account-fusion .ac-card input,
+.account-fusion .ac-card select,
+.account-fusion .ac-card textarea {
+  transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    color 160ms ease, background-color 160ms ease, border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.account-fusion .ac-button:active:not(:disabled),
+.account-fusion .notification-save:active:not(:disabled),
+.account-fusion .ac-purchase-tabs button:active:not(:disabled),
+.account-fusion .ac-screen-billing .period-option:active,
+.account-fusion .ac-icon-button:active:not(:disabled),
+.account-fusion .connection-setup .connect-primary:active:not(:disabled),
+.account-fusion .connection-setup .connect-secondary:active:not(:disabled),
+.account-fusion .connection-setup .platform-options button:active,
+.account-fusion .connection-setup .app-options button:active,
+.account-fusion .device-primary:active:not(:disabled),
+.account-fusion .device-secondary:active:not(:disabled),
+.account-fusion .ac-help-guide:active,
+.account-fusion .support-notification:active,
+.account-fusion .ac-subscription-device-summary:active {
+  transform: translateY(2px);
+  transition-duration: 100ms;
+}
+
+.account-fusion .ac-button:active:not(:disabled),
+.account-fusion .notification-save:active:not(:disabled),
+.account-fusion .ac-subscription .ac-hero-renew:active {
+  box-shadow: 0 1px 0 #171717;
+}
+
+.account-fusion .notification-option input[type='checkbox'] {
+  transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.account-fusion .notification-option:active input[type='checkbox']:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.account-fusion .notification-save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+
+.account-fusion .ac-card input:focus,
+.account-fusion .ac-card select:focus,
+.account-fusion .ac-card textarea:focus {
+  box-shadow: 0 0 0 3px rgb(98 65 184 / 14%);
+}
+
+/* Night theme: retain Fusion's lime and blue signals, soften the ink surfaces. */
+html[data-fusion-theme='dark'] body:has(.account-fusion) {
+  background: #101216;
+}
+html[data-fusion-theme='dark'] .account-ui.account-fusion {
+  --m-bg: #101216;
+  --m-surface: #191d24;
+  --m-surface-2: #232a34;
+  --m-text: #f0f3f8;
+  --m-muted: #b2bbc8;
+  --m-faint: #929eae;
+  --m-link: #a9c0ff;
+  --m-line: #343c48;
+  --m-line-strong: #4c5868;
+  --m-highlight: #252c36;
+  --m-dim: #8d98a7;
+  --m-glass: rgb(25 29 36 / 96%);
+  --m-nav-glass: rgb(25 29 36 / 96%);
+  --m-action-surface: #7894ff;
+  --m-action-ink: #101625;
+  --m-accent-a: #7894ff;
+  --m-accent-b: #62c2db;
+  --m-card-fill: #191d24;
+  --m-card-edge: #343c48;
+  --m-shadow-card: 0 8px 24px rgb(0 0 0 / 22%);
+  --m-shadow-sheet: 0 24px 64px rgb(0 0 0 / 55%);
+  --ac-bg: #101216;
+  --ac-surface: #191d24;
+  --ac-raised: #232a34;
+  --ac-line: #343c48;
+  --ac-text: #f0f3f8;
+  --ac-muted: #b2bbc8;
+  --ac-blue: #7894ff;
+  color: var(--m-text);
+  background: var(--m-bg);
+  color-scheme: dark;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-app,
+html[data-fusion-theme='dark'] .account-fusion .ac-workspace,
+html[data-fusion-theme='dark'] .account-fusion .ac-sidebar,
+html[data-fusion-theme='dark'] .account-fusion .ac-main {
+  color: var(--m-text);
+  background: var(--m-bg);
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-nav-caption {
+  color: #929eae;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-sidebar .ac-nav a:not(.selected),
+html[data-fusion-theme='dark'] .account-fusion .ac-sidebar .ac-nav a:not(.selected) svg {
+  color: #b2bbc8;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-sidebar .ac-nav a.selected {
+  color: #f2f4f8;
+  background: #202630;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-sidebar .ac-nav a.selected svg {
+  color: #c6f222;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-sidebar .ac-nav a:not(.selected):hover {
+  color: #f2f4f8;
+  background: #1b2028;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-sidebar,
+html[data-fusion-theme='dark'] .account-fusion .ac-nav,
+html[data-fusion-theme='dark'] .account-fusion .ac-main-footer,
+html[data-fusion-theme='dark'] .account-fusion .ac-step,
+html[data-fusion-theme='dark'] .account-fusion .ac-device-row,
+html[data-fusion-theme='dark'] .account-fusion .ac-faq,
+html[data-fusion-theme='dark'] .account-fusion .ac-total,
+html[data-fusion-theme='dark'] .account-fusion .ac-tariff-devices {
+  border-color: var(--m-line);
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-card,
+html[data-fusion-theme='dark'] .account-fusion .ac-dialog,
+html[data-fusion-theme='dark'] .account-fusion .ac-secondary,
+html[data-fusion-theme='dark'] .account-fusion .device-card,
+html[data-fusion-theme='dark'] .account-fusion .device-empty,
+html[data-fusion-theme='dark'] .account-fusion .ac-tariff,
+html[data-fusion-theme='dark'] .account-fusion .ac-subscription-device-summary,
+html[data-fusion-theme='dark'] .account-fusion .ac-help-guide {
+  color: var(--m-text);
+  border-color: var(--m-line);
+  background-color: var(--m-surface);
+  box-shadow: 0 5px 0 #090b0e;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-subscription {
+  border-color: #46505e;
+  box-shadow: 0 7px 0 #090b0e;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-subscription:not(.is-active) {
+  color: var(--m-text);
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-subscription:not(.is-active) .ac-subscription-expiry,
+html[data-fusion-theme='dark'] .account-fusion .ac-subscription:not(.is-active) .ac-subscription-copy,
+html[data-fusion-theme='dark'] .account-fusion .ac-subscription:not(.is-active) .ac-subscription-label {
+  color: var(--m-text);
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-subscription-body,
+html[data-fusion-theme='dark'] .account-fusion .ac-subscription-device-summary {
+  color: var(--m-text);
+  background: #191d24;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-subscription-device-summary {
+  border-left-color: #343c48;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-subscription-device-copy small,
+html[data-fusion-theme='dark'] .account-fusion .ac-home-details .bypass-balance span,
+html[data-fusion-theme='dark'] .account-fusion .ac-home-details .bypass-card.is-compact .bypass-note {
+  color: #b2bbc8;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-home-details,
+html[data-fusion-theme='dark'] .account-fusion .ac-home-details .bypass-card.is-compact {
+  color: var(--m-text);
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-home-details .bypass-card.is-compact .bypass-heading h2,
+html[data-fusion-theme='dark'] .account-fusion .ac-home-details .bypass-card.is-compact .bypass-balance,
+html[data-fusion-theme='dark'] .account-fusion .ac-home-details .info-button {
+  color: var(--m-text);
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-home-details .bypass-card.is-compact .bypass-progress {
+  border-color: #586271;
+  background: #101419;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-home-details .bypass-card.is-compact .bypass-progress span {
+  background: #a78bfa;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-home-details .bypass-card.is-compact .topup-button {
+  border-color: #4a5565;
+  color: #f1f3f6;
+  background: #252c36;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-subscription-device-panel,
+html[data-fusion-theme='dark'] .account-fusion .ac-device-summary,
+html[data-fusion-theme='dark'] .account-fusion .ac-quick-link,
+html[data-fusion-theme='dark'] .account-fusion .ac-devices-link,
+html[data-fusion-theme='dark'] .account-fusion .bypass-card.is-compact,
+html[data-fusion-theme='dark'] .account-fusion .ac-notice,
+html[data-fusion-theme='dark'] .account-fusion .ac-segment,
+html[data-fusion-theme='dark'] .account-fusion .ac-purchase-tabs {
+  color: var(--m-text);
+  border-color: var(--m-line);
+  background: var(--m-surface);
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-subscription-device-summary:hover,
+html[data-fusion-theme='dark'] .account-fusion .ac-quick-link:hover,
+html[data-fusion-theme='dark'] .account-fusion .ac-devices-link:hover,
+html[data-fusion-theme='dark'] .account-fusion .ac-secondary:hover:not(:disabled),
+html[data-fusion-theme='dark'] .account-fusion .ac-icon-button:hover {
+  border-color: #586880;
+  color: var(--m-text);
+  background: #252d38;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-tile,
+html[data-fusion-theme='dark'] .account-fusion .device-mark,
+html[data-fusion-theme='dark'] .account-fusion .empty-mark,
+html[data-fusion-theme='dark'] .account-fusion .client-symbol,
+html[data-fusion-theme='dark'] .account-fusion .ac-step-number {
+  border-color: #35466d;
+  color: #b6c8ff;
+  background: #222d47;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-device-slots > span {
+  border-color: #4b5564;
+  color: #aeb8c6;
+  background: #1a2029;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-device-slots > span.used,
+html[data-fusion-theme='dark'] .account-fusion .ac-subscription-device-count {
+  border-color: #53487a;
+  color: #e3d7ff;
+  background: #302647;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-card input:not([type='checkbox']),
+html[data-fusion-theme='dark'] .account-fusion .ac-card select,
+html[data-fusion-theme='dark'] .account-fusion .ac-card textarea,
+html[data-fusion-theme='dark'] .account-fusion .bypass-card.is-compact .topup-button {
+  border-color: var(--m-line-strong);
+  color: var(--m-text);
+  background: #12161c;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-card input::placeholder,
+html[data-fusion-theme='dark'] .account-fusion .ac-card textarea::placeholder {
+  color: #8d98a7;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-segment,
+html[data-fusion-theme='dark'] .account-fusion .ac-purchase-tabs,
+html[data-fusion-theme='dark'] .account-fusion .ac-purchase-tabs button {
+  color: var(--m-muted);
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-tariff.selected,
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .platform-options button[aria-pressed='true'],
+html[data-fusion-theme='dark'] .account-fusion .app-options button[aria-pressed='true'] {
+  border-color: #7894ff;
+  color: #e1e8ff;
+  background: #222d47;
+  box-shadow: inset 0 0 0 1px #7894ff;
+}
+html[data-fusion-theme='dark'] .account-fusion .app-options,
+html[data-fusion-theme='dark'] .account-fusion .app-options button,
+html[data-fusion-theme='dark'] .account-fusion .platform-options button {
+  border-color: var(--m-line);
+  color: var(--m-text);
+  background-color: var(--m-surface);
+}
+html[data-fusion-theme='dark'] .account-fusion .app-options button + button {
+  border-top-color: var(--m-line);
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup,
+html[data-fusion-theme='dark'] .account-fusion .connection-setup fieldset,
+html[data-fusion-theme='dark'] .account-fusion .connection-setup legend,
+html[data-fusion-theme='dark'] .account-fusion .connect-progress,
+html[data-fusion-theme='dark'] .account-fusion .connect-progress button,
+html[data-fusion-theme='dark'] .account-fusion .step-caption,
+html[data-fusion-theme='dark'] .account-fusion .connect-journey li,
+html[data-fusion-theme='dark'] .account-fusion .connect-card :is(h2, p),
+html[data-fusion-theme='dark'] .account-fusion .connect-note {
+  color: var(--m-text);
+}
+html[data-fusion-theme='dark'] .account-fusion .connect-card {
+  border-color: var(--m-line);
+  color: var(--m-text);
+  background: var(--m-surface);
+  box-shadow: 0 5px 0 #090b0e;
+}
+html[data-fusion-theme='dark'] .account-fusion .connect-journey li:not(.current):not(.done) {
+  color: #9ba5b2;
+  border-bottom-color: #343c48;
+}
+html[data-fusion-theme='dark'] .account-fusion .connect-journey li.current,
+html[data-fusion-theme='dark'] .account-fusion .connect-journey li.done {
+  color: #c2d0ff;
+  border-bottom-color: #7894ff;
+}
+html[data-fusion-theme='dark'] .account-fusion .connect-journey li > span {
+  border-color: #4b5564;
+  color: #d6dce5;
+  background: #202630;
+}
+html[data-fusion-theme='dark'] .account-fusion .connect-journey li.current > span,
+html[data-fusion-theme='dark'] .account-fusion .connect-journey li.done > span {
+  border-color: #7894ff;
+  color: #111727;
+  background: #9bb0ff;
+}
+html[data-fusion-theme='dark'] .account-fusion .connect-secondary,
+html[data-fusion-theme='dark'] .account-fusion .device-secondary {
+  border-color: var(--m-line-strong);
+  color: var(--m-text);
+  background: var(--m-surface);
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-subscription .ac-hero-renew,
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-primary {
+  border-color: #91a8ff;
+  color: #101625;
+  background: #91a8ff;
+  box-shadow: 0 4px 0 #080b12;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-subscription .ac-hero-renew:hover:not(:disabled),
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-primary:hover:not(:disabled) {
+  border-color: #b1c0ff;
+  color: #101625;
+  background: #a7b8ff;
+  box-shadow: 0 5px 0 #080b12;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-subscription .ac-hero-renew:active,
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-primary:active {
+  box-shadow: 0 1px 0 #080b12;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-bottom-nav {
+  border-color: #475160;
+  color: var(--m-text);
+  background: rgb(25 29 36 / 96%);
+  box-shadow: 0 8px 0 #080a0d;
+  backdrop-filter: blur(18px);
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-bottom-nav .ac-nav-grid > a {
+  color: #b2bbc8;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-bottom-nav .ac-nav-grid > a.selected {
+  color: #f5f7fb;
+  background: #101216;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-bottom-nav .ac-nav-indicator {
+  background: #101216;
+  box-shadow: 0 2px 0 #080a0d;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-success,
+html[data-fusion-theme='dark'] .account-fusion .device-status {
+  color: #c8f36b !important;
+  background: #28351d;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-warning {
+  color: #ffd08a !important;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-error {
+  border-color: #70424c;
+  color: #ffb7c1 !important;
+  background: #311c23;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-dialog::backdrop {
+  background: rgb(2 5 10 / 72%);
+}
+html[data-fusion-theme='dark'] .account-fusion .profile-theme-switch {
+  border-color: #7894ff;
+  background: #7894ff;
+}
+html[data-fusion-theme='dark'] .account-fusion .profile-theme-switch span {
+  background: #101216;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-page-heading h1,
+html[data-fusion-theme='dark'] .account-fusion .ac-page-heading > div > p:last-child,
+html[data-fusion-theme='dark'] .account-fusion .ac-card h2,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .m-disclosure summary,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .ac-detail-list :is(dt, dd),
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-install-copy :is(h2, p) {
+  color: var(--m-text);
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .m-disclosure.profile-panel,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .ac-card,
+html[data-fusion-theme='dark'] .account-fusion .m-disclosure.profile-panel {
+  border-color: var(--m-line);
+  color: var(--m-text);
+  background: var(--m-surface);
+  box-shadow: 0 5px 0 #090b0e;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .disclosure-icon,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .disclosure-toggle {
+  color: #a9bdff;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .disclosure-copy small {
+  color: var(--m-muted);
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .disclosure-icon,
+html[data-fusion-theme='dark'] .account-fusion .ac-help-guide-icon {
+  border-color: #35466d;
+  color: #b7c7ff;
+  background: #222d47;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-help-guide-copy small {
+  color: #aab5c5;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-bottom-nav .ac-nav-shell {
+  border-color: #475160;
+  background: #191d24;
+  box-shadow: 0 5px 0 #080a0d;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-bottom-nav .ac-nav-indicator {
+  border-color: #536177;
+  background: #101216;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-bottom-nav .ac-nav-grid > a:not(.selected),
+html[data-fusion-theme='dark'] .account-fusion .ac-bottom-nav .ac-nav-grid > a:not(.selected) svg {
+  color: #c0c8d4;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-main-heading,
+html[data-fusion-theme='dark'] .account-fusion .ac-detail-list dt,
+html[data-fusion-theme='dark'] .account-fusion .ac-detail-list dd,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .ac-card p {
+  color: var(--m-muted);
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .ac-card h2 {
+  color: var(--m-text);
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .plans-legend,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .plans-legend :is(span, legend),
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .ac-small-label {
+  color: var(--m-muted);
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .period-option {
+  border-color: #3b4553;
+  color: var(--m-text);
+  background: #191d24;
+  box-shadow: 0 4px 0 #090b0e;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .period-option :is(strong, span, small) {
+  color: inherit;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .period-option.is-selected {
+  border-color: #a6c94b;
+  color: #f2f6e8;
+  background: #28351e;
+  box-shadow: inset 0 0 0 1px #9fbe4a, 0 4px 0 #090b0e;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .period-option.is-selected :is(strong, span, small) {
+  color: #f2f6e8;
+}
+html[data-fusion-theme='dark'] .account-fusion .web-renewal-note,
+html[data-fusion-theme='dark'] .account-fusion .checkout-selection {
+  color: #aeb8c6;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-icon-button {
+  border-color: #46515f;
+  color: #c4ccd6;
+  background: #202630;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-notification {
+  border-color: #3d4c70;
+  color: #e5ebff;
+  background: #202a3d;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-notification > svg,
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-notification small {
+  color: #b2c4ff;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-chat {
+  --chat-bg: #14181f;
+  --chat-surface: #1b2028;
+  --chat-line: #343c48;
+  --chat-text: #eff2f7;
+  --chat-muted: #b2bbc8;
+  --chat-accent: #7894ff;
+  color: var(--chat-text);
+  color-scheme: dark;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-chat-header,
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-composer {
+  border-color: var(--chat-line);
+  background: var(--chat-surface);
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-chat .support-icon-button {
+  color: var(--chat-muted);
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-day time {
+  border: 1px solid var(--chat-line);
+  color: var(--chat-muted);
+  background: #202630;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-chat-avatar {
+  border-color: #35466d;
+  color: #b6c8ff;
+  background: #222d47;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-bubble {
+  border-color: #394351;
+  color: #e6eaf0;
+  background: #242a33;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-message-own .support-bubble,
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-composer .support-send {
+  border-color: #7894ff;
+  color: #101625;
+  background: #91a8ff;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-message-own .support-message-time {
+  color: #303d66;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-composer textarea,
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-templates button {
+  border-color: #45505f;
+  color: var(--chat-text);
+  background: #12161c;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-composer textarea::placeholder {
+  color: #929eae;
+}
+
+/* Refined dark palette: neutral graphite surfaces, one clear action color,
+   and green reserved for successful/active states. */
+html[data-fusion-theme='dark'] body:has(.account-fusion) {
+  background: #17191c;
+}
+html[data-fusion-theme='dark'] .account-ui.account-fusion {
+  --m-bg: #17191c;
+  --m-surface: #202327;
+  --m-surface-2: #292d32;
+  --m-text: #f2f1ed;
+  --m-muted: #bfc1c2;
+  --m-faint: #9da1a4;
+  --m-link: #aabaff;
+  --m-line: #393e43;
+  --m-line-strong: #535a60;
+  --m-highlight: #292e34;
+  --m-dim: #9da1a4;
+  --m-glass: rgb(32 35 39 / 96%);
+  --m-nav-glass: rgb(32 35 39 / 97%);
+  --m-action-surface: #e2e3df;
+  --m-action-ink: #1b1d20;
+  --m-accent-a: #93a5fa;
+  --m-accent-b: #78b9c8;
+  --m-card-fill: #202327;
+  --m-card-edge: #393e43;
+  --m-shadow-card: 0 10px 28px rgb(0 0 0 / 16%);
+  --m-shadow-sheet: 0 22px 58px rgb(0 0 0 / 48%);
+  --m-shadow-button: none;
+  --ac-bg: #17191c;
+  --ac-surface: #202327;
+  --ac-raised: #292d32;
+  --ac-line: #393e43;
+  --ac-text: #f2f1ed;
+  --ac-muted: #bfc1c2;
+  --ac-blue: #93a5fa;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-app,
+html[data-fusion-theme='dark'] .account-fusion .ac-workspace,
+html[data-fusion-theme='dark'] .account-fusion .ac-sidebar,
+html[data-fusion-theme='dark'] .account-fusion .ac-main {
+  background-color: #17191c;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-topbar {
+  background: rgb(23 25 28 / 92%);
+  backdrop-filter: blur(16px);
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-nav a:not(.selected),
+html[data-fusion-theme='dark'] .account-fusion .ac-nav a:not(.selected) svg,
+html[data-fusion-theme='dark'] .account-fusion .ac-bottom-nav .ac-nav-grid > a:not(.selected),
+html[data-fusion-theme='dark'] .account-fusion .ac-bottom-nav .ac-nav-grid > a:not(.selected) svg {
+  color: #bfc1c2;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-sidebar .ac-nav a.selected,
+html[data-fusion-theme='dark'] .account-fusion .ac-bottom-nav .ac-nav-grid > a.selected {
+  color: #f4f3ef;
+  background: #30353a;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-nav a.selected {
+  box-shadow: inset 0 0 0 1px #41484e;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-sidebar .ac-nav a.selected svg,
+html[data-fusion-theme='dark'] .account-fusion .ac-bottom-nav .ac-nav-grid > a.selected svg {
+  color: #c5dc63;
+}
+html[data-fusion-theme='dark'] .account-fusion :is(
+  .ac-card, .ac-dialog, .ac-secondary, .device-card, .device-empty, .ac-tariff,
+  .ac-subscription-device-summary, .ac-help-guide, .ac-subscription-device-panel,
+  .ac-device-summary, .ac-quick-link, .ac-devices-link, .bypass-card.is-compact,
+  .ac-notice, .ac-segment, .ac-purchase-tabs, .connect-card,
+  .m-disclosure, .notification-preferences, .account-tools .m-disclosure,
+  .ac-screen-profile .ac-card
+) {
+  border-color: #393e43;
+  background-color: #202327;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 12%);
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-subscription {
+  border-color: #48536c;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgb(103 126 210 / 20%), transparent 48%),
+    linear-gradient(145deg, #242a34 0%, #202327 72%);
+  box-shadow: 0 12px 26px rgb(0 0 0 / 18%);
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-subscription .ac-hero-top {
+  color: #d9dce2;
+  background: #292e34;
+  border-bottom-color: #3b4249;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-subscription .ac-subscription-tag.ac-success,
+html[data-fusion-theme='dark'] .account-fusion .ac-success,
+html[data-fusion-theme='dark'] .account-fusion .device-status {
+  color: #d9eaa0 !important;
+  background: #303a26;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-subscription-body {
+  background: #202327;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-subscription-device-summary {
+  border-color: #3b4249;
+  background: #252a30;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-subscription-device-summary:hover,
+html[data-fusion-theme='dark'] .account-fusion .ac-quick-link:hover,
+html[data-fusion-theme='dark'] .account-fusion .ac-devices-link:hover,
+html[data-fusion-theme='dark'] .account-fusion .ac-secondary:hover:not(:disabled),
+html[data-fusion-theme='dark'] .account-fusion .ac-icon-button:hover {
+  border-color: #68717a;
+  background: #2b3036;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-subscription-device-count,
+html[data-fusion-theme='dark'] .account-fusion .ac-device-slots > span.used {
+  border-color: #51466b;
+  color: #d9cff3;
+  background: #342d42;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-tile,
+html[data-fusion-theme='dark'] .account-fusion .device-mark,
+html[data-fusion-theme='dark'] .account-fusion .empty-mark,
+html[data-fusion-theme='dark'] .account-fusion .client-symbol,
+html[data-fusion-theme='dark'] .account-fusion .ac-step-number,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .disclosure-icon,
+html[data-fusion-theme='dark'] .account-fusion .ac-help-guide-icon {
+  border-color: #414b68;
+  color: #b5c2ff;
+  background: #292f40;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-home-details .bypass-card.is-compact {
+  background: #22262b;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-home-details .bypass-card.is-compact .bypass-progress {
+  border-color: #59616a;
+  background: #171a1e;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-home-details .bypass-card.is-compact .bypass-progress span {
+  background: #a88add;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-card input:not([type='checkbox']),
+html[data-fusion-theme='dark'] .account-fusion .ac-card select,
+html[data-fusion-theme='dark'] .account-fusion .ac-card textarea,
+html[data-fusion-theme='dark'] .account-fusion .bypass-card.is-compact .topup-button {
+  border-color: #4a5158;
+  color: #f2f1ed;
+  background: #191c20;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .platform-options button {
+  border-color: #41464b;
+  color: #bfc1c2;
+  background: #202327;
+  box-shadow: none;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .app-options {
+  border-color: #41464b;
+  background: #202327;
+  box-shadow: none;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .app-options button {
+  border-left-color: transparent;
+  color: #f2f1ed;
+  background: #202327;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .app-options button + button {
+  border-top-color: #3a3f44;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .client-symbol {
+  border-color: #474c51;
+  color: #c7c9c8;
+  background: #23272b;
+  box-shadow: none;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .platform-options button[aria-pressed='true'] {
+  border-color: #c5dc63;
+  color: #f2f1ed;
+  background: #292d32;
+  box-shadow: none;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-tariff.selected {
+  border-color: #8798ee;
+  color: #f1f2ff;
+  background: #2a3041;
+  box-shadow: inset 0 0 0 1px #657be0;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .app-options button[aria-pressed='true'] {
+  border-color: #292d32;
+  border-left-color: #c5dc63;
+  color: #f2f1ed;
+  background: #292d32;
+  box-shadow: none;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .app-options button[aria-pressed='true'] .client-symbol {
+  border-color: #71803b;
+  color: #c5dc63;
+  background: #30362a;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-subscription .ac-hero-renew,
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-primary,
+html[data-fusion-theme='dark'] .account-fusion .ac-primary {
+  border-color: #17191c;
+  color: #17191c;
+  background: #c5dc63;
+  box-shadow: 0 3px 0 #0d0f12;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-subscription .ac-hero-renew:hover:not(:disabled),
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-primary:hover:not(:disabled),
+html[data-fusion-theme='dark'] .account-fusion .ac-primary:hover:not(:disabled) {
+  border-color: #17191c;
+  color: #17191c;
+  background: #d1e77b;
+  box-shadow: 0 4px 0 #0d0f12;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-bottom-nav,
+html[data-fusion-theme='dark'] .account-fusion .ac-bottom-nav .ac-nav-shell {
+  border-color: #454b51;
+  color: #f2f1ed;
+  background: rgb(32 35 39 / 97%);
+  box-shadow: 0 10px 24px rgb(0 0 0 / 24%);
+  backdrop-filter: blur(18px);
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-bottom-nav .ac-nav-indicator {
+  border-color: #454b51;
+  background: #30353a;
+  box-shadow: none;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .period-option {
+  border-color: #41474d;
+  background: #22262b;
+  box-shadow: none;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .period-option.is-selected {
+  border-color: #7d8fe3;
+  color: #f3f2ee;
+  background: #2b3040;
+  box-shadow: inset 0 0 0 1px #657be0;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-icon-button {
+  border-color: #454c53;
+  color: #c4c8ca;
+  background: #292d32;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-install .pwa-install-button {
+  border-color: #e2e3df;
+  color: #1b1d20;
+  background: #e2e3df;
+  box-shadow: 0 3px 0 #9da1a4;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-install .pwa-install-button:hover {
+  border-color: #f2f1ed;
+  background: #f2f1ed;
+}
+html[data-fusion-theme='dark'] .account-fusion .notification-save {
+  border-color: #e2e3df;
+  color: #1b1d20;
+  background: #e2e3df;
+  box-shadow: 0 3px 0 #9da1a4;
+}
+html[data-fusion-theme='dark'] .account-fusion .notification-save:hover:not(:disabled) {
+  background: #f2f1ed;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .m-disclosure.profile-panel,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .ac-card,
+html[data-fusion-theme='dark'] .account-fusion .account-tools .m-disclosure,
+html[data-fusion-theme='dark'] .account-fusion .notification-preferences {
+  border-color: #393e43;
+  background-color: #202327;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 12%);
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-notification {
+  border-color: #46506b;
+  color: #e8ebf5;
+  background: #252a35;
+  box-shadow: 0 8px 18px rgb(0 0 0 / 16%);
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-notification > svg,
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-notification small {
+  color: #b7c4ff;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-chat {
+  --chat-bg: #171a1e;
+  --chat-surface: #202327;
+  --chat-line: #393e43;
+  --chat-text: #f2f1ed;
+  --chat-muted: #bfc1c2;
+  --chat-accent: #657be0;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-day time,
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-chat-avatar {
+  border-color: #414b68;
+  color: #c2cbff;
+  background: #292f40;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-bubble {
+  border-color: #41474d;
+  color: #e7e7e3;
+  background: #292d32;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-message-own .support-bubble,
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-composer .support-send {
+  border-color: #657be0;
+  color: #fff;
+  background: #586fd2;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-message-own .support-message-time {
+  color: #dce2ff;
+}
+
+html[data-fusion-theme='dark'] body:has(.account-fusion) .liquid-sheet {
+  border-color: #454b52;
+  color: #f2f1ed;
+  background: #202327;
+  box-shadow: 0 -8px 32px rgb(0 0 0 / 38%);
+}
+
+html[data-fusion-theme='dark'] body:has(.account-fusion) .liquid-sheet .sheet-handle {
+  background: #737980;
+}
+
+html[data-fusion-theme='dark'] body:has(.account-fusion) .liquid-sheet .sheet-heading h2 {
+  color: #f2f1ed;
+}
+
+html[data-fusion-theme='dark'] body:has(.account-fusion) .liquid-sheet .sheet-heading p,
+html[data-fusion-theme='dark'] body:has(.account-fusion) .liquid-sheet .bypass-note {
+  color: #c3c5c6;
+}
+
+html[data-fusion-theme='dark'] body:has(.account-fusion) .liquid-sheet .sheet-close {
+  border-color: #555c63;
+  color: #e7e7e3;
+  background: #292d32;
+}
+
+html[data-fusion-theme='dark'] body:has(.account-fusion) .liquid-sheet .bypass-primary {
+  border-color: #e2e3df;
+  color: #17191c;
+  background: #e2e3df;
+  box-shadow: 0 4px 0 #0d0f12;
+}
+
+html[data-fusion-theme='dark'] body:has(.account-fusion) .liquid-sheet .bypass-primary:hover:not(:disabled) {
+  border-color: #f2f1ed;
+  background: #f2f1ed;
+}
+
+.account-fusion .ac-subscription.access-style-3 {
+  min-height: 0;
+  padding: 16px;
+  overflow: hidden;
+  border: 1px solid #d4d5d2;
+  border-radius: 16px;
+  color: #17191c;
+  background: #fff;
+  box-shadow: 0 4px 14px rgb(23 25 28 / 6%);
+}
+
+.account-fusion .access-style-3 .ac-hero-top {
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: #62666a;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.account-fusion .access-style-3 .ac-subscription-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: transparent;
+}
+
+.account-fusion .access-style-3 .ac-subscription-copy {
+  min-width: 0;
+  padding: 0;
+}
+
+.account-fusion .access-style-3 h2.ac-subscription-expiry {
+  max-width: none;
+  margin: 5px 0 14px;
+  color: #17191c;
+  font-size: clamp(34px, 9vw, 46px);
+  line-height: 1.05;
+}
+
+.account-fusion .access-style-3 .ac-hero-renew {
+  width: 100%;
+  min-height: 52px;
+  justify-content: center;
+  margin: 0;
+  padding: 12px 16px;
+  border: 2px solid #17191c;
+  border-radius: 999px;
+  color: #17191c;
+  background: #c6f222;
+  box-shadow: 0 3px 0 #17191c;
+  font-size: 13px;
+}
+
+.account-fusion .access-style-3 .ac-subscription-device-summary {
+  min-height: 56px;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  color: #17191c;
+  background: #f1f2ef;
+}
+
+.account-fusion .access-style-3 .ac-subscription-device-mark {
+  display: block;
+  flex: 0 0 auto;
+  color: #6376d8;
+}
+
+.account-fusion .access-style-3 .ac-subscription-device-copy {
+  gap: 2px;
+}
+
+.account-fusion .access-style-3 .ac-subscription-device-copy strong {
+  font-size: 13px;
+}
+
+.account-fusion .access-style-3 .ac-subscription-device-copy small {
+  color: #656a70;
+}
+
+.account-fusion .access-style-3 .ac-subscription-device-count {
+  color: #495477;
+  background: #e2e6f3;
+}
+
+html[data-fusion-theme='dark'] .account-fusion .ac-subscription.access-style-3 {
+  border-color: #393e43;
+  color: #f2f1ed;
+  background: #202327;
+  background-image: none;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 14%);
+}
+
+html[data-fusion-theme='dark'] .account-fusion .access-style-3 .ac-subscription-body {
+  background: transparent;
+  background-image: none;
+}
+
+html[data-fusion-theme='dark'] .account-fusion .access-style-3 .ac-hero-top {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  color: #bfc1c2;
+  background: transparent;
+}
+
+html[data-fusion-theme='dark'] .account-fusion .access-style-3 h2.ac-subscription-expiry {
+  color: #f2f1ed;
+}
+
+html[data-fusion-theme='dark'] .account-fusion .access-style-3 .ac-hero-renew {
+  border-color: #17191c;
+  color: #17191c;
+  background: #c5dc63;
+  box-shadow: 0 3px 0 #0d0f12;
+}
+
+html[data-fusion-theme='dark'] .account-fusion .access-style-3 .ac-subscription-device-summary {
+  color: #f2f1ed;
+  background: #292d32;
+}
+
+html[data-fusion-theme='dark'] .account-fusion .access-style-3 .ac-subscription-device-mark {
+  color: #aabaff;
+}
+
+html[data-fusion-theme='dark'] .account-fusion .access-style-3 .ac-subscription-device-copy small {
+  color: #bfc1c2;
+}
+
+html[data-fusion-theme='dark'] .account-fusion .access-style-3 .ac-subscription-device-count {
+  color: #c1cbff;
+  background: #303547;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .account-fusion .ac-icon-button:hover:not(:disabled),
+  .account-fusion .ac-text-button:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+
+  .account-fusion .notification-save:hover:not(:disabled),
+  .account-fusion .ac-button:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+}
+
+/* Dark account palette: profile settings and confirmation dialogs. */
+html[data-fusion-theme='dark'] .account-fusion .ac-dialog h2 {
+  color: #f2f1ed;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-dialog .ac-between {
+  border-bottom-color: #41464b;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-dialog .ac-confirm-text {
+  color: #bfc1c2;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-dialog .ac-icon-button {
+  border-color: #41464b;
+  color: #f2f1ed;
+  background: #292d32;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-dialog .ac-primary {
+  border-color: #17191c;
+  color: #17191c;
+  background: #c5dc63;
+  box-shadow: 0 3px 0 #0d0f12;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-dialog .ac-secondary {
+  border-color: #41464b;
+  color: #f2f1ed;
+  background: #202327;
+  box-shadow: 0 3px 0 #0d0f12;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .ac-button.ac-secondary {
+  border-color: #41464b;
+  color: #f2f1ed;
+  background: #292d32;
+  box-shadow: 0 3px 0 #0d0f12;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-install .pwa-install-button {
+  border-color: #17191c;
+  color: #17191c;
+  background: #c5dc63;
+  box-shadow: 0 3px 0 #0d0f12;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-install .pwa-install-button:hover:not(:disabled) {
+  border-color: #17191c;
+  color: #17191c;
+  background: #d1e77b;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .ac-card,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .m-disclosure.profile-panel {
+  border-color: #41464b;
+  border-radius: 18px;
+  color: #f2f1ed;
+  background: #202327;
+  box-shadow: none;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .ac-card h2,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .m-disclosure.profile-panel summary,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .ac-detail-list dd,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-install-copy h2 {
+  color: #f2f1ed;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .ac-card p,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .ac-detail-list dt,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-install-copy p,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .disclosure-copy small {
+  color: #bfc1c2;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .ac-detail-list > div,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .disclosure-body {
+  border-color: #41464b;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .disclosure-icon,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .disclosure-toggle,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .ac-help-guide-icon {
+  border-color: #41464b;
+  color: #c5dc63;
+  background: #292d32;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .ac-help-guide {
+  border-color: #41464b;
+  color: #f2f1ed;
+  background: #202327;
+  box-shadow: none;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .ac-help-guide-copy small {
+  color: #bfc1c2;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .legal-links a {
+  border-top-color: #41464b;
+  color: #f2f1ed;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .notification-option input[type='checkbox'],
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .tools-confirm input[type='checkbox'] {
+  accent-color: #c5dc63;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .notification-save,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .account-tools .tools-body button:not(.notification-text-button) {
+  border: 2px solid #17191c;
+  color: #17191c;
+  background: #c5dc63;
+  box-shadow: 0 3px 0 #0d0f12;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .notification-text-button {
+  color: #c5dc63;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .notification-field select {
+  border-color: #41464b;
+  color: #f2f1ed;
+  background: #17191c;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-theme-switch {
+  border-color: #555b60;
+  background: #292d32;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-theme-switch span {
+  background: #bfc1c2;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-theme-switch[aria-checked='true'] {
+  border-color: #c5dc63;
+  background: #c5dc63;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-theme-switch[aria-checked='true'] span {
+  background: #17191c;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile button:focus-visible,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile summary:focus-visible,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile input:focus-visible,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile select:focus-visible {
+  outline-color: #c5dc63;
+}
+
+/* Profile tab: group settings and account actions into quiet, paper-like rows. */
+.account-fusion .ac-screen-profile .profile-group > .m-disclosure.profile-panel {
+  margin: 0;
+  padding: 0 15px;
+  border: 1px solid var(--m-line);
+  border-radius: 15px;
+  background: var(--m-surface);
+  box-shadow: 0 3px 0 rgb(0 0 0 / 12%);
+}
+.account-fusion .ac-screen-profile .profile-group > .account-tools .m-disclosure.profile-panel {
+  margin: 0;
+  padding: 0 15px;
+  border: 1px solid var(--m-line);
+  border-radius: 15px;
+  background: var(--m-surface);
+  box-shadow: 0 3px 0 rgb(0 0 0 / 12%);
+}
+.account-fusion .ac-screen-profile .profile-group > .m-disclosure.profile-panel summary {
+  min-height: 72px;
+  padding: 13px 0;
+}
+.account-fusion .ac-screen-profile .profile-group > .account-tools .m-disclosure.profile-panel summary {
+  min-height: 72px;
+  padding: 13px 0;
+}
+.account-fusion .ac-screen-profile .profile-group > .account-tools {
+  display: grid;
+  gap: 10px;
+}
+.account-fusion .ac-screen-profile .profile-cluster .ac-detail-list {
+  margin: 0;
+}
+.account-fusion .ac-screen-profile .profile-account .ac-detail-list dd {
+  overflow-wrap: anywhere;
+}
+.account-fusion .ac-screen-profile .profile-logout {
+  width: auto;
+  min-width: 180px;
+  justify-self: start;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-group-title {
+  color: #bfc1c2;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-group-title::before {
+  background: #c5dc63;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-cluster,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-group > .m-disclosure.profile-panel,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-group > .account-tools .m-disclosure.profile-panel {
+  border-color: #41464b;
+  color: #f2f1ed;
+  background: #202327;
+  box-shadow: 0 3px 0 #0d0f12;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-row + .profile-row,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-account .ac-detail-list > div,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .legal-links a {
+  border-color: #41464b;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-row h3,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-account .ac-detail-list dd,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .legal-links a {
+  color: #f2f1ed;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-row p,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-account > p,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-account .ac-detail-list dt {
+  color: #bfc1c2;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-cluster .ac-button.ac-secondary {
+  border-color: #41464b;
+  color: #f2f1ed;
+  background: #292d32;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-group > .m-disclosure.profile-panel summary {
+  color: #f2f1ed;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-group > .account-tools .m-disclosure.profile-panel summary {
+  color: #f2f1ed;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-group > .m-disclosure.profile-panel .disclosure-icon,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-group > .m-disclosure.profile-panel .disclosure-toggle,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-group > .account-tools .m-disclosure.profile-panel .disclosure-icon,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-group > .account-tools .m-disclosure.profile-panel .disclosure-toggle {
+  color: #c5dc63;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-group > .m-disclosure.profile-panel .disclosure-body {
+  border-color: #41464b;
+  color: #bfc1c2;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-group > .account-tools .m-disclosure.profile-panel .disclosure-body {
+  border-color: #41464b;
+  color: #bfc1c2;
+}
+@media (max-width: 560px) {
+  .account-fusion .ac-screen-profile .profile-logout {
+    width: 100%;
+  }
+}
+
+/* Support chat uses the same graphite, cream and lime palette as the account. */
+body:has(.account-fusion) .support-chat {
+  --chat-bg: #efefec;
+  --chat-surface: #fcfcf9;
+  --chat-line: #dfe1e3;
+  --chat-text: #17191d;
+  --chat-muted: #666b72;
+  --chat-accent: #a8c34d;
+}
+body:has(.account-fusion) .support-chat-header,
+body:has(.account-fusion) .support-composer {
+  border-color: var(--chat-line);
+  background: var(--chat-surface);
+}
+body:has(.account-fusion) .support-chat-avatar {
+  border: 1px solid #c5dc63;
+  color: #17191c;
+  background: #c5dc63;
+}
+body:has(.account-fusion) .support-chat .support-icon-button {
+  color: var(--chat-text);
+}
+body:has(.account-fusion) .support-day time {
+  border: 1px solid var(--chat-line);
+  color: var(--chat-muted);
+  background: var(--chat-surface);
+}
+body:has(.account-fusion) .support-bubble {
+  border: 1px solid #d4d7da;
+  border-radius: 18px 18px 18px 6px;
+  color: var(--chat-text);
+  background: #fcfcf9;
+}
+body:has(.account-fusion) .support-message-own .support-bubble {
+  border-color: #c5dc63;
+  border-radius: 18px 18px 6px 18px;
+  color: #17191c;
+  background: #d8eb8e;
+}
+body:has(.account-fusion) .support-message-own .support-message-time {
+  color: #4e5b2a;
+}
+body:has(.account-fusion) .support-composer-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+body:has(.account-fusion) .support-composer-field {
+  display: flex;
+  min-width: 0;
+  min-height: 50px;
+  flex: 1 1 0%;
+  align-items: flex-end;
+  gap: 5px;
+  padding: 3px;
+  border: 1px solid #c7cbd1;
+  border-radius: 15px;
+  background: #fff;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+body:has(.account-fusion) .support-composer-field:focus-within {
+  border-color: #a9c849;
+  box-shadow: 0 0 0 2px rgb(197 220 99 / 25%);
+}
+body:has(.account-fusion) .support-composer textarea {
+  display: block;
+  width: 0;
+  min-width: 0;
+  min-height: 42px;
+  flex: 1 1 0%;
+  border: 0;
+  border-radius: 11px;
+  outline: 0;
+  color: var(--chat-text);
+  background: transparent;
+  box-shadow: none;
+}
+body:has(.account-fusion) .support-composer textarea:focus-visible {
+  outline: 0;
+  box-shadow: none;
+}
+body:has(.account-fusion) .support-composer .support-send {
+  width: 42px;
+  min-width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border: 1px solid #17191c;
+  border-radius: 12px;
+  color: #17191c;
+  background: #c5dc63;
+  box-shadow: 0 2px 0 #17191c;
+}
+body:has(.account-fusion) .support-composer .support-send:disabled {
+  border-color: #d2d5d1;
+  color: #73786b;
+  background: #e2e4de;
+  box-shadow: none;
+}
+body:has(.account-fusion) .support-templates button {
+  border-color: var(--chat-line);
+  border-radius: 12px;
+  color: var(--chat-text);
+  background: var(--chat-surface);
+}
+.account-fusion .ac-screen-help .ac-help-strip,
+.account-fusion .ac-screen-help .ac-help-faq {
+  border-color: var(--m-line);
+  border-radius: 15px;
+  color: var(--m-text);
+  background: var(--m-surface);
+  box-shadow: 0 4px 0 rgb(0 0 0 / 12%);
+}
+.account-fusion .ac-screen-help .ac-help-strip > .ac-tile {
+  border-color: #c5dc63;
+  color: #17191c;
+  background: #c5dc63;
+}
+.account-fusion .ac-screen-help .ac-help-strip .ac-button {
+  border: 2px solid #17191c;
+  border-radius: 999px;
+  color: #17191c;
+  background: #c5dc63;
+  box-shadow: 0 3px 0 #17191c;
+}
+.account-fusion .ac-screen-help .ac-help-guide {
+  border-color: var(--m-line-strong);
+  border-radius: 15px;
+  color: var(--m-text);
+  background: var(--m-surface);
+  box-shadow: 0 3px 0 rgb(0 0 0 / 12%);
+}
+.account-fusion .ac-screen-help .ac-help-guide-icon {
+  border-color: #c5dc63;
+  color: #17191c;
+  background: #c5dc63;
+}
+.account-fusion .ac-screen-help .ac-help-guide-copy small {
+  color: var(--m-muted);
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-chat {
+  --chat-bg: #17191c;
+  --chat-surface: #202327;
+  --chat-line: #393e43;
+  --chat-text: #f2f1ed;
+  --chat-muted: #bfc1c2;
+  --chat-accent: #c5dc63;
+  color-scheme: dark;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-chat-header,
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-composer {
+  border-color: #393e43;
+  background: #202327;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-chat-avatar {
+  border-color: #c5dc63;
+  color: #17191c;
+  background: #c5dc63;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-bubble {
+  border-color: #41464b;
+  color: #f2f1ed;
+  background: #292d32;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-message-own .support-bubble {
+  border-color: #687b32;
+  color: #f2f1ed;
+  background: #343a29;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-message-own .support-message-time {
+  color: #c3d77a;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-day time {
+  border-color: #41464b;
+  color: #c5dc63;
+  background: #202327;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-composer-field {
+  border-color: #535a60;
+  background: #17191c;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-composer-field:focus-within {
+  border-color: #c5dc63;
+  box-shadow: 0 0 0 2px rgb(197 220 99 / 18%);
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-composer .support-send {
+  border-color: #17191c;
+  color: #17191c;
+  background: #c5dc63;
+  box-shadow: 0 2px 0 #0d0f12;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-composer .support-send:disabled {
+  border-color: #41464b;
+  color: #858a83;
+  background: #292d32;
+  box-shadow: none;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-templates button {
+  border-color: #41464b;
+  color: #f2f1ed;
+  background: #292d32;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-help .ac-help-strip,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-help .ac-help-faq {
+  border-color: #41464b;
+  color: #f2f1ed;
+  background: #202327;
+  box-shadow: 0 3px 0 #0d0f12;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-help .ac-help-guide {
+  border-color: #41464b;
+  color: #f2f1ed;
+  background: #202327;
+  box-shadow: 0 3px 0 #0d0f12;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-help .ac-help-guide-copy small {
+  color: #bfc1c2;
+}
+@media (max-width: 560px) {
+  body:has(.account-fusion) .support-composer {
+    padding-inline: 10px;
+  }
+  body:has(.account-fusion) .support-composer-row {
+    gap: 6px;
+  }
+  body:has(.account-fusion) .support-composer-field {
+    gap: 2px;
+  }
+}
+html[data-fusion-theme='dark'] .account-fusion .account-tools .tools-body ol {
+  border: 0;
+  background: transparent;
+}
+html[data-fusion-theme='dark'] .account-fusion .account-tools .tools-body .payment-item {
+  border-color: #41464b;
+  background: transparent;
+}
+html[data-fusion-theme='dark'] .account-fusion .account-tools .payment-line strong,
+html[data-fusion-theme='dark'] .account-fusion .account-tools .payment-description {
+  color: #bfc1c2 !important;
+}
+html[data-fusion-theme='dark'] .account-fusion .account-tools .payment-line .payment-date {
+  color: #f2f1ed !important;
+}
+html[data-fusion-theme='dark'] .account-fusion .account-tools .payment-status {
+  border-color: #41464b;
+  color: #c7cbd0;
+  background: #202327;
+}
+html[data-fusion-theme='dark'] .account-fusion .account-tools .payment-status.is-fulfilled {
+  border-color: #687b32;
+  color: #d8eb8e;
+  background: #343a29;
+}
+html[data-fusion-theme='dark'] .account-fusion .account-tools .payment-status.is-pending {
+  border-color: #76623a;
+  color: #f0d798;
+  background: #332e22;
+}
+html[data-fusion-theme='dark'] .account-fusion .account-tools .payment-status.is-failed,
+html[data-fusion-theme='dark'] .account-fusion .account-tools .payment-status.is-expired {
+  border-color: #70424c;
+  color: #ffb7c1;
+  background: #311c23;
+}
+html[data-fusion-theme='dark'] .account-fusion .account-tools .payment-open-invoice {
+  border-color: #535a60;
+  color: #f2f1ed;
+  background: #292d32;
+}
+.account-fusion .ac-home-details .bypass-card.is-compact .bypass-progress {
+  position: relative;
+  height: 18px;
+  margin-block: 14px 8px;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.account-fusion .ac-home-details .bypass-card.is-compact .bypass-progress::before {
+  position: absolute;
+  inset: 0;
+  background: #85888e;
+  content: '';
+  opacity: .68;
+  -webkit-mask-image: url('./traffic-hatch.svg');
+  mask-image: url('./traffic-hatch.svg');
+  -webkit-mask-size: 180px 100%;
+  mask-size: 180px 100%;
+  -webkit-mask-repeat: repeat-x;
+  mask-repeat: repeat-x;
+}
+.account-fusion .ac-home-details .bypass-card.is-compact .bypass-progress span {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background-color: #8970b7;
+  background-image: none;
+  box-shadow: none;
+  clip-path: none;
+  -webkit-mask-image: url('./traffic-hatch.svg');
+  mask-image: url('./traffic-hatch.svg');
+  -webkit-mask-size: 180px 100%;
+  mask-size: 180px 100%;
+  -webkit-mask-repeat: repeat-x;
+  mask-repeat: repeat-x;
+  transition: width 450ms cubic-bezier(.18,.78,.24,1);
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-home-details .bypass-card.is-compact .bypass-progress {
+  background: transparent;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-home-details .bypass-card.is-compact .bypass-progress::before {
+  background: #9da1a7;
+  opacity: .62;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-home-details .bypass-card.is-compact .bypass-progress span {
+  background-color: #b79be7;
+}
+.account-fusion .ac-home-details .bypass-card.is-compact .topup-button-primary {
+  grid-area: action;
+  justify-self: stretch;
+  display: flex;
+  width: 100%;
+  min-height: 49px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0;
+  padding: 12px 18px;
+  border: 2px solid #17191c;
+  border-radius: 999px;
+  color: #17191c;
+  background: #c5dc63;
+  box-shadow: 0 3px 0 #17191c;
+  font-size: 13px;
+  font-weight: 850;
+  text-transform: uppercase;
+}
+.account-fusion .ac-home-details .bypass-card.is-compact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'heading'
+    'balance'
+    'progress'
+    'action';
+  align-items: center;
+  gap: 12px;
+}
+.account-fusion .ac-home-details .bypass-card.is-compact .bypass-balance {
+  grid-area: balance;
+  margin: 0;
+}
+.account-fusion .ac-home-details .bypass-card.is-compact .bypass-heading {
+  grid-area: heading;
+}
+.account-fusion .ac-home-details .bypass-card.is-compact .bypass-progress {
+  grid-area: progress;
+  margin-block: 6px 4px;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-home-details .bypass-card.is-compact .topup-button-primary {
+  border-color: #17191c;
+  color: #17191c;
+  background: #c5dc63;
+  box-shadow: 0 3px 0 #0d0f12;
+}
+
+/* Top-up stays available while the subscription action remains the clear primary CTA. */
+.account-fusion .ac-home-details .bypass-card.is-compact .topup-button-secondary {
+  grid-area: action;
+  justify-self: end;
+  display: inline-flex;
+  width: auto;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 7px 12px;
+  border: 1px solid var(--m-line-strong, #c9cbd0);
+  border-radius: 999px;
+  color: var(--m-muted, #626773);
+  background: transparent;
+  box-shadow: none;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: none;
+  transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-home-details .bypass-card.is-compact .topup-button-secondary {
+  border-color: rgba(226, 231, 241, .2);
+  color: #b9bfca;
+  background: rgba(226, 231, 241, .025);
+}
+@media (hover: hover) and (pointer: fine) {
+  .account-fusion .ac-home-details .bypass-card.is-compact .topup-button-secondary:hover {
+    border-color: var(--m-line-strong, #999fa9);
+    color: var(--m-text, #20232a);
+    background: rgba(125, 137, 156, .07);
+  }
+  html[data-fusion-theme='dark'] .account-fusion .ac-home-details .bypass-card.is-compact .topup-button-secondary:hover {
+    color: #f3f4f6;
+    background: rgba(226, 231, 241, .07);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .account-fusion .ac-home-details .bypass-card.is-compact .topup-button-primary:hover {
+    background: #d1e77b;
+    transform: translateY(-1px);
+  }
+}
+.account-fusion .ac-screen-profile .profile-logout {
+  border: 2px solid #9c5960;
+  color: #641e27;
+  background: #f4c2c6;
+  box-shadow: 0 3px 0 #9c5960;
+}
+@media (hover: hover) and (pointer: fine) {
+  .account-fusion .ac-screen-profile .profile-logout:hover:not(:disabled) {
+    border-color: #87464e;
+    color: #531820;
+    background: #efb0b5;
+  }
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-logout {
+  border-color: #80515a;
+  color: #ffc2c7;
+  background: #3b2529;
+  box-shadow: 0 3px 0 #0d0f12;
+}
+@media (hover: hover) and (pointer: fine) {
+  html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-logout:hover:not(:disabled) {
+    border-color: #a66a73;
+    color: #ffe1e3;
+    background: #4a2d32;
+  }
+}
+
+/* A support reply gets a soft violet cue without competing with the lime primary actions. */
+.account-fusion .support-notification {
+  min-height: 72px;
+  gap: 13px;
+  padding: 12px 15px;
+  border: 1px solid #dcd5ef;
+  border-radius: 18px;
+  color: var(--m-text);
+  background: linear-gradient(115deg, #f2effb, #fcfcf9 72%);
+  box-shadow: 0 5px 0 rgb(23 25 29 / 8%);
+}
+.account-fusion .support-notification > svg {
+  box-sizing: content-box;
+  width: 22px;
+  height: 22px;
+  padding: 9px;
+  border: 1px solid #d8cdef;
+  border-radius: 13px;
+  color: #7259b0;
+  background: #e9e2f7;
+}
+.account-fusion .support-notification small {
+  color: var(--m-muted);
+}
+.account-fusion .support-notification .support-unread-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  color: #17191c;
+  background: var(--m-lime, #c5dc63);
+  box-shadow: 0 2px 0 rgb(23 25 29 / 18%);
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-notification {
+  border-color: #49445d;
+  color: #f0f3f8;
+  background: linear-gradient(115deg, #282536, #1b1d24 74%);
+  box-shadow: 0 5px 0 #0b0d11;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-notification > svg {
+  border-color: #52486c;
+  color: #c5b1f3;
+  background: #353047;
+}
+@media (hover: hover) and (pointer: fine) {
+  .account-fusion .support-notification:hover {
+    border-color: #b6a6d8;
+    box-shadow: 0 6px 0 rgb(23 25 29 / 10%);
+    transform: translateY(-1px);
+  }
+  html[data-fusion-theme='dark'] body:has(.account-fusion) .support-notification:hover {
+    border-color: #71618e;
+    background: linear-gradient(115deg, #302c40, #1e2028 74%);
+    box-shadow: 0 6px 0 #0b0d11;
+  }
+}
+
+/* Variant 2: small timeline markers with labels below, clearly informational. */
+.account-fusion .connection-setup .connect-journey {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  padding: 0;
+  margin: 0 0 22px;
+}
+.account-fusion .connection-setup .connect-journey::before,
+.account-fusion .connection-setup .connect-journey::after {
+  position: absolute;
+  top: 14px;
+  left: 16.666%;
+  height: 2px;
+  content: '';
+}
+.account-fusion .connection-setup .connect-journey::before {
+  right: 16.666%;
+  background: #17191c;
+}
+.account-fusion .connection-setup .connect-journey::after {
+  width: var(--step-line-width, 0%);
+  background: #c6f222;
+  transition: width 240ms ease;
+}
+.account-fusion .connection-setup .connect-journey li {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  min-height: 56px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  color: #777873;
+  background: transparent;
+  box-shadow: none;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.account-fusion .connection-setup .connect-journey li > span {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  place-items: center;
+  border: 1.5px solid #17191c;
+  border-radius: 50%;
+  box-shadow: none;
+  color: #17191c;
+  background: #efefec;
+  font-size: 12px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.account-fusion .connection-setup .connect-journey li.current {
+  color: #17191c;
+  background: transparent;
+  box-shadow: none;
+  font-weight: 800;
+}
+.account-fusion .connection-setup .connect-journey li.current > span,
+.account-fusion .connection-setup .connect-journey li.done > span {
+  border-color: #c6f222;
+  color: #17191c;
+  background: #c6f222;
+}
+.account-fusion .connection-setup .connect-journey li.done {
+  color: #555750;
+  background: transparent;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-journey::before {
+  background: #5b6064;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-journey li {
+  color: #a0a4a6;
+  background: transparent;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-journey li > span {
+  border-color: #777d84;
+  color: #f2f1ed;
+  background: #202327;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-journey li.current {
+  color: #f2f1ed;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-journey li.current > span,
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-journey li.done > span {
+  border-color: #c6f222;
+  color: #17191c;
+  background: #c6f222;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-journey li.done {
+  color: #c4c8cb;
+}
+
+/* Keep bypass traffic visually secondary to the active subscription. */
+html:not([data-fusion-theme='dark']) .account-fusion .ac-home-details .bypass-card.is-compact {
+  border: 1px solid #d7d8d2;
+  background: #fafaf7;
+  box-shadow: none;
+}
+html:not([data-fusion-theme='dark']) .account-fusion .ac-home-details .bypass-card.is-compact .bypass-heading h2,
+html:not([data-fusion-theme='dark']) .account-fusion .ac-home-details .bypass-card.is-compact .info-button {
+  color: #666862;
+}
+html:not([data-fusion-theme='dark']) .account-fusion .ac-home-details .bypass-card.is-compact .bypass-heading h2 {
+  font-size: 13px;
+}
+html:not([data-fusion-theme='dark']) .account-fusion .ac-home-details .bypass-card.is-compact .bypass-progress::before {
+  background: #999b94;
+  opacity: .38;
+}
+html:not([data-fusion-theme='dark']) .account-fusion .ac-home-details .bypass-card.is-compact .bypass-progress span {
+  background-color: #a899c3;
+  opacity: .72;
+}
+html:not([data-fusion-theme='dark']) .account-fusion .ac-home-details .bypass-card.is-compact .topup-button-secondary {
+  border: 1px solid #c9cbc4;
+  color: #60615b;
+  background: transparent;
+  box-shadow: none;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-home-details .bypass-card.is-compact {
+  border: 1px solid #34383e;
+  background: #1c1f23;
+  box-shadow: none;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-home-details .bypass-card.is-compact .bypass-heading h2,
+html[data-fusion-theme='dark'] .account-fusion .ac-home-details .bypass-card.is-compact .info-button {
+  color: #a9adb4;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-home-details .bypass-card.is-compact .bypass-balance {
+  color: #aeb4be;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-home-details .bypass-card.is-compact .bypass-progress::before {
+  background: #858990;
+  opacity: .34;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-home-details .bypass-card.is-compact .bypass-progress span {
+  background-color: #9c8bb8;
+  opacity: .58;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-home-details .bypass-card.is-compact .topup-button-secondary {
+  border: 1px solid #41464d;
+  color: #b3b7be;
+  background: transparent;
+  box-shadow: none;
+}
+
+.account-fusion .bypass-card:not(.is-compact) .m-disclosure.bypass-info {
+  border-bottom: 0;
+}
+.account-fusion .bypass-card:not(.is-compact) .bypass-summary {
+  border-top: 0;
+  padding-top: 0;
+}
+
+/* Purchase flow follows the bold outline and lime action language used by billing. */
+.account-fusion .ac-screen-billing .bypass-card:not(.is-compact) {
+  padding: 20px;
+  border: 1.5px solid #171717;
+  border-radius: 20px;
+  color: #171717;
+  background: #fff;
+  box-shadow: 0 5px 0 #171717;
+}
+.account-fusion .ac-screen-billing .bypass-packs {
+  gap: 10px;
+  margin: 5px 0 16px;
+}
+.account-fusion .ac-screen-billing .bypass-packs button {
+  min-height: 104px;
+  gap: 8px;
+  padding: 14px 6px;
+  border: 1.5px solid #171717;
+  border-radius: 15px;
+  color: #171717;
+  background: #fff;
+  box-shadow: 0 4px 0 #171717;
+  transition: transform 150ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+.account-fusion .ac-screen-billing .bypass-packs button[aria-pressed='true'] {
+  border-color: #171717;
+  color: #171717;
+  background: #f4f8e8;
+  box-shadow: 0 4px 0 #171717, inset 0 0 0 1.5px #b8e719;
+}
+.account-fusion .ac-screen-billing .bypass-packs button:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #171717;
+}
+.account-fusion .ac-screen-billing .bypass-packs button > span:not(.pack-check) {
+  color: #5d5d59;
+}
+.account-fusion .ac-screen-billing .bypass-packs .pack-check {
+  display: none;
+}
+.account-fusion .ac-screen-billing .bypass-after-caption {
+  margin: 0 0 7px;
+  color: #666;
+  font-size: 13px;
+}
+.account-fusion .ac-screen-billing .bypass-after-caption strong {
+  color: #171717;
+  font-weight: 800;
+}
+.account-fusion .ac-screen-billing .bypass-card .m-disclosure.bypass-info {
+  border: 0;
+}
+.account-fusion .ac-screen-billing .bypass-info summary {
+  min-height: 42px;
+  padding: 6px 0;
+  color: #171717;
+  font-size: 14px;
+  font-weight: 800;
+}
+.account-fusion .ac-screen-billing .bypass-info summary svg {
+  color: #171717;
+}
+.account-fusion .ac-screen-billing .bypass-info .disclosure-body {
+  padding: 0 0 8px;
+  color: #5d5d59;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.account-fusion .ac-screen-billing .bypass-summary {
+  position: static;
+  inset: auto;
+  z-index: auto;
+  margin-top: 10px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+.account-fusion .ac-screen-billing .bypass-summary .total {
+  margin-bottom: 12px;
+  color: #5d5d59;
+}
+.account-fusion .ac-screen-billing .bypass-summary .total strong {
+  color: #171717;
+  font-weight: 850;
+}
+.account-fusion .ac-screen-billing .bypass-primary {
+  min-height: 54px;
+  border: 1.5px solid #171717;
+  border-radius: 999px;
+  color: #171717;
+  background: #c6f222;
+  box-shadow: 0 5px 0 #171717;
+  font-weight: 850;
+}
+.account-fusion .ac-screen-billing .bypass-primary:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 3px 0 #171717;
+}
+.account-fusion .ac-screen-billing .bypass-summary .footer-note {
+  margin-top: 12px;
+  color: #666;
+}
+
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .bypass-card:not(.is-compact) {
+  border-color: #41474d;
+  color: #f2f1ed;
+  background: #202327;
+  box-shadow: 0 5px 0 #090b0e;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .bypass-packs button {
+  border-color: #4a5057;
+  color: #f2f1ed;
+  background: #191c20;
+  box-shadow: 0 4px 0 #090b0e;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .bypass-packs button[aria-pressed='true'] {
+  border-color: #a6c94b;
+  color: #f2f6e8;
+  background: #303a26;
+  box-shadow: 0 4px 0 #090b0e, inset 0 0 0 1px #9fbe4a;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .bypass-packs button > span:not(.pack-check),
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .bypass-after-caption,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .bypass-info .disclosure-body,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .bypass-summary .total,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .bypass-summary .footer-note {
+  color: #b7bdc2;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .bypass-after-caption strong,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .bypass-info summary,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .bypass-info summary svg,
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .bypass-summary .total strong {
+  color: #f2f1ed;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .bypass-primary {
+  border-color: #151713;
+  color: #17191c;
+  background: #c6e45d;
+  box-shadow: 0 5px 0 #090b0e;
+}
+@media (max-width: 360px) {
+  .account-fusion .ac-screen-billing .bypass-card:not(.is-compact) { padding: 17px 14px; }
+  .account-fusion .ac-screen-billing .bypass-packs { gap: 7px; }
+  .account-fusion .ac-screen-billing .bypass-packs button { min-height: 94px; }
+}
+
+.account-fusion .ac-screen-billing .ac-purchase-tabs {
+  display: flex;
+  gap: 0;
+  padding: 5px;
+  border: 1.5px solid #171717;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 4px 0 #171717;
+}
+.account-fusion .ac-screen-billing .ac-purchase-tabs button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 46px;
+  padding: 8px 9px;
+  border: 0;
+  border-radius: 999px;
+  color: #5d5d59;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 800;
+  transition: color 160ms ease, background-color 160ms ease, transform 150ms ease;
+}
+.account-fusion .ac-screen-billing .ac-purchase-tabs button[aria-pressed='true'] {
+  color: #c6f222;
+  background: #171717;
+}
+.account-fusion .ac-screen-billing .ac-purchase-tabs button:active:not(:disabled) {
+  transform: scale(.98);
+}
+.account-fusion .ac-screen-billing .ac-purchase-tabs button:disabled {
+  opacity: .52;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .ac-purchase-tabs {
+  border-color: #4b5057;
+  background: #202327;
+  box-shadow: 0 4px 0 #090b0e;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .ac-purchase-tabs button {
+  color: #b7bdc2;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .ac-purchase-tabs button[aria-pressed='true'] {
+  color: #c6e45d;
+  background: #111316;
+}
+
+html:not([data-fusion-theme='dark']) .account-fusion .ac-bottom-nav .ac-nav-indicator {
+  background: #d8ed79;
+  border: 0;
+  box-shadow: none;
+}
+html:not([data-fusion-theme='dark']) .account-fusion .ac-bottom-nav .ac-nav-grid > a.selected,
+html:not([data-fusion-theme='dark']) .account-fusion .ac-bottom-nav .ac-nav-grid > a.selected svg {
+  color: #171717;
+}
+@media (max-width: 920px) {
+  .account-fusion .ac-bottom-nav .ac-nav-grid > a:nth-of-type(2) > span {
+    font-size: clamp(9px, 2.8vw, 11px);
+    letter-spacing: -0.04em;
+    white-space: nowrap;
+  }
+}
+
+/* Keep the compact traffic widget on one mobile grid track at every balance. */
+.account-fusion .ac-home-details .bypass-card.is-compact {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'heading'
+    'balance'
+    'progress'
+    'action';
+  align-content: start;
+  justify-items: stretch;
+  min-width: 0;
+}
+
+.account-fusion .ac-home-details .bypass-card.is-compact .bypass-heading,
+.account-fusion .ac-home-details .bypass-card.is-compact .bypass-balance,
+.account-fusion .ac-home-details .bypass-card.is-compact .bypass-progress {
+  min-width: 0;
+  width: 100%;
+}
+
+.account-fusion .ac-home-details .bypass-card.is-compact .topup-button-secondary {
+  grid-area: action;
+  justify-self: end;
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+/* Billing plan picker: use the Fusion lime accent instead of the temporary blue selection. */
+.account-fusion .ac-screen-billing .period-option {
+  position: relative;
+  overflow: hidden;
+  border-color: #242424;
+  background: #fff;
+}
+.account-fusion .ac-screen-billing .period-option::before {
+  display: none;
+}
+.account-fusion .ac-screen-billing .period-option.is-selected {
+  border-color: #242424;
+  background: #f4f8e8;
+  box-shadow: 0 5px 0 #171717, inset 0 0 0 1.5px #b8e719;
+}
+.account-fusion .ac-screen-billing .period-option:has(input:focus-visible) {
+  outline-color: #9aba19;
+}
+.account-fusion .ac-screen-billing .period-option .plan-discount {
+  padding: 3px 8px;
+  border: 1px solid #d2d9b7;
+  border-radius: 999px;
+  color: #526323;
+  background: #edf2dd;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.account-fusion .ac-screen-billing .subscription-summary {
+  gap: 17px;
+  padding: 22px;
+  border: 1px solid #41474d;
+  border-radius: 18px;
+  color: #f2f1ed;
+  background: #202327;
+  box-shadow: none;
+}
+.account-fusion .ac-screen-billing .subscription-summary h2 {
+  margin: 0;
+  font-size: 21px;
+  letter-spacing: -0.03em;
+}
+.account-fusion .ac-screen-billing .checkout-selection {
+  margin-top: -10px;
+  color: #adb3b8;
+  font-size: 14px;
+}
+.account-fusion .ac-screen-billing .subscription-summary .promo-label {
+  margin-bottom: 8px;
+  color: #d9dce2;
+  font-size: 12px;
+  font-weight: 750;
+}
+.account-fusion .ac-screen-billing .subscription-summary .promo-label svg {
+  color: #c6d77b;
+}
+.account-fusion .ac-screen-billing .subscription-summary .promo-control {
+  min-height: 50px;
+  border-color: #454b51;
+  border-radius: 13px;
+  background: #191c20;
+}
+.account-fusion .ac-screen-billing .subscription-summary .promo-control:focus-within {
+  border-color: #a9bd63;
+}
+.account-fusion .ac-screen-billing .subscription-summary .promo-control button {
+  min-width: 94px;
+  margin: 5px;
+  border: 0;
+  border-radius: 9px;
+  color: #d9dce2;
+  background: #30353a;
+}
+.account-fusion .ac-screen-billing .subscription-summary .promo-control button:disabled {
+  color: #858c92;
+  background: transparent;
+}
+.account-fusion .ac-screen-billing .subscription-summary > .ac-success {
+  width: fit-content;
+  max-width: 100%;
+  padding: 7px 10px;
+  border: 1px solid #49543a;
+  border-radius: 10px;
+  color: #d6e7a0 !important;
+  background: #2a3124;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.account-fusion .ac-screen-billing .subscription-summary .ac-total {
+  padding-top: 15px;
+  border-top-color: #3b4147;
+}
+.account-fusion .ac-screen-billing .subscription-summary .ac-total > span {
+  color: #b7bdc2;
+  font-size: 14px;
+}
+.account-fusion .ac-screen-billing .subscription-summary .ac-total strong {
+  color: #f2f1ed;
+  font-size: clamp(27px, 7vw, 34px);
+  letter-spacing: -0.045em;
+}
+html:not([data-fusion-theme='dark']) .account-fusion .ac-screen-billing .subscription-summary {
+  border-color: #242424;
+  color: #171717;
+  background: #fff;
+  box-shadow: 0 5px 0 #171717;
+}
+html:not([data-fusion-theme='dark']) .account-fusion .ac-screen-billing .checkout-selection,
+html:not([data-fusion-theme='dark']) .account-fusion .ac-screen-billing .subscription-summary .promo-label,
+html:not([data-fusion-theme='dark']) .account-fusion .ac-screen-billing .subscription-summary .ac-total > span {
+  color: #5d5d59;
+}
+html:not([data-fusion-theme='dark']) .account-fusion .ac-screen-billing .subscription-summary .promo-control {
+  border-color: #242424;
+  background: #f3f3ef;
+}
+html:not([data-fusion-theme='dark']) .account-fusion .ac-screen-billing .subscription-summary .promo-control button {
+  color: #242424;
+  background: #e7e8e1;
+}
+html:not([data-fusion-theme='dark']) .account-fusion .ac-screen-billing .subscription-summary .promo-control button:disabled {
+  color: #777;
+  background: transparent;
+}
+html:not([data-fusion-theme='dark']) .account-fusion .ac-screen-billing .subscription-summary > .ac-success {
+  border-color: #d5dfb4;
+  color: #4d5e1e !important;
+  background: #f0f4e2;
+}
+html:not([data-fusion-theme='dark']) .account-fusion .ac-screen-billing .subscription-summary .ac-total {
+  border-top-color: #d8d9d3;
+}
+html:not([data-fusion-theme='dark']) .account-fusion .ac-screen-billing .subscription-summary .ac-total strong {
+  color: #171717;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .period-option .plan-discount {
+  border-color: #566242;
+  color: #d6e7a0;
+  background: #303a26;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .period-option.is-selected::before {
+  display: none;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .period-option.is-selected {
+  border-color: #a9c75a;
+  background: #282d24;
+  box-shadow: inset 0 0 0 1px rgb(198 242 34 / 14%);
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .subscription-summary > .ac-success {
+  color: #d6e7a0 !important;
+  background: #2a3124;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .subscription-summary .promo-control button {
+  color: #e5e7e2;
+  background: #30353a;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .subscription-summary .promo-control button:disabled {
+  color: #858c92;
+  background: transparent;
+}
+/* Older card paint rules above are intentionally superseded here. */
+.account-fusion .ac-screen-billing .plan-discount {
+  color: #171717;
+  background: #edf2dd;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .period-option {
+  border-color: #41474d;
+  color: #f3f2ee;
+  background: #22262b;
+  box-shadow: none;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-billing .period-option.is-selected {
+  border-color: #a9c75a;
+  color: #f3f2ee;
+  background: #282d24;
+  box-shadow: inset 0 0 0 1px rgb(198 242 34 / 16%);
+}
+
+/* Support conversation: quieter frame, distinct sender bubbles and composer. */
+body:has(.account-fusion) .support-user-dialog {
+  --chat-accent: #a9c84a;
+}
+body:has(.account-fusion) .support-user-dialog .support-chat-header {
+  min-height: 70px;
+  gap: 10px;
+  border-bottom-color: #17191c16;
+}
+body:has(.account-fusion) .support-user-dialog .support-chat-avatar {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #a9c84a80;
+  border-radius: 13px;
+  color: #52621f;
+  background: #c5dc6330;
+}
+body:has(.account-fusion) .support-user-dialog .support-icon-button {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  border: 1px solid #17191c18;
+  border-radius: 12px;
+  color: var(--chat-muted);
+  background: transparent;
+}
+body:has(.account-fusion) .support-user-dialog .support-icon-button:hover {
+  color: var(--chat-text);
+  background: #17191c08;
+}
+body:has(.account-fusion) .support-user-dialog .support-chat-heading strong {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -.02em;
+}
+body:has(.account-fusion) .support-user-dialog .support-chat-heading small {
+  margin-top: 3px;
+  font-size: 12px;
+}
+body:has(.account-fusion) .support-user-dialog .support-day time {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+body:has(.account-fusion) .support-user-dialog .support-bubble {
+  padding: 11px 14px 7px;
+  border-color: #cfd3ce;
+  border-radius: 17px 17px 17px 5px;
+  background: #fcfcf9;
+  box-shadow: 0 2px 0 #17191c08;
+}
+body:has(.account-fusion) .support-user-dialog .support-message-own .support-bubble {
+  border-color: #a9c84a;
+  border-radius: 17px 17px 5px 17px;
+  color: #17191c;
+  background: #c5dc63;
+  box-shadow: 0 2px 0 #17191c24;
+}
+body:has(.account-fusion) .support-user-dialog .support-message-own .support-message-time {
+  color: #46551b;
+}
+body:has(.account-fusion) .support-user-dialog .support-composer {
+  border-top-color: #17191c16;
+  background: var(--chat-bg);
+}
+body:has(.account-fusion) .support-user-dialog .support-composer-field {
+  min-height: 48px;
+  padding: 2px;
+  border-color: #bfc4bd;
+  border-radius: 15px;
+  background: #fcfcf9;
+}
+body:has(.account-fusion) .support-user-dialog .support-composer textarea {
+  min-height: 42px;
+  padding-inline: 11px;
+}
+body:has(.account-fusion) .support-user-dialog .support-composer .support-send {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  flex-basis: 40px;
+  border-color: #17191c;
+  border-radius: 12px;
+  color: #17191c;
+  background: #c5dc63;
+  box-shadow: 0 2px 0 #17191c;
+}
+body:has(.account-fusion) .support-user-dialog .support-composer .support-send:disabled {
+  border-color: #d0d4cb;
+  color: #8e967b;
+  background: #e9eddd;
+  box-shadow: none;
+  opacity: 1;
+}
+body:has(.account-fusion) .support-user-dialog .support-composer-note {
+  padding-inline: 5px;
+  color: var(--chat-muted);
+}
+
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-user-dialog .support-chat-header {
+  border-bottom-color: #ffffff12;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-user-dialog .support-chat-avatar {
+  border-color: #c5dc6355;
+  color: #c5dc63;
+  background: #c5dc6312;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-user-dialog .support-icon-button {
+  border-color: #ffffff14;
+  color: #bfc1c2;
+  background: #ffffff04;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-user-dialog .support-icon-button:hover {
+  color: #f2f1ed;
+  background: #ffffff0b;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-user-dialog .support-bubble {
+  border-color: #41464b;
+  color: #f2f1ed;
+  background: #25292e;
+  box-shadow: 0 2px 0 #0002;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-user-dialog .support-message-own .support-bubble {
+  border-color: #c5dc63;
+  color: #17191c;
+  background: #c5dc63;
+  box-shadow: 0 2px 0 #0004;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-user-dialog .support-message-own .support-message-time {
+  color: #46551b;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-user-dialog .support-composer {
+  border-top-color: #ffffff12;
+  background: #17191c;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-user-dialog .support-composer-field {
+  border-color: #454b50;
+  background: #202327;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .support-user-dialog .support-composer .support-send:disabled {
+  border-color: #41464b;
+  color: #aab88a;
+  background: #30362a;
+  box-shadow: none;
+}
+@media (max-width: 767px) {
+  body:has(.account-fusion) .support-user-dialog .support-chat-header {
+    min-height: 64px;
+    padding-inline: 12px;
+    gap: 9px;
+  }
+  body:has(.account-fusion) .support-user-dialog .support-chat-avatar {
+    width: 38px;
+    height: 38px;
+  }
+  body:has(.account-fusion) .support-user-dialog .support-bubble {
+    padding: 10px 13px 7px;
+    font-size: 15px;
+  }
+  body:has(.account-fusion) .support-user-dialog .support-composer {
+    padding-inline: 12px;
+  }
+}
+
+html[data-fusion-theme='dark'] .account-fusion .access-style-3 .ac-subscription-device-summary {
+  min-height: 56px;
+  margin-top: 12px;
+  padding: 13px 0 0;
+  border: 0;
+  border-top: 1px solid #3b4249;
+  border-radius: 0;
+  color: #f2f1ed;
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-fusion-theme='dark'] body:has(.account-fusion) .ac-screen-help .ac-help-guide {
+  min-height: 72px;
+  margin-top: 8px;
+  padding: 14px 0;
+  border: 0;
+  border-top: 1px solid #343a43;
+  border-radius: 0;
+  color: #f2f1ed;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Secondary action on the dashboard: compact, tactile, and distinct from the lime renewal CTA. */
+.account-fusion .ac-home-details .bypass-card.is-compact .topup-button-secondary {
+  min-height: 42px;
+  padding: 9px 15px;
+  border: 1px solid #c9cbc4;
+  border-radius: 13px;
+  color: #60615b;
+  background: transparent;
+  box-shadow: none;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: -.01em;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-home-details .bypass-card.is-compact .topup-button-secondary {
+  border-color: #41464d;
+  color: #b3b7be;
+  background: transparent;
+  box-shadow: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .account-fusion .ac-home-details .bypass-card.is-compact .topup-button-secondary:hover {
+    border-color: #9eaf68;
+    color: #242424;
+    background: #e9efcf;
+    transform: translateY(-1px);
+  }
+  html[data-fusion-theme='dark'] .account-fusion .ac-home-details .bypass-card.is-compact .topup-button-secondary:hover {
+    border-color: #899b56;
+    color: #f2f1ed;
+    background: #343a2b;
+  }
+}
+.account-fusion .ac-home-details .bypass-card.is-compact .topup-button-secondary:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .ac-screen-help .ac-help-guide:hover {
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .ac-screen-help .ac-help-guide .ac-help-guide-icon {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 0;
+  color: #c6f222;
+  background: transparent;
+  box-shadow: none;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .ac-screen-help .ac-help-guide-arrow {
+  color: #c6f222;
+  transition: transform 160ms ease;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .ac-screen-help .ac-help-guide:hover .ac-help-guide-arrow {
+  transform: translateX(3px);
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .ac-screen-help .ac-help-guide:focus-visible {
+  outline: 2px solid #c6f222;
+  outline-offset: 4px;
+}
+
+.account-fusion .ac-screen-profile .profile-group > .account-tools .m-disclosure.profile-panel summary .disclosure-toggle {
+  width: 16px;
+  height: 16px;
+  color: #799500;
+  transform: rotate(0deg);
+  transition: transform 220ms cubic-bezier(.2,.72,.24,1), color 180ms ease;
+}
+.account-fusion .ac-screen-profile .profile-group > .account-tools .m-disclosure.profile-panel summary[aria-expanded='true'] .disclosure-toggle {
+  color: #799500;
+  transform: rotate(45deg);
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-group > .account-tools .m-disclosure.profile-panel summary .disclosure-toggle {
+  color: #c6f222;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-group > .account-tools .m-disclosure.profile-panel summary[aria-expanded='true'] .disclosure-toggle {
+  color: #c6f222;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-group > .account-tools .m-disclosure.profile-panel summary .disclosure-icon {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: #c6f222;
+  background: transparent;
+  box-shadow: none;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .profile-group > .account-tools .m-disclosure.profile-panel summary .disclosure-toggle {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .notification-preferences.profile-panel summary .disclosure-icon {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: #c6f222;
+  background: transparent;
+  box-shadow: none;
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .notification-preferences.profile-panel summary .disclosure-toggle {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: #c6f222;
+  background: transparent;
+  box-shadow: none;
+  transform: rotate(0deg);
+}
+html[data-fusion-theme='dark'] .account-fusion .ac-screen-profile .notification-preferences.profile-panel summary[aria-expanded='true'] .disclosure-toggle {
+  transform: rotate(45deg);
+}
+
+/* Animate the hand-drawn rail and completed marker when advancing a step. */
+.account-fusion .connection-setup .connect-journey::before,
+.account-fusion .connection-setup .connect-journey::after {
+  content: none;
+}
+.account-fusion .connection-setup .connect-journey-rail {
+  position: absolute;
+  z-index: 0;
+  top: 9px;
+  left: 16.666%;
+  width: 66.668%;
+  height: 12px;
+  overflow: visible;
+  pointer-events: none;
+}
+.account-fusion .connection-setup .connect-journey-rail-base,
+.account-fusion .connection-setup .connect-journey-rail-fill {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.account-fusion .connection-setup .connect-journey-rail-base {
+  stroke: #17191c;
+  stroke-width: 1.5px;
+  opacity: .42;
+}
+.account-fusion .connection-setup .connect-journey-rail-fill {
+  stroke: #c6f222;
+  stroke-width: 2.5px;
+  stroke-dasharray: 110 200;
+  stroke-dashoffset: 110;
+  opacity: 0;
+  transition: stroke-dashoffset 720ms cubic-bezier(.2,.72,.24,1), opacity 120ms linear;
+}
+.account-fusion .connection-setup .connect-journey-rail-fill.is-complete {
+  opacity: 1;
+  stroke-dashoffset: 0;
+}
+.account-fusion .connection-setup .connect-journey li > span {
+  position: relative;
+  z-index: 1;
+  transition: color 420ms ease, background-color 520ms ease, border-color 520ms ease;
+}
+.account-fusion .connection-setup .connect-journey li.current > span {
+  border-color: #c6f222;
+  color: #17191c;
+  background: #c6f222;
+}
+.account-fusion .connection-setup .connect-journey li.done > span {
+  border-color: #c6f222;
+  color: #17191c;
+  background: #c6f222;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-journey-rail-base {
+  stroke: #92989b;
+  opacity: .58;
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-fusion .connection-setup .connect-journey-rail-fill,
+  .account-fusion .connection-setup .connect-journey li > span {
+    transition: none;
+  }
+}
+
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .platform-options button[aria-pressed='true'] {
+  border-color: #c6f222;
+  color: #f2f1ed;
+  background: #303522;
+  box-shadow: inset 0 0 0 1px rgb(198 242 34 / 22%);
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .platform-options button[aria-pressed='true'] svg {
+  color: #c6f222;
+}
+
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-journey li.current,
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-journey li.done {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-journey li.current {
+  color: #f2f1ed;
+}
+html[data-fusion-theme='dark'] .account-fusion .connection-setup .connect-journey li.done {
+  color: #c4c8cb;
+}
+
+/* The sheet is teleported to body, so give the documentation link explicit theme colors. */
+html:not([data-fusion-theme='dark']) body:has(.account-fusion) .liquid-sheet .bypass-about-copy .bypass-doc-link {
+  color: #242424;
+  text-decoration-color: #789500;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+html[data-fusion-theme='dark'] body:has(.account-fusion) .liquid-sheet .bypass-about-copy .bypass-doc-link {
+  color: #f2f1ed;
+  text-decoration-color: #c6f222;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}

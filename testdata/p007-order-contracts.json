@@ -1,0 +1,423 @@
+{
+  "scope": "synthetic_only",
+  "cases": [
+    {
+      "id": "exact_101_minor",
+      "type": "quote",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":1,\"id\":\"10000000-0000-0000-0000-000000000001\",\"owner_ref\":\"fixture-user\",\"kind\":\"ordinary_period\",\"amount_minor\":101,\"currency\":\"RUB\",\"revision\":1,\"valid_until\":\"2024-02-29T00:00:00Z\",\"status\":\"draft\",\"access_state\":\"pending\",\"allowed_actions\":[\"pay\",\"view\"]}",
+      "want": "ok"
+    },
+    {
+      "id": "js_safe_max",
+      "type": "quote",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":1,\"id\":\"10000000-0000-0000-0000-000000000001\",\"owner_ref\":\"fixture-user\",\"kind\":\"ordinary_period\",\"amount_minor\":9007199254740991,\"currency\":\"RUB\",\"revision\":1,\"valid_until\":\"2024-02-29T00:00:00Z\",\"status\":\"draft\",\"access_state\":\"pending\",\"allowed_actions\":[\"pay\",\"view\"]}",
+      "want": "ok"
+    },
+    {
+      "id": "valid_selection",
+      "type": "request",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":1,\"owner_ref\":\"fixture-user\",\"kind\":\"ordinary_period\",\"product_ref\":\"10000000-0000-0000-0000-000000000001\",\"quantity\":1,\"currency\":\"RUB\",\"revision\":1}",
+      "want": "ok"
+    },
+    {
+      "id": "request_currency",
+      "type": "request",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":1,\"owner_ref\":\"fixture-user\",\"kind\":\"ordinary_period\",\"product_ref\":\"10000000-0000-0000-0000-000000000001\",\"quantity\":1,\"currency\":\"USD\",\"revision\":1}",
+      "want": "currency_unsupported"
+    },
+    {
+      "id": "request_owner_ref",
+      "type": "request",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":1,\"owner_ref\":\"other\",\"kind\":\"ordinary_period\",\"product_ref\":\"10000000-0000-0000-0000-000000000001\",\"quantity\":1,\"currency\":\"RUB\",\"revision\":1}",
+      "want": "owner_mismatch"
+    },
+    {
+      "id": "request_schema_version",
+      "type": "request",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":2,\"owner_ref\":\"fixture-user\",\"kind\":\"ordinary_period\",\"product_ref\":\"10000000-0000-0000-0000-000000000001\",\"quantity\":1,\"currency\":\"RUB\",\"revision\":1}",
+      "want": "unsupported_version"
+    },
+    {
+      "id": "request_revision",
+      "type": "request",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":1,\"owner_ref\":\"fixture-user\",\"kind\":\"ordinary_period\",\"product_ref\":\"10000000-0000-0000-0000-000000000001\",\"quantity\":1,\"currency\":\"RUB\",\"revision\":0}",
+      "want": "revision_invalid"
+    },
+    {
+      "id": "request_revision_7",
+      "type": "request",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":1,\"owner_ref\":\"fixture-user\",\"kind\":\"ordinary_period\",\"product_ref\":\"10000000-0000-0000-0000-000000000001\",\"quantity\":1,\"currency\":\"RUB\",\"revision\":9007199254740992}",
+      "want": "revision_invalid"
+    },
+    {
+      "id": "request_kind",
+      "type": "request",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":1,\"owner_ref\":\"fixture-user\",\"kind\":\"bypass:UUID\",\"product_ref\":\"10000000-0000-0000-0000-000000000001\",\"quantity\":1,\"currency\":\"RUB\",\"revision\":1}",
+      "want": "selection_invalid"
+    },
+    {
+      "id": "request_product_ref",
+      "type": "request",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":1,\"owner_ref\":\"fixture-user\",\"kind\":\"ordinary_period\",\"product_ref\":\"10000000-0000-0000-0000-000000000001|4\",\"quantity\":1,\"currency\":\"RUB\",\"revision\":1}",
+      "want": "selection_invalid"
+    },
+    {
+      "id": "request_quantity",
+      "type": "request",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":1,\"owner_ref\":\"fixture-user\",\"kind\":\"ordinary_period\",\"product_ref\":\"10000000-0000-0000-0000-000000000001\",\"quantity\":0,\"currency\":\"RUB\",\"revision\":1}",
+      "want": "selection_invalid"
+    },
+    {
+      "id": "request_quantity_11",
+      "type": "request",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":1,\"owner_ref\":\"fixture-user\",\"kind\":\"ordinary_period\",\"product_ref\":\"10000000-0000-0000-0000-000000000001\",\"quantity\":9007199254740992,\"currency\":\"RUB\",\"revision\":1}",
+      "want": "selection_invalid"
+    },
+    {
+      "id": "request_rounding_policy",
+      "type": "request",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":1,\"owner_ref\":\"fixture-user\",\"kind\":\"ordinary_period\",\"product_ref\":\"10000000-0000-0000-0000-000000000001\",\"quantity\":1,\"currency\":\"RUB\",\"revision\":1,\"rounding_policy\":\"ceil\"}",
+      "want": "invalid_payload"
+    },
+    {
+      "id": "request_amount_minor",
+      "type": "request",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":1,\"owner_ref\":\"fixture-user\",\"kind\":\"ordinary_period\",\"product_ref\":\"10000000-0000-0000-0000-000000000001\",\"quantity\":1,\"currency\":\"RUB\",\"revision\":1,\"amount_minor\":101}",
+      "want": "invalid_payload"
+    },
+    {
+      "id": "quote_amount_minor_-1",
+      "type": "quote",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":1,\"id\":\"10000000-0000-0000-0000-000000000001\",\"owner_ref\":\"fixture-user\",\"kind\":\"ordinary_period\",\"amount_minor\":-1,\"currency\":\"RUB\",\"revision\":1,\"valid_until\":\"2024-02-29T00:00:00Z\",\"status\":\"draft\",\"access_state\":\"pending\",\"allowed_actions\":[\"pay\",\"view\"]}",
+      "want": "amount_out_of_range"
+    },
+    {
+      "id": "quote_amount_minor_0",
+      "type": "quote",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":1,\"id\":\"10000000-0000-0000-0000-000000000001\",\"owner_ref\":\"fixture-user\",\"kind\":\"ordinary_period\",\"amount_minor\":0,\"currency\":\"RUB\",\"revision\":1,\"valid_until\":\"2024-02-29T00:00:00Z\",\"status\":\"draft\",\"access_state\":\"pending\",\"allowed_actions\":[\"pay\",\"view\"]}",
+      "want": "amount_out_of_range"
+    },
+    {
+      "id": "quote_amount_minor_9007199254740992",
+      "type": "quote",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":1,\"id\":\"10000000-0000-0000-0000-000000000001\",\"owner_ref\":\"fixture-user\",\"kind\":\"ordinary_period\",\"amount_minor\":9007199254740992,\"currency\":\"RUB\",\"revision\":1,\"valid_until\":\"2024-02-29T00:00:00Z\",\"status\":\"draft\",\"access_state\":\"pending\",\"allowed_actions\":[\"pay\",\"view\"]}",
+      "want": "amount_out_of_range"
+    },
+    {
+      "id": "quote_amount_minor_101.5",
+      "type": "quote",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":1,\"id\":\"10000000-0000-0000-0000-000000000001\",\"owner_ref\":\"fixture-user\",\"kind\":\"ordinary_period\",\"amount_minor\":101.5,\"currency\":\"RUB\",\"revision\":1,\"valid_until\":\"2024-02-29T00:00:00Z\",\"status\":\"draft\",\"access_state\":\"pending\",\"allowed_actions\":[\"pay\",\"view\"]}",
+      "want": "invalid_payload"
+    },
+    {
+      "id": "quote_currency_USD",
+      "type": "quote",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":1,\"id\":\"10000000-0000-0000-0000-000000000001\",\"owner_ref\":\"fixture-user\",\"kind\":\"ordinary_period\",\"amount_minor\":101,\"currency\":\"USD\",\"revision\":1,\"valid_until\":\"2024-02-29T00:00:00Z\",\"status\":\"draft\",\"access_state\":\"pending\",\"allowed_actions\":[\"pay\",\"view\"]}",
+      "want": "currency_unsupported"
+    },
+    {
+      "id": "quote_owner_ref_other",
+      "type": "quote",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":1,\"id\":\"10000000-0000-0000-0000-000000000001\",\"owner_ref\":\"other\",\"kind\":\"ordinary_period\",\"amount_minor\":101,\"currency\":\"RUB\",\"revision\":1,\"valid_until\":\"2024-02-29T00:00:00Z\",\"status\":\"draft\",\"access_state\":\"pending\",\"allowed_actions\":[\"pay\",\"view\"]}",
+      "want": "owner_mismatch"
+    },
+    {
+      "id": "quote_schema_version_0",
+      "type": "quote",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":0,\"id\":\"10000000-0000-0000-0000-000000000001\",\"owner_ref\":\"fixture-user\",\"kind\":\"ordinary_period\",\"amount_minor\":101,\"currency\":\"RUB\",\"revision\":1,\"valid_until\":\"2024-02-29T00:00:00Z\",\"status\":\"draft\",\"access_state\":\"pending\",\"allowed_actions\":[\"pay\",\"view\"]}",
+      "want": "unsupported_version"
+    },
+    {
+      "id": "quote_status_banana",
+      "type": "quote",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":1,\"id\":\"10000000-0000-0000-0000-000000000001\",\"owner_ref\":\"fixture-user\",\"kind\":\"ordinary_period\",\"amount_minor\":101,\"currency\":\"RUB\",\"revision\":1,\"valid_until\":\"2024-02-29T00:00:00Z\",\"status\":\"banana\",\"access_state\":\"pending\",\"allowed_actions\":[\"pay\",\"view\"]}",
+      "want": "quote_invalid"
+    },
+    {
+      "id": "quote_access_state_ready_if_get_matches",
+      "type": "quote",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":1,\"id\":\"10000000-0000-0000-0000-000000000001\",\"owner_ref\":\"fixture-user\",\"kind\":\"ordinary_period\",\"amount_minor\":101,\"currency\":\"RUB\",\"revision\":1,\"valid_until\":\"2024-02-29T00:00:00Z\",\"status\":\"draft\",\"access_state\":\"ready_if_get_matches\",\"allowed_actions\":[\"pay\",\"view\"]}",
+      "want": "quote_invalid"
+    },
+    {
+      "id": "quote_allowed_actions_['pay', 'pay']",
+      "type": "quote",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":1,\"id\":\"10000000-0000-0000-0000-000000000001\",\"owner_ref\":\"fixture-user\",\"kind\":\"ordinary_period\",\"amount_minor\":101,\"currency\":\"RUB\",\"revision\":1,\"valid_until\":\"2024-02-29T00:00:00Z\",\"status\":\"draft\",\"access_state\":\"pending\",\"allowed_actions\":[\"pay\",\"pay\"]}",
+      "want": "quote_invalid"
+    },
+    {
+      "id": "quote_allowed_actions_['raw_set_expiry']",
+      "type": "quote",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":1,\"id\":\"10000000-0000-0000-0000-000000000001\",\"owner_ref\":\"fixture-user\",\"kind\":\"ordinary_period\",\"amount_minor\":101,\"currency\":\"RUB\",\"revision\":1,\"valid_until\":\"2024-02-29T00:00:00Z\",\"status\":\"draft\",\"access_state\":\"pending\",\"allowed_actions\":[\"raw_set_expiry\"]}",
+      "want": "quote_invalid"
+    },
+    {
+      "id": "quote_allowed_actions_None",
+      "type": "quote",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":1,\"id\":\"10000000-0000-0000-0000-000000000001\",\"owner_ref\":\"fixture-user\",\"kind\":\"ordinary_period\",\"amount_minor\":101,\"currency\":\"RUB\",\"revision\":1,\"valid_until\":\"2024-02-29T00:00:00Z\",\"status\":\"draft\",\"access_state\":\"pending\",\"allowed_actions\":null}",
+      "want": "quote_invalid"
+    },
+    {
+      "id": "quote_valid_until_2023-02-29T00:00:00Z",
+      "type": "quote",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":1,\"id\":\"10000000-0000-0000-0000-000000000001\",\"owner_ref\":\"fixture-user\",\"kind\":\"ordinary_period\",\"amount_minor\":101,\"currency\":\"RUB\",\"revision\":1,\"valid_until\":\"2023-02-29T00:00:00Z\",\"status\":\"draft\",\"access_state\":\"pending\",\"allowed_actions\":[\"pay\",\"view\"]}",
+      "want": "quote_invalid"
+    },
+    {
+      "id": "missing_capability",
+      "type": "quote",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": false,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":1,\"id\":\"10000000-0000-0000-0000-000000000001\",\"owner_ref\":\"fixture-user\",\"kind\":\"ordinary_period\",\"amount_minor\":101,\"currency\":\"RUB\",\"revision\":1,\"valid_until\":\"2024-02-29T00:00:00Z\",\"status\":\"draft\",\"access_state\":\"pending\",\"allowed_actions\":[\"pay\",\"view\"]}",
+      "want": "capability_required"
+    },
+    {
+      "id": "provider_max",
+      "type": "quote",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 100
+      },
+      "raw": "{\"schema_version\":1,\"id\":\"10000000-0000-0000-0000-000000000001\",\"owner_ref\":\"fixture-user\",\"kind\":\"ordinary_period\",\"amount_minor\":101,\"currency\":\"RUB\",\"revision\":1,\"valid_until\":\"2024-02-29T00:00:00Z\",\"status\":\"draft\",\"access_state\":\"pending\",\"allowed_actions\":[\"pay\",\"view\"]}",
+      "want": "amount_out_of_range"
+    },
+    {
+      "id": "duplicate_amount",
+      "type": "quote",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\": 1, \"id\": \"10000000-0000-0000-0000-000000000001\", \"owner_ref\": \"fixture-user\", \"kind\": \"ordinary_period\", \"amount_minor\": 101, \"currency\": \"RUB\", \"revision\": 1, \"valid_until\": \"2024-02-29T00:00:00Z\", \"status\": \"draft\", \"access_state\": \"pending\", \"allowed_actions\": [\"pay\", \"view\"],\"amount_minor\":1}",
+      "want": "invalid_payload"
+    },
+    {
+      "id": "fraction_rounds_to_integer",
+      "type": "quote",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\": 1, \"id\": \"10000000-0000-0000-0000-000000000001\", \"owner_ref\": \"fixture-user\", \"kind\": \"ordinary_period\", \"amount_minor\": 1.00000000000000001, \"currency\": \"RUB\", \"revision\": 1, \"valid_until\": \"2024-02-29T00:00:00Z\", \"status\": \"draft\", \"access_state\": \"pending\", \"allowed_actions\": [\"pay\", \"view\"]}",
+      "want": "invalid_payload"
+    },
+    {
+      "id": "overflow_int64",
+      "type": "quote",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\": 1, \"id\": \"10000000-0000-0000-0000-000000000001\", \"owner_ref\": \"fixture-user\", \"kind\": \"ordinary_period\", \"amount_minor\": 9223372036854775808, \"currency\": \"RUB\", \"revision\": 1, \"valid_until\": \"2024-02-29T00:00:00Z\", \"status\": \"draft\", \"access_state\": \"pending\", \"allowed_actions\": [\"pay\", \"view\"]}",
+      "want": "invalid_payload"
+    },
+    {
+      "id": "typed_error",
+      "type": "error",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"error_code\":\"policy_required\",\"revision\":1}",
+      "want": "ok"
+    },
+    {
+      "id": "empty_error",
+      "type": "error",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"error_code\":\"\",\"revision\":0}",
+      "want": "invalid_error"
+    },
+    {
+      "id": "extra_payload",
+      "type": "request",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\": 1, \"owner_ref\": \"fixture-user\", \"kind\": \"ordinary_period\", \"product_ref\": \"10000000-0000-0000-0000-000000000001\", \"quantity\": 1, \"currency\": \"RUB\", \"revision\": 1} {}",
+      "want": "invalid_payload"
+    },
+    {
+      "id": "future_paid_purchased_scheduled",
+      "type": "quote",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"schema_version\":1,\"id\":\"10000000-0000-0000-0000-000000000001\",\"owner_ref\":\"fixture-user\",\"kind\":\"ordinary_period\",\"amount_minor\":101,\"currency\":\"RUB\",\"revision\":1,\"valid_until\":\"2024-02-29T00:00:00Z\",\"status\":\"purchased_scheduled\",\"access_state\":\"pending\",\"allowed_actions\":[\"view\",\"refresh\"]}",
+      "want": "ok"
+    },
+    {
+      "id": "http_error_alias",
+      "type": "error",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"error_code\":\"owner_mismatch\",\"code\":\"owner_mismatch\",\"error\":\"Нет доступа\",\"revision\":0}",
+      "want": "ok"
+    },
+    {
+      "id": "http_error_alias_conflict",
+      "type": "error",
+      "context": {
+        "owner": "fixture-user",
+        "maximum_known": true,
+        "maximum_minor": 9007199254740991
+      },
+      "raw": "{\"error_code\":\"owner_mismatch\",\"code\":\"other\",\"revision\":0}",
+      "want": "invalid_error"
+    }
+  ]
+}

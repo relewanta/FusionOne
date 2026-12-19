@@ -1,0 +1,12 @@
+[Unit]
+Description=Verify and copy the latest encrypted Fusion snapshot off-host
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=FUSION_PROJECT_ROOT=%h/remnawave-fusion
+EnvironmentFile=-/etc/fusion-r1/operations.env
+ExecStart=/bin/sh -ec 'exec "$FUSION_PROJECT_ROOT/scripts/operations/fusion_backup_push.sh"'
+UMask=0077
+TimeoutStartSec=30min

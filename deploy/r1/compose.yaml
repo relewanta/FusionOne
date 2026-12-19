@@ -1,0 +1,84 @@
+# Legacy profile for the already-running VPS only. The official fresh-install
+# stack is the root docker-compose.yml; migrate the current project separately.
+# External DB/Redis/network and secrets remain operator inputs for this legacy deployment.
+# Readiness is release evidence, not a container liveness/restart condition.
+x-runtime: &runtime
+  labels:
+    fusion.project: remnawave-fusion-r1
+    fusion.package: R1-Deployment
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  logging:
+    driver: json-file
+    options:
+      max-size: ${FUSION_LOG_MAX_SIZE:?reviewed log size required}
+      max-file: ${FUSION_LOG_MAX_FILES:?reviewed log count required}
+  networks: [runtime]
+services:
+  bot:
+    <<: *runtime
+    image: ${FUSION_R1_BACKEND_IMAGE:?immutable backend image required}
+    pull_policy: never
+    user: '10001:10001'
+    stop_grace_period: 45s
+    env_file: ${FUSION_R1_RUNTIME_ENV:?private runtime env file required}
+    environment:
+      PORT: '8081'
+      TRUSTED_PROXY_CIDRS: ${FUSION_FRONTEND_IP:?reviewed frontend IP required}/32
+      FUSION_LOG_DIRECTORY: /app/data/logs
+    mem_limit: ${FUSION_BACKEND_MEMORY:?reviewed backend memory required}
+    memswap_limit: ${FUSION_BACKEND_MEMORY:?reviewed backend memory required}
+    cpus: ${FUSION_BACKEND_CPUS:?reviewed backend CPU required}
+    pids_limit: ${FUSION_BACKEND_PIDS:?reviewed backend PID limit required}
+    tmpfs:
+      - /tmp:rw,size=128m,uid=10001,gid=10001,mode=1777
+    volumes:
+      - type: bind
+        source: ${FUSION_R1_UPLOADS_DIR:?prepared uploads directory required}
+        target: /app/data/uploads
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${FUSION_R1_LOGS_DIR:?prepared private logs directory required}
+        target: /app/data/logs
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-Y', 'off', '-O', '/dev/null', 'http://127.0.0.1:8081/livez']
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 30s
+  frontend:
+    <<: *runtime
+    image: ${FUSION_R1_FRONTEND_IMAGE:?immutable frontend image required}
+    pull_policy: never
+    user: '101:101'
+    networks:
+      runtime:
+        ipv4_address: ${FUSION_FRONTEND_IP:?reviewed frontend IP required}
+    environment:
+      FRONTEND_TRUSTED_PROXY_CIDR: ${FRONTEND_TRUSTED_PROXY_CIDR:?reviewed TLS proxy CIDR required}
+    mem_limit: ${FUSION_FRONTEND_MEMORY:?reviewed frontend memory required}
+    memswap_limit: ${FUSION_FRONTEND_MEMORY:?reviewed frontend memory required}
+    cpus: ${FUSION_FRONTEND_CPUS:?reviewed frontend CPU required}
+    pids_limit: ${FUSION_FRONTEND_PIDS:?reviewed frontend PID limit required}
+    tmpfs:
+      - /tmp:rw,size=16m,uid=101,gid=101,mode=1777
+      - /etc/nginx/conf.d:rw,size=4m,uid=101,gid=101
+      - /var/cache/nginx:rw,size=32m,uid=101,gid=101
+    ports: ['127.0.0.1:${FUSION_R1_BIND_PORT:?explicit loopback port required}:8080']
+    depends_on:
+      bot:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-Y', 'off', '-O', '/dev/null', 'http://127.0.0.1:8080/app/']
+      interval: 10s
+      timeout: 3s
+      retries: 3
+networks:
+  runtime:
+    external: true
+    name: ${FUSION_R1_NETWORK:?reviewed runtime network required}

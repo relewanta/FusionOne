@@ -1,0 +1,29 @@
+/* Shared visual source for the admin UI and its component reference page. */
+:root {
+  --admin-kit-bg: #090a0c;
+  --admin-kit-surface: rgba(25, 26, 30, .82);
+  --admin-kit-raised: rgba(39, 40, 46, .78);
+  --admin-kit-field: rgba(14, 15, 18, .86);
+  --admin-kit-line: rgba(220, 222, 238, .15);
+  --admin-kit-line-soft: rgba(220, 222, 238, .09);
+  --admin-kit-text: #f1f1f3;
+  --admin-kit-muted: #a0a1a8;
+  --admin-kit-dim: #73757e;
+  --admin-kit-accent: #aeb1d6;
+  --admin-kit-accent-bg: #2a2b39;
+  --admin-kit-danger: #d9828b;
+  --admin-kit-danger-bg: #322126;
+  --admin-kit-success: #87b9a2;
+  --admin-kit-warning: #d1aa76;
+  --admin-kit-card: linear-gradient(145deg, rgba(34, 35, 40, .92), rgba(19, 20, 24, .94) 52%, rgba(26, 27, 32, .92));
+  --admin-kit-card-raised: linear-gradient(145deg, rgba(34, 35, 40, .94), rgba(19, 20, 24, .96) 60%, rgba(26, 27, 32, .92));
+  --admin-kit-shadow: inset 0 1px 0 rgba(255,255,255,.075), inset 1px 0 0 rgba(255,255,255,.02), 0 13px 30px rgba(0,0,0,.23);
+  --admin-kit-radius-sm: 8px;
+  --admin-kit-radius-md: 12px;
+  --admin-kit-radius-lg: 16px;
+  --admin-kit-radius-xl: 21px;
+  --admin-kit-control-height: 46px;
+  --admin-kit-motion-fast: 140ms;
+  --admin-kit-motion: 190ms;
+  --admin-kit-ease: cubic-bezier(.2,.7,.2,1);
+}

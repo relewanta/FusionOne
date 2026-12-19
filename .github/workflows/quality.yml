@@ -1,0 +1,108 @@
+name: Quality gates
+on:
+  push:
+    branches:
+      - main
+    paths-ignore: [README.md, AGENTS.md, "docs/**"]
+  pull_request:
+    paths-ignore: [README.md, AGENTS.md, "docs/**"]
+  workflow_call:
+  workflow_dispatch:
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    container: golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f
+    services:
+      postgres:
+        image: postgres:15-alpine@sha256:a8e042598834300dfaa17a54f695b87b7f25d3490433bbbe2ef3bffbb9747f24
+        env:
+          POSTGRES_USER: p014
+          POSTGRES_PASSWORD: p014-local-only
+          POSTGRES_DB: fusion_p014
+          PGUSER: p014
+          PGDATABASE: fusion_p014
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine@sha256:57e4255cc971b1c8d6f8a6ca283ac01bc3ecdd914273ef6bfaede87aaecd6541
+        options: --health-cmd redis-cli --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      INTEGRATION_DATABASE_URL: postgres://p014:p014-local-only@postgres:5432/fusion_p014?sslmode=disable&connect_timeout=3
+      INTEGRATION_REDIS_ADDR: redis:6379
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Cache Go modules and compiler artifacts
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            /go/pkg/mod
+            /root/.cache/go-build
+          key: go-1.27.5-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-1.27.5-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum') }}-
+            go-1.27.5-${{ runner.os }}-
+      - name: Trust checkout for Go build metadata
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Install Python for schema regressions
+        run: apt-get update && apt-get install --yes --no-install-recommends python3 && rm -rf /var/lib/apt/lists/*
+      - name: Exact compiler and disposable service contract
+        run: |
+          test "$(go env GOVERSION)" = go1.27.5
+      - run: go build ./...
+      - run: go vet ./...
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
+      - name: Full backend unit and race checks
+        run: env -u INTEGRATION_DATABASE_URL -u INTEGRATION_REDIS_ADDR go test -race -count=1 -json ./... > go-tests.jsonl
+      - name: Current schema SQL and Redis regression checks
+        run: python3 scripts/acceptance/backend_regression.py --output go-integration-tests.jsonl
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: failure()
+        with:
+          name: backend-test-results
+          retention-days: 7
+          path: |
+            go-tests.jsonl
+            go-integration-tests.jsonl
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '26.15.0'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm audit --audit-level=moderate
+      - run: npm run qa:full
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: failure()
+        with:
+          name: frontend-quality-log
+          retention-days: 7
+          path: frontend/.quality-artifacts/logs
+  tooling:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install backup-test dependency
+        run: sudo apt-get update && sudo apt-get install --yes age
+      - name: Operational safety tests
+        run: sudo -E python3 -m unittest discover -s scripts/operations -p 'test_*.py'
+      - name: API contract tests
+        run: python3 -m unittest discover -s scripts/acceptance -p 'test_*.py'
+      - name: Frontend route contract
+        run: python3 scripts/acceptance/frontend_route_baseline.py --output /tmp/frontend-endpoints.json

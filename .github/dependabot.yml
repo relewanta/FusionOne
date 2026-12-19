@@ -1,0 +1,65 @@
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '08:00'
+      timezone: Etc/UTC
+    open-pull-requests-limit: 2
+    groups:
+      gomod-patch-minor:
+        patterns: ['*']
+        update-types: [minor, patch]
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: '08:00'
+      timezone: Etc/UTC
+    open-pull-requests-limit: 2
+    groups:
+      npm-patch-minor:
+        patterns: ['*']
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '08:00'
+      timezone: Etc/UTC
+    open-pull-requests-limit: 2
+    groups:
+      actions-patch-minor:
+        patterns: ['*']
+        update-types: [minor, patch]
+  - package-ecosystem: docker
+    directories: [/, /frontend]
+    schedule:
+      interval: weekly
+      day: monday
+      time: '08:00'
+      timezone: Etc/UTC
+    open-pull-requests-limit: 2
+    groups:
+      docker-patch-minor:
+        patterns: ['*']
+        update-types: [minor, patch]
+  - package-ecosystem: docker-compose
+    directories: [/, /deploy/r1, /scripts/operations/monitoring-r1, /scripts/operations]
+    schedule:
+      interval: weekly
+      day: monday
+      time: '08:00'
+      timezone: Etc/UTC
+    open-pull-requests-limit: 2
+    groups:
+      compose-patch-minor:
+        patterns: ['*']
+        update-types: [minor, patch]
+      compose-by-image:
+        patterns: ['*']
+        group-by: dependency-name

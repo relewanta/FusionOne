@@ -1,0 +1,306 @@
+/* Landing-only art and platform-card refinements. */
+.ld-page .hero-copy h1 {
+  margin-top: 0;
+}
+.ld-page .hero {
+  padding-bottom: 28px;
+}
+.ld-page .story-row:first-child .story-art {
+  position: relative;
+  isolation: isolate;
+}
+.ld-page .story-row:first-child .story-art::before {
+  content: '';
+  position: absolute;
+  inset: 14%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse,
+    rgba(77, 139, 221, 0.075),
+    transparent 70%
+  );
+}
+.ld-page .hero-scene-fallback {
+  position: absolute;
+  inset: 28%;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--rim);
+  border-radius: 16px;
+  background: var(--card-fill);
+  font-size: clamp(40px, 5vw, 65px);
+  font-weight: 700;
+  color: var(--accent);
+}
+.ld-page .kit-icon {
+  display: block;
+  flex: none;
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+}
+.ld-page .connection-option .benefit-art {
+  width: 94px;
+  height: 94px;
+  margin: 0 0 25px;
+}
+.ld-page .connection-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.ld-page .connection-option > .text-link {
+  margin-top: auto;
+  padding-top: 24px;
+}
+.ld-page .connection-option .small-label {
+  margin-top: 0;
+}
+.ld-page .detail-heading .kit-icon {
+  width: 56px;
+  height: 56px;
+}
+.ld-page .plan-heading .kit-icon {
+  width: 40px;
+  height: 40px;
+}
+.ld-page .landing-stories {
+  padding-top: 40px;
+  padding-bottom: 20px;
+}
+.ld-page .story-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(36px, 6vw, 88px);
+  padding-block: 70px;
+}
+.ld-page .story-row-reverse .story-art {
+  grid-column: 2;
+  grid-row: 1;
+}
+.ld-page .story-row-reverse .story-copy {
+  grid-column: 1;
+  grid-row: 1;
+}
+.ld-page .story-art {
+  min-width: 0;
+}
+.ld-page .story-art img {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  margin-inline: auto;
+}
+.ld-page .story-row-local .story-art img {
+  max-width: none;
+  width: calc(100% + 36px);
+  margin-inline: -18px;
+}
+.ld-page .story-copy {
+  min-width: 0;
+}
+.ld-page .story-copy .eyebrow {
+  margin-bottom: 21px;
+}
+.ld-page .story-copy .section-title {
+  font-size: clamp(32px, 3.9vw, 51px);
+  line-height: 1.16;
+}
+.ld-page .story-copy > p:not(.eyebrow) {
+  margin-top: 24px;
+  max-width: 450px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.9;
+}
+.ld-page .story-copy > p.story-note {
+  margin-top: 18px;
+  font-size: 12px;
+  line-height: 1.85;
+  color: var(--faint);
+}
+.ld-page .story-copy > .text-link {
+  margin-top: 26px;
+}
+.ld-page .platform-choices {
+  margin-top: 56px;
+  padding-top: 36px;
+  border-top: 1px solid var(--line);
+}
+.ld-page .platform-choices-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 24px;
+}
+.ld-page .platform-choices-heading h3 {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.7px;
+}
+.ld-page .platform-choices-heading p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.ld-page .platform-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+.ld-page .platform-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 20px 16px;
+  border: 1px solid var(--rim);
+  border-radius: 18px;
+  background: rgba(193, 221, 248, 0.025);
+  transition:
+    border-color 0.25s,
+    background-color 0.25s,
+    transform 0.3s var(--ease);
+}
+.ld-page .platform-card > img {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+  margin-bottom: 20px;
+}
+.ld-page .platform-card > span {
+  font-size: 15px;
+  font-weight: 700;
+}
+.ld-page .platform-card > small {
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.7;
+  margin-top: 4px;
+}
+.ld-page .platform-card > .icon {
+  position: absolute;
+  right: 14px;
+  top: 16px;
+  width: 14px;
+  height: 14px;
+  color: var(--faint);
+}
+.ld-page .platform-note {
+  margin-top: 20px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.85;
+  max-width: 800px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ld-page .hero-actions .button-primary:hover {
+    box-shadow:
+      var(--fusion-shadow-button),
+      0 0 26px rgba(140, 190, 245, 0.08);
+  }
+  .ld-page .platform-card:hover {
+    border-color: #bfd5f2;
+    background: #f8fbff;
+    transform: translateY(-3px);
+  }
+}
+@media (max-width: 1100px) {
+  .ld-page .platform-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .ld-page .hero {
+    padding-bottom: 6px;
+  }
+  .ld-page .hero-scene-stage {
+    aspect-ratio: 1.25;
+  }
+  .ld-page .kit-icon,
+  .ld-page .detail-heading .kit-icon {
+    width: 48px;
+    height: 48px;
+  }
+  .ld-page .connection-option .benefit-art {
+    width: 78px;
+    height: 78px;
+    margin-bottom: 23px;
+  }
+  .ld-page .landing-stories {
+    padding-block: 30px 0;
+  }
+  .ld-page .story-row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding-block: 45px;
+  }
+  .ld-page .story-copy {
+    display: contents;
+  }
+  .ld-page .story-copy > .eyebrow {
+    order: 0;
+    font-size: 10px;
+    margin: 0 0 16px;
+  }
+  .ld-page .story-copy > .section-title {
+    order: 1;
+    font-size: clamp(29px, 7.7vw, 43px);
+  }
+  .ld-page .story-copy > p:not(.eyebrow) {
+    order: 2;
+    max-width: none;
+    font-size: 14px;
+    margin-top: 18px;
+  }
+  .ld-page .story-copy > p.story-note {
+    font-size: 12px;
+    margin-top: 12px;
+  }
+  .ld-page .story-art {
+    order: 3;
+    margin: 21px 0 8px;
+  }
+  .ld-page .story-art img {
+    max-width: 420px;
+  }
+  .ld-page .story-row-local .story-art img {
+    width: 100%;
+    margin-inline: 0;
+  }
+  .ld-page .story-copy > .text-link {
+    order: 4;
+    margin-top: 10px;
+    align-self: flex-start;
+  }
+  .ld-page .platform-choices {
+    margin-top: 36px;
+    padding-top: 28px;
+  }
+  .ld-page .platform-choices-heading h3 {
+    font-size: 21px;
+  }
+  .ld-page .platform-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .ld-page .platform-card {
+    padding: 18px 14px;
+    min-height: 162px;
+  }
+  .ld-page .platform-card > img {
+    width: 52px;
+    height: 52px;
+    margin-bottom: 15px;
+  }
+  .ld-page .platform-card > small {
+    font-size: 11px;
+  }
+}

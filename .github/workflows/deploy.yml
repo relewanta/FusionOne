@@ -1,0 +1,192 @@
+name: Production images
+
+on:
+  workflow_dispatch:
+    inputs:
+      promote:
+        description: Update both production main image tags after integration checks
+        required: true
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: production-images-${{ github.ref }}
+  # Let a running publish finish before the newest main build starts. GitHub
+  # replaces older pending runs in this group, avoiding overlapping releases.
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  quality:
+    if: github.repository == 'relewanta/FusionOne' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/quality.yml
+    permissions:
+      contents: read
+  build-and-push:
+    needs: quality
+    runs-on: ubuntu-latest
+    environment: ghcr-release
+    permissions:
+      contents: read
+    outputs:
+      backend_digest: ${{ steps.digests.outputs.backend_digest }}
+      frontend_digest: ${{ steps.digests.outputs.frontend_digest }}
+      image_owner: ${{ steps.names.outputs.owner }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      # Настройка Docker Buildx
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      # Авторизация в GHCR
+      - name: Log in to the Container registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ vars.GHCR_RELEASE_USERNAME }}
+          password: ${{ secrets.GHCR_RELEASE_TOKEN }}
+
+      - name: Set image names
+        id: names
+        run: |
+          echo "owner=$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
+      - name: Check existing immutable commit tags
+        id: existing
+        env:
+          BACKEND: ${{ env.REGISTRY }}/${{ steps.names.outputs.owner }}/remnawave-fusion-backend:${{ github.sha }}
+          FRONTEND: ${{ env.REGISTRY }}/${{ steps.names.outputs.owner }}/remnawave-fusion-frontend:${{ github.sha }}
+        run: |
+          set -euo pipefail
+          for name in backend frontend; do
+            image_var="$(echo "$name" | tr '[:lower:]' '[:upper:]')"
+            image="${!image_var}"
+            if docker pull "$image" >/dev/null 2>&1; then
+              revision="$(docker image inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$image")"
+              test "$revision" = "${GITHUB_SHA}"
+              digest="$(docker image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "$image" | sed -n "s#^${image%:*}@##p" | head -n1)"
+              test -n "$digest"
+              echo "${name}_exists=true" >> "$GITHUB_OUTPUT"
+              echo "${name}_digest=$digest" >> "$GITHUB_OUTPUT"
+            else
+              echo "${name}_exists=false" >> "$GITHUB_OUTPUT"
+            fi
+          done
+
+      - name: Build and push backend commit image
+        id: backend
+        if: steps.existing.outputs.backend_exists != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          build-args: FUSION_RELEASE_REVISION=${{ github.sha }}
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ steps.names.outputs.owner }}/remnawave-fusion-backend:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ github.sha }}
+          cache-from: type=gha,scope=fusion-backend
+          cache-to: type=gha,scope=fusion-backend,mode=max
+
+      - name: Build and push frontend commit image
+        id: frontend
+        if: steps.existing.outputs.frontend_exists != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: ./frontend
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ steps.names.outputs.owner }}/remnawave-fusion-frontend:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ github.sha }}
+          cache-from: type=gha,scope=fusion-frontend
+          cache-to: type=gha,scope=fusion-frontend,mode=max
+
+      - name: Select immutable image digests
+        id: digests
+        env:
+          BACKEND_BUILT: ${{ steps.backend.outputs.digest }}
+          FRONTEND_BUILT: ${{ steps.frontend.outputs.digest }}
+          BACKEND_EXISTING: ${{ steps.existing.outputs.backend_digest }}
+          FRONTEND_EXISTING: ${{ steps.existing.outputs.frontend_digest }}
+        run: |
+          echo "backend_digest=${BACKEND_BUILT:-$BACKEND_EXISTING}" >> "$GITHUB_OUTPUT"
+          echo "frontend_digest=${FRONTEND_BUILT:-$FRONTEND_EXISTING}" >> "$GITHUB_OUTPUT"
+
+  integration:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    environment: ghcr-release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ vars.GHCR_RELEASE_USERNAME }}
+          password: ${{ secrets.GHCR_RELEASE_TOKEN }}
+      - name: Pull and verify exact commit images
+        env:
+          BACKEND_IMAGE: ${{ env.REGISTRY }}/${{ needs.build-and-push.outputs.image_owner }}/remnawave-fusion-backend:${{ github.sha }}
+          FRONTEND_IMAGE: ${{ env.REGISTRY }}/${{ needs.build-and-push.outputs.image_owner }}/remnawave-fusion-frontend:${{ github.sha }}
+          EXPECTED_REVISION: ${{ github.sha }}
+        run: |
+          docker pull "$BACKEND_IMAGE"
+          docker pull "$FRONTEND_IMAGE"
+          test "$(docker image inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$BACKEND_IMAGE")" = "$EXPECTED_REVISION"
+          test "$(docker image inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$FRONTEND_IMAGE")" = "$EXPECTED_REVISION"
+          docker run --rm --entrypoint /bin/sh "$BACKEND_IMAGE" -ec 'test -x /app/remnawave-fusion'
+      - name: Exercise production Compose, real r1-init and persistent replay
+        env:
+          FUSION_BACKEND_IMAGE: ${{ env.REGISTRY }}/${{ needs.build-and-push.outputs.image_owner }}/remnawave-fusion-backend:${{ github.sha }}
+          FUSION_FRONTEND_IMAGE: ${{ env.REGISTRY }}/${{ needs.build-and-push.outputs.image_owner }}/remnawave-fusion-frontend:${{ github.sha }}
+        run: bash scripts/acceptance/compose-release-smoke.sh
+      - name: Install recovery drill dependencies
+        run: sudo apt-get update && sudo apt-get install --yes age
+      - name: Exercise encrypted backup, clean restore and application restart
+        env:
+          FUSION_BACKEND_IMAGE: ${{ env.REGISTRY }}/${{ needs.build-and-push.outputs.image_owner }}/remnawave-fusion-backend:${{ github.sha }}
+          FUSION_FRONTEND_IMAGE: ${{ env.REGISTRY }}/${{ needs.build-and-push.outputs.image_owner }}/remnawave-fusion-frontend:${{ github.sha }}
+        run: sudo --preserve-env=FUSION_BACKEND_IMAGE,FUSION_FRONTEND_IMAGE bash scripts/acceptance/compose-backup-restore.sh
+
+  publish-stable:
+    needs: [build-and-push, integration]
+    if: inputs.promote
+    runs-on: ubuntu-latest
+    environment: ghcr-release
+    steps:
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ vars.GHCR_RELEASE_USERNAME }}
+          password: ${{ secrets.GHCR_RELEASE_TOKEN }}
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - name: Point both stable tags at the verified commit images
+        env:
+          BACKEND: ${{ env.REGISTRY }}/${{ needs.build-and-push.outputs.image_owner }}/remnawave-fusion-backend
+          FRONTEND: ${{ env.REGISTRY }}/${{ needs.build-and-push.outputs.image_owner }}/remnawave-fusion-frontend
+          BACKEND_DIGEST: ${{ needs.build-and-push.outputs.backend_digest }}
+          FRONTEND_DIGEST: ${{ needs.build-and-push.outputs.frontend_digest }}
+        run: |
+          set -euo pipefail
+          docker buildx imagetools create --tag "$BACKEND:main" "$BACKEND@$BACKEND_DIGEST"
+          docker buildx imagetools create --tag "$FRONTEND:main" "$FRONTEND@$FRONTEND_DIGEST"

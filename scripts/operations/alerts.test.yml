@@ -1,0 +1,124 @@
+rule_files:
+  - /tmp/alerts.yml
+evaluation_interval: 1m
+tests:
+  - name: active R1 operational alerts use registered metrics
+    interval: 1m
+    input_series:
+      - series: fusion_oldest_paid_order_seconds{job="fusion-r1"}
+        values: "301+0x8"
+      - series: fusion_oldest_due_seconds{job="fusion-r1"}
+        values: "121+0x8"
+      - series: fusion_remote_write_unknown_age_seconds{job="fusion-r1"}
+        values: "121+0x8"
+      - series: fusion_security_recovery_hold{job="fusion-r1"}
+        values: "1+0x8"
+      - series: fusion_sales_paused_scopes{job="fusion-r1"}
+        values: "1+0x8"
+      - series: fusion_checkout_inflight{job="fusion-r1"}
+        values: "1+0x8"
+      - series: fusion_db_pool_in_use{job="fusion-r1"}
+        values: "91+0x8"
+      - series: fusion_db_pool_max{job="fusion-r1"}
+        values: "100+0x8"
+      - series: fusion_support_notifications_pending{job="fusion-r1"}
+        values: "1+0x16"
+      - series: fusion_bypass_sync_age_seconds{job="fusion-r1"}
+        values: "121+0x8"
+      - series: fusion_redis_oom_errors_total{job="fusion-r1"}
+        values: "0 0 1+0x6"
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: FusionPaidOrderDelayed
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: FusionPaidOrderDelayed
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations: {summary: "Подтверждённый платёж не получил entitlement"}
+      - eval_time: 1m
+        alertname: FusionDueBoundaryDelayed
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: FusionDueBoundaryDelayed
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: "Просрочена граница применения прав"}
+      - eval_time: 1m
+        alertname: FusionRemoteWriteUnknown
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: FusionRemoteWriteUnknown
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations: {summary: "Неизвестен результат удалённой записи"}
+      - eval_time: 0m
+        alertname: FusionSecurityRecoveryHold
+        exp_alerts: []
+      - eval_time: 1m
+        alertname: FusionSecurityRecoveryHold
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations: {summary: "Recovery удерживает защитный запрет"}
+      - eval_time: 0m
+        alertname: FusionPausedCheckoutInFlight
+        exp_alerts: []
+      - eval_time: 1m
+        alertname: FusionPausedCheckoutInFlight
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: "При stop-sales остался незавершённый checkout"}
+      - eval_time: 4m
+        alertname: FusionDatabasePoolPressure
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: FusionDatabasePoolPressure
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: "Пул БД близок к исчерпанию"}
+      - eval_time: 14m
+        alertname: FusionSupportDeliveryBacklog
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: FusionSupportDeliveryBacklog
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: "Ответы поддержки остаются недоставленными"}
+      - eval_time: 1m
+        alertname: FusionBypassSyncDelayed
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: FusionBypassSyncDelayed
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: "Проверка обходного трафика отстаёт"}
+      - eval_time: 1m
+        alertname: FusionRedisWriteRejected
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: FusionRedisWriteRejected
+        exp_alerts:
+          - exp_labels: {job: fusion-r1, severity: warning}
+            exp_annotations: {summary: "Redis отклоняет записи из-за нехватки памяти"}
+  - name: missing scrape and canonical telemetry are visible
+    interval: 1m
+    input_series:
+      - series: up{job="fusion-r1"}
+        values: "0+0x4"
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: FusionCanonicalScrapeFailed
+        exp_alerts: []
+      - eval_time: 1m
+        alertname: FusionCanonicalScrapeFailed
+        exp_alerts:
+          - exp_labels: {job: fusion-r1, severity: critical}
+            exp_annotations: {summary: "Не удаётся читать private Canonical metrics"}
+      - eval_time: 1m
+        alertname: FusionCanonicalTelemetryUnavailable
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: FusionCanonicalTelemetryUnavailable
+        exp_alerts:
+          - exp_labels: {job: fusion-r1, severity: critical}
+            exp_annotations: {summary: "Отсутствует обязательная Canonical telemetry"}

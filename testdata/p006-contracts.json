@@ -1,0 +1,1539 @@
+{
+  "Scope": "synthetic_only",
+  "Devices": [
+    {
+      "ID": "device_shared_cap_and_paid_slot",
+      "Terms": {
+        "revision": 1,
+        "cap": 3,
+        "source": "fixture-server-paid-order"
+      },
+      "Steps": [
+        {
+          "Op": "admit",
+          "HWID": "one",
+          "Mode": "ordinary",
+          "Revision": 1,
+          "Want": "admitted",
+          "Occupied": 1
+        },
+        {
+          "Op": "admit",
+          "HWID": "one",
+          "Mode": "bypass",
+          "Revision": 1,
+          "Want": "admitted",
+          "Occupied": 1
+        },
+        {
+          "Op": "admit",
+          "HWID": "two",
+          "Mode": "ordinary",
+          "Revision": 1,
+          "Want": "admitted",
+          "Occupied": 2
+        },
+        {
+          "Op": "admit",
+          "HWID": "two",
+          "Mode": "bypass",
+          "Revision": 1,
+          "Want": "admitted",
+          "Occupied": 2
+        },
+        {
+          "Op": "admit",
+          "HWID": "three",
+          "Mode": "ordinary",
+          "Revision": 1,
+          "Want": "admitted",
+          "Occupied": 3
+        },
+        {
+          "Op": "admit",
+          "HWID": "four",
+          "Mode": "bypass",
+          "Revision": 1,
+          "Want": "cap_reached",
+          "Occupied": 3
+        },
+        {
+          "Op": "increase",
+          "Terms": {
+            "revision": 2,
+            "cap": 4,
+            "source": "fixture-server-addon-order"
+          },
+          "Want": "updated"
+        },
+        {
+          "Op": "admit",
+          "HWID": "four",
+          "Mode": "bypass",
+          "Revision": 2,
+          "Want": "admitted",
+          "Occupied": 4
+        },
+        {
+          "Op": "admit",
+          "HWID": "four",
+          "Mode": "ordinary",
+          "Revision": 2,
+          "Want": "admitted",
+          "Occupied": 4
+        }
+      ]
+    },
+    {
+      "ID": "device_missing_hwid",
+      "Terms": {
+        "revision": 1,
+        "cap": 3,
+        "source": "fixture-server-paid-order"
+      },
+      "Steps": [
+        {
+          "Op": "admit",
+          "HWID": "",
+          "Mode": "ordinary",
+          "Revision": 1,
+          "Want": "hwid_required",
+          "Occupied": 0
+        }
+      ]
+    },
+    {
+      "ID": "device_invalid_mode",
+      "Terms": {
+        "revision": 1,
+        "cap": 3,
+        "source": "fixture-server-paid-order"
+      },
+      "Steps": [
+        {
+          "Op": "admit",
+          "HWID": "one",
+          "Mode": "unknown",
+          "Revision": 1,
+          "Want": "mode_invalid",
+          "Occupied": 0
+        }
+      ]
+    },
+    {
+      "ID": "device_stale_terms",
+      "Terms": {
+        "revision": 1,
+        "cap": 3,
+        "source": "fixture-server-paid-order"
+      },
+      "Steps": [
+        {
+          "Op": "admit",
+          "HWID": "one",
+          "Mode": "ordinary",
+          "Revision": 2,
+          "Want": "stale_terms",
+          "Occupied": 0
+        }
+      ]
+    },
+    {
+      "ID": "device_replay",
+      "Terms": {
+        "revision": 1,
+        "cap": 3,
+        "source": "fixture-server-paid-order"
+      },
+      "Steps": [
+        {
+          "Op": "admit",
+          "HWID": "one",
+          "Mode": "ordinary",
+          "Revision": 1,
+          "Want": "admitted",
+          "Occupied": 1
+        },
+        {
+          "Op": "admit",
+          "HWID": "one",
+          "Mode": "ordinary",
+          "Revision": 1,
+          "Want": "admitted",
+          "Occupied": 1
+        }
+      ]
+    },
+    {
+      "ID": "device_invalid_downgrade",
+      "Terms": {
+        "revision": 1,
+        "cap": 3,
+        "source": "fixture-server-paid-order"
+      },
+      "Steps": [
+        {
+          "Op": "admit",
+          "HWID": "one",
+          "Mode": "ordinary",
+          "Revision": 1,
+          "Want": "admitted",
+          "Occupied": 1
+        },
+        {
+          "Op": "increase",
+          "Terms": {
+            "revision": 2,
+            "cap": 2,
+            "source": "fixture"
+          },
+          "Want": "invalid_terms_change"
+        }
+      ]
+    },
+    {
+      "ID": "device_missing_source",
+      "Terms": {
+        "revision": 1,
+        "cap": 3,
+        "source": ""
+      },
+      "Steps": [
+        {
+          "Op": "admit",
+          "HWID": "one",
+          "Mode": "ordinary",
+          "Revision": 1,
+          "Want": "terms_required",
+          "Occupied": 0
+        }
+      ]
+    },
+    {
+      "ID": "device_negative_cap",
+      "Terms": {
+        "revision": 1,
+        "cap": -1,
+        "source": "fixture"
+      },
+      "Steps": [
+        {
+          "Op": "admit",
+          "HWID": "one",
+          "Mode": "ordinary",
+          "Revision": 1,
+          "Want": "terms_required",
+          "Occupied": 0
+        }
+      ]
+    },
+    {
+      "ID": "device_zero_cap",
+      "Terms": {
+        "revision": 1,
+        "cap": 0,
+        "source": "fixture"
+      },
+      "Steps": [
+        {
+          "Op": "admit",
+          "HWID": "one",
+          "Mode": "ordinary",
+          "Revision": 1,
+          "Want": "cap_reached",
+          "Occupied": 0
+        }
+      ]
+    }
+  ],
+  "Merchant": [
+    {
+      "ID": "merchant_exact_minor",
+      "Capabilities": {
+        "provider": "fixture-psp",
+        "merchant": "fixture-merchant",
+        "currency": "RUB",
+        "minimum_minor": {
+          "known": true,
+          "value": 100
+        },
+        "maximum_minor": {
+          "known": true,
+          "value": 9007199254740991
+        },
+        "reference_max_bytes": {
+          "known": true,
+          "value": 16
+        },
+        "registry_recovery": true,
+        "off_host_index": false,
+        "scope": "synthetic"
+      },
+      "Amount": 101,
+      "Reference": "order",
+      "Want": "payable_in_fixture"
+    },
+    {
+      "ID": "merchant_below_min_no_uplift",
+      "Capabilities": {
+        "provider": "fixture-psp",
+        "merchant": "fixture-merchant",
+        "currency": "RUB",
+        "minimum_minor": {
+          "known": true,
+          "value": 100
+        },
+        "maximum_minor": {
+          "known": true,
+          "value": 9007199254740991
+        },
+        "reference_max_bytes": {
+          "known": true,
+          "value": 16
+        },
+        "registry_recovery": true,
+        "off_host_index": false,
+        "scope": "synthetic"
+      },
+      "Amount": 99,
+      "Reference": "order",
+      "Want": "below_minimum_requires_decision"
+    },
+    {
+      "ID": "merchant_minimum",
+      "Capabilities": {
+        "provider": "fixture-psp",
+        "merchant": "fixture-merchant",
+        "currency": "RUB",
+        "minimum_minor": {
+          "known": true,
+          "value": 100
+        },
+        "maximum_minor": {
+          "known": true,
+          "value": 9007199254740991
+        },
+        "reference_max_bytes": {
+          "known": true,
+          "value": 16
+        },
+        "registry_recovery": true,
+        "off_host_index": false,
+        "scope": "synthetic"
+      },
+      "Amount": 100,
+      "Reference": "order",
+      "Want": "payable_in_fixture"
+    },
+    {
+      "ID": "merchant_negative",
+      "Capabilities": {
+        "provider": "fixture-psp",
+        "merchant": "fixture-merchant",
+        "currency": "RUB",
+        "minimum_minor": {
+          "known": true,
+          "value": 100
+        },
+        "maximum_minor": {
+          "known": true,
+          "value": 9007199254740991
+        },
+        "reference_max_bytes": {
+          "known": true,
+          "value": 16
+        },
+        "registry_recovery": true,
+        "off_host_index": false,
+        "scope": "synthetic"
+      },
+      "Amount": -1,
+      "Reference": "order",
+      "Want": "amount_invalid"
+    },
+    {
+      "ID": "merchant_safe_integer_max",
+      "Capabilities": {
+        "provider": "fixture-psp",
+        "merchant": "fixture-merchant",
+        "currency": "RUB",
+        "minimum_minor": {
+          "known": true,
+          "value": 100
+        },
+        "maximum_minor": {
+          "known": true,
+          "value": 9007199254740991
+        },
+        "reference_max_bytes": {
+          "known": true,
+          "value": 16
+        },
+        "registry_recovery": true,
+        "off_host_index": false,
+        "scope": "synthetic"
+      },
+      "Amount": 9007199254740991,
+      "Reference": "order",
+      "Want": "payable_in_fixture"
+    },
+    {
+      "ID": "merchant_unsafe_integer",
+      "Capabilities": {
+        "provider": "fixture-psp",
+        "merchant": "fixture-merchant",
+        "currency": "RUB",
+        "minimum_minor": {
+          "known": true,
+          "value": 100
+        },
+        "maximum_minor": {
+          "known": true,
+          "value": 9223372036854775807
+        },
+        "reference_max_bytes": {
+          "known": true,
+          "value": 16
+        },
+        "registry_recovery": true,
+        "off_host_index": false,
+        "scope": "synthetic"
+      },
+      "Amount": 9007199254740992,
+      "Reference": "order",
+      "Want": "amount_out_of_range"
+    },
+    {
+      "ID": "merchant_provider_max",
+      "Capabilities": {
+        "provider": "fixture-psp",
+        "merchant": "fixture-merchant",
+        "currency": "RUB",
+        "minimum_minor": {
+          "known": true,
+          "value": 100
+        },
+        "maximum_minor": {
+          "known": true,
+          "value": 200
+        },
+        "reference_max_bytes": {
+          "known": true,
+          "value": 16
+        },
+        "registry_recovery": true,
+        "off_host_index": false,
+        "scope": "synthetic"
+      },
+      "Amount": 201,
+      "Reference": "order",
+      "Want": "amount_out_of_range"
+    },
+    {
+      "ID": "merchant_missing_reference",
+      "Capabilities": {
+        "provider": "fixture-psp",
+        "merchant": "fixture-merchant",
+        "currency": "RUB",
+        "minimum_minor": {
+          "known": true,
+          "value": 100
+        },
+        "maximum_minor": {
+          "known": true,
+          "value": 9007199254740991
+        },
+        "reference_max_bytes": {
+          "known": true,
+          "value": 16
+        },
+        "registry_recovery": true,
+        "off_host_index": false,
+        "scope": "synthetic"
+      },
+      "Amount": 101,
+      "Reference": "",
+      "Want": "reference_invalid"
+    },
+    {
+      "ID": "merchant_metadata_utf8_limit",
+      "Capabilities": {
+        "provider": "fixture-psp",
+        "merchant": "fixture-merchant",
+        "currency": "RUB",
+        "minimum_minor": {
+          "known": true,
+          "value": 100
+        },
+        "maximum_minor": {
+          "known": true,
+          "value": 9007199254740991
+        },
+        "reference_max_bytes": {
+          "known": true,
+          "value": 16
+        },
+        "registry_recovery": true,
+        "off_host_index": false,
+        "scope": "synthetic"
+      },
+      "Amount": 101,
+      "Reference": "яяяяяяяя",
+      "Want": "payable_in_fixture"
+    },
+    {
+      "ID": "merchant_metadata_utf8_overflow",
+      "Capabilities": {
+        "provider": "fixture-psp",
+        "merchant": "fixture-merchant",
+        "currency": "RUB",
+        "minimum_minor": {
+          "known": true,
+          "value": 100
+        },
+        "maximum_minor": {
+          "known": true,
+          "value": 9007199254740991
+        },
+        "reference_max_bytes": {
+          "known": true,
+          "value": 16
+        },
+        "registry_recovery": true,
+        "off_host_index": false,
+        "scope": "synthetic"
+      },
+      "Amount": 101,
+      "Reference": "яяяяяяяяя",
+      "Want": "reference_invalid"
+    },
+    {
+      "ID": "merchant_missing_minimum",
+      "Capabilities": {
+        "provider": "fixture-psp",
+        "merchant": "fixture-merchant",
+        "currency": "RUB",
+        "minimum_minor": {
+          "known": false,
+          "value": 0
+        },
+        "maximum_minor": {
+          "known": true,
+          "value": 9007199254740991
+        },
+        "reference_max_bytes": {
+          "known": true,
+          "value": 16
+        },
+        "registry_recovery": true,
+        "off_host_index": false,
+        "scope": "synthetic"
+      },
+      "Amount": 101,
+      "Reference": "order",
+      "Want": "capability_required"
+    },
+    {
+      "ID": "merchant_unknown_metadata_limit",
+      "Capabilities": {
+        "provider": "fixture-psp",
+        "merchant": "fixture-merchant",
+        "currency": "RUB",
+        "minimum_minor": {
+          "known": true,
+          "value": 100
+        },
+        "maximum_minor": {
+          "known": true,
+          "value": 9007199254740991
+        },
+        "reference_max_bytes": {
+          "known": false,
+          "value": 0
+        },
+        "registry_recovery": true,
+        "off_host_index": false,
+        "scope": "synthetic"
+      },
+      "Amount": 101,
+      "Reference": "order",
+      "Want": "capability_required"
+    },
+    {
+      "ID": "merchant_currency",
+      "Capabilities": {
+        "provider": "fixture-psp",
+        "merchant": "fixture-merchant",
+        "currency": "USD",
+        "minimum_minor": {
+          "known": true,
+          "value": 100
+        },
+        "maximum_minor": {
+          "known": true,
+          "value": 9007199254740991
+        },
+        "reference_max_bytes": {
+          "known": true,
+          "value": 16
+        },
+        "registry_recovery": true,
+        "off_host_index": false,
+        "scope": "synthetic"
+      },
+      "Amount": 101,
+      "Reference": "order",
+      "Want": "capability_required"
+    },
+    {
+      "ID": "merchant_no_recovery_registry",
+      "Capabilities": {
+        "provider": "fixture-psp",
+        "merchant": "fixture-merchant",
+        "currency": "RUB",
+        "minimum_minor": {
+          "known": true,
+          "value": 100
+        },
+        "maximum_minor": {
+          "known": true,
+          "value": 9007199254740991
+        },
+        "reference_max_bytes": {
+          "known": true,
+          "value": 16
+        },
+        "registry_recovery": false,
+        "off_host_index": false,
+        "scope": "synthetic"
+      },
+      "Amount": 101,
+      "Reference": "order",
+      "Want": "recovery_index_required"
+    },
+    {
+      "ID": "merchant_offhost_fixture_index",
+      "Capabilities": {
+        "provider": "fixture-psp",
+        "merchant": "fixture-merchant",
+        "currency": "RUB",
+        "minimum_minor": {
+          "known": true,
+          "value": 100
+        },
+        "maximum_minor": {
+          "known": true,
+          "value": 9007199254740991
+        },
+        "reference_max_bytes": {
+          "known": true,
+          "value": 16
+        },
+        "registry_recovery": false,
+        "off_host_index": true,
+        "scope": "synthetic"
+      },
+      "Amount": 101,
+      "Reference": "order",
+      "Want": "payable_in_fixture"
+    },
+    {
+      "ID": "merchant_untrusted_scope",
+      "Capabilities": {
+        "provider": "fixture-psp",
+        "merchant": "fixture-merchant",
+        "currency": "RUB",
+        "minimum_minor": {
+          "known": true,
+          "value": 100
+        },
+        "maximum_minor": {
+          "known": true,
+          "value": 9007199254740991
+        },
+        "reference_max_bytes": {
+          "known": true,
+          "value": 16
+        },
+        "registry_recovery": true,
+        "off_host_index": false,
+        "scope": "unverified"
+      },
+      "Amount": 101,
+      "Reference": "order",
+      "Want": "capability_required"
+    },
+    {
+      "ID": "merchant_impossible_minimum",
+      "Capabilities": {
+        "provider": "fixture-psp",
+        "merchant": "fixture-merchant",
+        "currency": "RUB",
+        "minimum_minor": {
+          "known": true,
+          "value": 9007199254740992
+        },
+        "maximum_minor": {
+          "known": true,
+          "value": 9223372036854775807
+        },
+        "reference_max_bytes": {
+          "known": true,
+          "value": 16
+        },
+        "registry_recovery": true,
+        "off_host_index": false,
+        "scope": "synthetic"
+      },
+      "Amount": 101,
+      "Reference": "order",
+      "Want": "capability_required"
+    },
+    {
+      "ID": "merchant_explicit_zero_minimum",
+      "Capabilities": {
+        "provider": "fixture-psp",
+        "merchant": "fixture-merchant",
+        "currency": "RUB",
+        "minimum_minor": {
+          "known": true,
+          "value": 0
+        },
+        "maximum_minor": {
+          "known": true,
+          "value": 9007199254740991
+        },
+        "reference_max_bytes": {
+          "known": true,
+          "value": 16
+        },
+        "registry_recovery": true,
+        "off_host_index": false,
+        "scope": "synthetic"
+      },
+      "Amount": 0,
+      "Reference": "order",
+      "Want": "payable_in_fixture"
+    },
+    {
+      "ID": "merchant_explicit_zero_metadata",
+      "Capabilities": {
+        "provider": "fixture-psp",
+        "merchant": "fixture-merchant",
+        "currency": "RUB",
+        "minimum_minor": {
+          "known": true,
+          "value": 100
+        },
+        "maximum_minor": {
+          "known": true,
+          "value": 9007199254740991
+        },
+        "reference_max_bytes": {
+          "known": true,
+          "value": 0
+        },
+        "registry_recovery": true,
+        "off_host_index": false,
+        "scope": "synthetic"
+      },
+      "Amount": 101,
+      "Reference": "order",
+      "Want": "reference_invalid"
+    },
+    {
+      "ID": "merchant_missing_maximum",
+      "Capabilities": {
+        "provider": "fixture-psp",
+        "merchant": "fixture-merchant",
+        "currency": "RUB",
+        "minimum_minor": {
+          "known": true,
+          "value": 100
+        },
+        "maximum_minor": {
+          "known": false,
+          "value": 0
+        },
+        "reference_max_bytes": {
+          "known": true,
+          "value": 16
+        },
+        "registry_recovery": true,
+        "off_host_index": false,
+        "scope": "synthetic"
+      },
+      "Amount": 101,
+      "Reference": "order",
+      "Want": "capability_required"
+    }
+  ],
+  "Writes": [
+    {
+      "ID": "write_unknown_blocks_next",
+      "Steps": [
+        {
+          "Op": "begin",
+          "Attempt": {
+            "Identity": "primary",
+            "ID": "a-1",
+            "Epoch": 1,
+            "Generation": 1,
+            "Desired": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        },
+        {
+          "Op": "unknown",
+          "Attempt": {
+            "Identity": "primary",
+            "ID": "a-1",
+            "Epoch": 1,
+            "Generation": 1,
+            "Desired": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        },
+        {
+          "Op": "begin",
+          "Attempt": {
+            "Identity": "primary",
+            "ID": "a-2",
+            "Epoch": 1,
+            "Generation": 2,
+            "Desired": {
+              "Active": false,
+              "Cap": 1,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "remote_write_unresolved"
+        }
+      ]
+    },
+    {
+      "ID": "write_get_match_not_terminal",
+      "Steps": [
+        {
+          "Op": "begin",
+          "Attempt": {
+            "Identity": "primary",
+            "ID": "a-1",
+            "Epoch": 1,
+            "Generation": 1,
+            "Desired": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        },
+        {
+          "Op": "unknown",
+          "Attempt": {
+            "Identity": "primary",
+            "ID": "a-1",
+            "Epoch": 1,
+            "Generation": 1,
+            "Desired": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        },
+        {
+          "Op": "complete",
+          "Completion": {
+            "Attempt": {
+              "Identity": "primary",
+              "ID": "a-1",
+              "Epoch": 1,
+              "Generation": 1,
+              "Desired": {
+                "Active": true,
+                "Cap": 3,
+                "LimitBytes": 0
+              }
+            },
+            "Kind": "fixture_matching_get",
+            "Reference": "fixture-terminal-record",
+            "Observed": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "terminal_proof_required"
+        },
+        {
+          "Op": "begin",
+          "Attempt": {
+            "Identity": "primary",
+            "ID": "a-2",
+            "Epoch": 1,
+            "Generation": 2,
+            "Desired": {
+              "Active": false,
+              "Cap": 1,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "remote_write_unresolved"
+        }
+      ]
+    },
+    {
+      "ID": "write_client_deadline_not_server_bound",
+      "Steps": [
+        {
+          "Op": "begin",
+          "Attempt": {
+            "Identity": "primary",
+            "ID": "a-1",
+            "Epoch": 1,
+            "Generation": 1,
+            "Desired": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        },
+        {
+          "Op": "unknown",
+          "Attempt": {
+            "Identity": "primary",
+            "ID": "a-1",
+            "Epoch": 1,
+            "Generation": 1,
+            "Desired": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        },
+        {
+          "Op": "complete",
+          "Completion": {
+            "Attempt": {
+              "Identity": "primary",
+              "ID": "a-1",
+              "Epoch": 1,
+              "Generation": 1,
+              "Desired": {
+                "Active": true,
+                "Cap": 3,
+                "LimitBytes": 0
+              }
+            },
+            "Kind": "fixture_server_quiescent",
+            "Reference": "fixture-terminal-record",
+            "Observed": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": 0
+            },
+            "ServerBoundKnown": false
+          },
+          "Want": "terminal_proof_required"
+        }
+      ]
+    },
+    {
+      "ID": "write_explicit_fixture_quiescence",
+      "Steps": [
+        {
+          "Op": "begin",
+          "Attempt": {
+            "Identity": "primary",
+            "ID": "a-1",
+            "Epoch": 1,
+            "Generation": 1,
+            "Desired": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        },
+        {
+          "Op": "unknown",
+          "Attempt": {
+            "Identity": "primary",
+            "ID": "a-1",
+            "Epoch": 1,
+            "Generation": 1,
+            "Desired": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        },
+        {
+          "Op": "complete",
+          "Completion": {
+            "Attempt": {
+              "Identity": "primary",
+              "ID": "a-1",
+              "Epoch": 1,
+              "Generation": 1,
+              "Desired": {
+                "Active": true,
+                "Cap": 3,
+                "LimitBytes": 0
+              }
+            },
+            "Kind": "fixture_server_quiescent",
+            "Reference": "fixture-terminal-record",
+            "Observed": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": 0
+            },
+            "ServerBoundKnown": true
+          },
+          "Want": "ok"
+        },
+        {
+          "Op": "begin",
+          "Attempt": {
+            "Identity": "primary",
+            "ID": "a-2",
+            "Epoch": 1,
+            "Generation": 2,
+            "Desired": {
+              "Active": false,
+              "Cap": 1,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        }
+      ]
+    },
+    {
+      "ID": "write_terminal_before_next",
+      "Steps": [
+        {
+          "Op": "begin",
+          "Attempt": {
+            "Identity": "primary",
+            "ID": "a-1",
+            "Epoch": 1,
+            "Generation": 1,
+            "Desired": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        },
+        {
+          "Op": "complete",
+          "Completion": {
+            "Attempt": {
+              "Identity": "primary",
+              "ID": "a-1",
+              "Epoch": 1,
+              "Generation": 1,
+              "Desired": {
+                "Active": true,
+                "Cap": 3,
+                "LimitBytes": 0
+              }
+            },
+            "Kind": "fixture_server_terminal",
+            "Reference": "fixture-terminal-record",
+            "Observed": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        },
+        {
+          "Op": "begin",
+          "Attempt": {
+            "Identity": "primary",
+            "ID": "a-2",
+            "Epoch": 1,
+            "Generation": 2,
+            "Desired": {
+              "Active": false,
+              "Cap": 1,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        },
+        {
+          "Op": "complete",
+          "Completion": {
+            "Attempt": {
+              "Identity": "primary",
+              "ID": "a-2",
+              "Epoch": 1,
+              "Generation": 2,
+              "Desired": {
+                "Active": false,
+                "Cap": 1,
+                "LimitBytes": 0
+              }
+            },
+            "Kind": "fixture_server_terminal",
+            "Reference": "fixture-terminal-record",
+            "Observed": {
+              "Active": false,
+              "Cap": 1,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        }
+      ]
+    },
+    {
+      "ID": "write_late_unknown_cannot_reopen_terminal",
+      "Steps": [
+        {
+          "Op": "begin",
+          "Attempt": {
+            "Identity": "primary",
+            "ID": "a-1",
+            "Epoch": 1,
+            "Generation": 1,
+            "Desired": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        },
+        {
+          "Op": "complete",
+          "Completion": {
+            "Attempt": {
+              "Identity": "primary",
+              "ID": "a-1",
+              "Epoch": 1,
+              "Generation": 1,
+              "Desired": {
+                "Active": true,
+                "Cap": 3,
+                "LimitBytes": 0
+              }
+            },
+            "Kind": "fixture_server_terminal",
+            "Reference": "fixture-terminal-record",
+            "Observed": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        },
+        {
+          "Op": "unknown",
+          "Attempt": {
+            "Identity": "primary",
+            "ID": "a-1",
+            "Epoch": 1,
+            "Generation": 1,
+            "Desired": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        },
+        {
+          "Op": "begin",
+          "Attempt": {
+            "Identity": "primary",
+            "ID": "a-2",
+            "Epoch": 1,
+            "Generation": 2,
+            "Desired": {
+              "Active": false,
+              "Cap": 1,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        }
+      ]
+    },
+    {
+      "ID": "write_old_completion_cannot_apply_new",
+      "Steps": [
+        {
+          "Op": "begin",
+          "Attempt": {
+            "Identity": "primary",
+            "ID": "a-1",
+            "Epoch": 1,
+            "Generation": 1,
+            "Desired": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        },
+        {
+          "Op": "complete",
+          "Completion": {
+            "Attempt": {
+              "Identity": "primary",
+              "ID": "a-1",
+              "Epoch": 1,
+              "Generation": 1,
+              "Desired": {
+                "Active": true,
+                "Cap": 3,
+                "LimitBytes": 0
+              }
+            },
+            "Kind": "fixture_server_terminal",
+            "Reference": "fixture-terminal-record",
+            "Observed": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        },
+        {
+          "Op": "begin",
+          "Attempt": {
+            "Identity": "primary",
+            "ID": "a-2",
+            "Epoch": 1,
+            "Generation": 2,
+            "Desired": {
+              "Active": false,
+              "Cap": 1,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        },
+        {
+          "Op": "complete",
+          "Completion": {
+            "Attempt": {
+              "Identity": "primary",
+              "ID": "a-1",
+              "Epoch": 1,
+              "Generation": 1,
+              "Desired": {
+                "Active": true,
+                "Cap": 3,
+                "LimitBytes": 0
+              }
+            },
+            "Kind": "fixture_server_terminal",
+            "Reference": "fixture-terminal-record",
+            "Observed": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "stale_attempt"
+        }
+      ]
+    },
+    {
+      "ID": "write_new_epoch_does_not_release_unknown",
+      "Steps": [
+        {
+          "Op": "begin",
+          "Attempt": {
+            "Identity": "primary",
+            "ID": "a-1",
+            "Epoch": 1,
+            "Generation": 1,
+            "Desired": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        },
+        {
+          "Op": "unknown",
+          "Attempt": {
+            "Identity": "primary",
+            "ID": "a-1",
+            "Epoch": 1,
+            "Generation": 1,
+            "Desired": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        },
+        {
+          "Op": "begin",
+          "Attempt": {
+            "Identity": "primary",
+            "ID": "a-2",
+            "Epoch": 2,
+            "Generation": 2,
+            "Desired": {
+              "Active": false,
+              "Cap": 1,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "remote_write_unresolved"
+        }
+      ]
+    },
+    {
+      "ID": "write_epoch_can_restart_generation_after_terminal",
+      "Steps": [
+        {
+          "Op": "begin",
+          "Attempt": {
+            "Identity": "primary",
+            "ID": "a-1",
+            "Epoch": 1,
+            "Generation": 1,
+            "Desired": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        },
+        {
+          "Op": "complete",
+          "Completion": {
+            "Attempt": {
+              "Identity": "primary",
+              "ID": "a-1",
+              "Epoch": 1,
+              "Generation": 1,
+              "Desired": {
+                "Active": true,
+                "Cap": 3,
+                "LimitBytes": 0
+              }
+            },
+            "Kind": "fixture_server_terminal",
+            "Reference": "fixture-terminal-record",
+            "Observed": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        },
+        {
+          "Op": "begin",
+          "Attempt": {
+            "Identity": "primary",
+            "ID": "a-2",
+            "Epoch": 2,
+            "Generation": 1,
+            "Desired": {
+              "Active": false,
+              "Cap": 1,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        }
+      ]
+    },
+    {
+      "ID": "write_stale_generation",
+      "Steps": [
+        {
+          "Op": "begin",
+          "Attempt": {
+            "Identity": "primary",
+            "ID": "a-1",
+            "Epoch": 1,
+            "Generation": 1,
+            "Desired": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        },
+        {
+          "Op": "complete",
+          "Completion": {
+            "Attempt": {
+              "Identity": "primary",
+              "ID": "a-1",
+              "Epoch": 1,
+              "Generation": 1,
+              "Desired": {
+                "Active": true,
+                "Cap": 3,
+                "LimitBytes": 0
+              }
+            },
+            "Kind": "fixture_server_terminal",
+            "Reference": "fixture-terminal-record",
+            "Observed": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        },
+        {
+          "Op": "begin",
+          "Attempt": {
+            "Identity": "primary",
+            "ID": "a-2",
+            "Epoch": 1,
+            "Generation": 1,
+            "Desired": {
+              "Active": false,
+              "Cap": 1,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "stale_attempt"
+        }
+      ]
+    },
+    {
+      "ID": "write_duplicate_attempt_id",
+      "Steps": [
+        {
+          "Op": "begin",
+          "Attempt": {
+            "Identity": "primary",
+            "ID": "a-1",
+            "Epoch": 1,
+            "Generation": 1,
+            "Desired": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        },
+        {
+          "Op": "complete",
+          "Completion": {
+            "Attempt": {
+              "Identity": "primary",
+              "ID": "a-1",
+              "Epoch": 1,
+              "Generation": 1,
+              "Desired": {
+                "Active": true,
+                "Cap": 3,
+                "LimitBytes": 0
+              }
+            },
+            "Kind": "fixture_server_terminal",
+            "Reference": "fixture-terminal-record",
+            "Observed": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "ok"
+        },
+        {
+          "Op": "begin",
+          "Attempt": {
+            "Identity": "primary",
+            "ID": "a-1",
+            "Epoch": 1,
+            "Generation": 2,
+            "Desired": {
+              "Active": false,
+              "Cap": 1,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "stale_attempt"
+        }
+      ]
+    },
+    {
+      "ID": "write_missing_identity",
+      "Steps": [
+        {
+          "Op": "begin",
+          "Attempt": {
+            "Identity": "",
+            "ID": "a-1",
+            "Epoch": 1,
+            "Generation": 1,
+            "Desired": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": 0
+            }
+          },
+          "Want": "invalid_attempt"
+        }
+      ]
+    },
+    {
+      "ID": "write_negative_limit",
+      "Steps": [
+        {
+          "Op": "begin",
+          "Attempt": {
+            "Identity": "primary",
+            "ID": "a-1",
+            "Epoch": 1,
+            "Generation": 1,
+            "Desired": {
+              "Active": true,
+              "Cap": 3,
+              "LimitBytes": -1
+            }
+          },
+          "Want": "invalid_attempt"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+[Unit]
+Description=Opt-in twice-daily Fusion snapshot (template; not enabled)
+[Timer]
+OnCalendar=*-*-* 03,15:05:00 UTC
+Persistent=true
+[Install]
+WantedBy=timers.target

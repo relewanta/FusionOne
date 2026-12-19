@@ -1,0 +1,209 @@
+{
+  "schema_version": 1,
+  "groups": {
+    "grant_writers": [
+      {
+        "test": "TestPeriodSQLAllNonpaidSourcesUseSameAllocatorWithoutMoney",
+        "source": "internal/db/v1candidate/periods_test.go"
+      },
+      {
+        "test": "TestOwnerSourcesSQLPaidTenQueuedTenBonusThreeConcurrentOnce",
+        "source": "internal/db/v1candidate/owner_sources_test.go"
+      },
+      {
+        "test": "TestOwnerSourcesSQLTargetPreviewShortenAndWholeCancelPreservePaid",
+        "source": "internal/db/v1candidate/owner_sources_test.go"
+      },
+      {
+        "test": "TestPromoSQLDaysConcurrentGrantAndAuditRollback",
+        "source": "internal/db/v1candidate/promos_test.go"
+      },
+      {
+        "test": "TestBenefitRuntimeSQLEligibilityBudgetConsentBanAndMarketing",
+        "source": "internal/db/v1candidate/benefit_runtime_test.go"
+      },
+      {
+        "test": "TestBenefitRuntimeSQLExecutionNotificationGenerationRollbackAndRetry",
+        "source": "internal/db/v1candidate/benefit_runtime_test.go"
+      }
+    ],
+    "financial_replay": [
+      {
+        "test": "TestMoneySQLConcurrentWebhookPollAndReplay",
+        "source": "internal/db/v1candidate/money_test.go"
+      },
+      {
+        "test": "TestMoneySQLMismatchedCallbackAndUnverifiedProofNeverGrant",
+        "source": "internal/db/v1candidate/money_test.go"
+      },
+      {
+        "test": "TestMoneySQLPendingRefundedAndLatePaymentPreserveFacts",
+        "source": "internal/db/v1candidate/money_test.go"
+      },
+      {
+        "test": "TestRenewalSQLTenToThreePreservesCurrentAndChargesFullNewTerm",
+        "source": "internal/db/v1candidate/renewal_test.go"
+      },
+      {
+        "test": "TestRefundSQLConcurrentConfirmationOneEventAndPartialTotals",
+        "source": "internal/db/v1candidate/refunds_test.go"
+      },
+      {
+        "test": "TestRefundBenefitSQLUsedSevenGBBarrierAndNextPaidTenHasNoDebt",
+        "source": "internal/db/v1candidate/refund_benefits_test.go"
+      },
+      {
+        "test": "TestCheckoutSQLAmbiguousResponseAndTTLNeverRecreate",
+        "source": "internal/db/v1candidate/checkout_test.go"
+      }
+    ],
+    "unknown_cancellation": [
+      {
+        "test": "TestVPNQueueSQLUnknownRestartLeaseGETAndLateGeneration",
+        "source": "internal/db/v1candidate/vpn_queue_test.go"
+      },
+      {
+        "test": "TestVPNQueueSQLConcurrentClaimAndEpochFences",
+        "source": "internal/db/v1candidate/vpn_queue_test.go"
+      },
+      {
+        "test": "TestRestoreNativeSQLFenceCanceledInflightBlocksRecovery",
+        "source": "internal/db/v1candidate/restore_driver_test.go"
+      }
+    ],
+    "boundaries_cap_quota": [
+      {
+        "test": "TestTransitionSQLSeveralMissedBoundariesOriginalLagAndRestart",
+        "source": "internal/db/v1candidate/transitions_test.go"
+      },
+      {
+        "test": "TestTransitionSQLDueEnqueueFailureRollsBackSourceAndSelection",
+        "source": "internal/db/v1candidate/transitions_test.go"
+      },
+      {
+        "test": "TestDeviceAdmissionSQLCommonCapConcurrentLastSlotAndReplay",
+        "source": "internal/db/v1candidate/device_admission_test.go"
+      },
+      {
+        "test": "TestDeviceOwnerSQLSecondProjectionFailureSurvivesRestart",
+        "source": "internal/db/v1candidate/device_owner_test.go"
+      },
+      {
+        "test": "TestDeviceRetentionSQLSavedDefaultExactBoundaryAndReplay",
+        "source": "internal/db/v1candidate/device_retention_test.go"
+      },
+      {
+        "test": "TestQuotaObservationSQLResetAndOldEpochPreserveUsage",
+        "source": "internal/db/v1candidate/quota_observations_test.go"
+      },
+      {
+        "test": "TestQuotaHistorySQLNoOverrunDebtLateReplayAndContradiction",
+        "source": "internal/db/v1candidate/quota_history_test.go"
+      },
+      {
+        "test": "TestQuotaNativeSQLNilAuthorityPendingProofAndUnknown",
+        "source": "internal/db/v1candidate/quota_native_test.go"
+      }
+    ],
+    "restore_session_epoch": [
+      {
+        "test": "TestRestoreEpochSQLFreshRepeatedRestartAndPaidRights",
+        "source": "internal/db/v1candidate/restore_epoch_test.go"
+      },
+      {
+        "test": "TestRestoreSessionSQLReadsCurrentStateAndDeniesOldCookies",
+        "source": "internal/db/v1candidate/restore_sessions_test.go"
+      }
+    ],
+    "stop_sales": [
+      {
+        "test": "TestSalesSQLAllKindsChannelsAndPreparedCreateRecheck",
+        "source": "internal/db/v1candidate/sales_test.go"
+      },
+      {
+        "test": "TestSalesSQLPauseBeforeCreateHasZeroRemoteCallsAndNoBlindRestart",
+        "source": "internal/db/v1candidate/sales_test.go"
+      },
+      {
+        "test": "TestSalesSQLConcurrentPauseLinearizesAdmissionAndRollsBackAuditFault",
+        "source": "internal/db/v1candidate/sales_test.go"
+      },
+      {
+        "test": "TestSalesSQLActualCreateBeforePauseRemainsVisibleAndPollContinues",
+        "source": "internal/db/v1candidate/sales_test.go"
+      }
+    ],
+    "paid_addon_quota_sources": [
+      {
+        "test": "TestAddonApplySQLConcurrentReplayOneSourceAndTerminalWholeCap",
+        "source": "internal/db/v1candidate/addon_apply_test.go"
+      },
+      {
+        "test": "TestAddonApplySQLExpiredAfterRenewalNeverCreatesNewPeriod",
+        "source": "internal/db/v1candidate/addon_apply_test.go"
+      },
+      {
+        "test": "TestQuotaGrantSQLConcurrentReplayAndExpiryPreserveCredits",
+        "source": "internal/db/v1candidate/quota_grants_test.go"
+      }
+    ],
+    "remnawave_lifecycle": [
+      {
+        "test": "TestInitialProvisionSQLConcurrentPublishesOneDisabledPairWithoutRights",
+        "source": "internal/db/v1candidate/initial_provision_test.go"
+      },
+      {
+        "test": "TestInitialProvisionSQLLostReplyRestartResolvesSamePlan",
+        "source": "internal/db/v1candidate/initial_provision_test.go"
+      },
+      {
+        "test": "TestBenefitRuntimeSQLConsentTrialConcurrentRestartAndPaid",
+        "source": "internal/db/v1candidate/benefit_runtime_test.go"
+      },
+      {
+        "test": "TestStockQueueUnknownRestartUsesAcceptedStableReadbackWithoutReplayingWrite",
+        "source": "internal/db/v1candidate/stock_queue_test.go"
+      },
+      {
+        "test": "TestStockQueueUnknownDisableReconcilesPreservedPanelFields",
+        "source": "internal/db/v1candidate/stock_queue_test.go"
+      },
+      {
+        "test": "TestStockQueueUnknownPanelReadFailureRetriesAutomaticallyWithBackoff",
+        "source": "internal/db/v1candidate/stock_queue_test.go"
+      },
+      {
+        "test": "TestStockQueueAmbiguousPatchOnPreviousStateIsNotAutomaticallyReplayed",
+        "source": "internal/db/v1candidate/stock_queue_test.go"
+      },
+      {
+        "test": "TestStockQueuePanelPreflightRetriesHaveBoundedBackoff",
+        "source": "internal/db/v1candidate/stock_queue_test.go"
+      },
+      {
+        "test": "TestQuotaNativeSQLPlanDeliveryExpiryRenewal",
+        "source": "internal/db/v1candidate/quota_native_test.go"
+      },
+      {
+        "test": "TestQuotaNativeSQLCloseTopupOverrunAndSanctionedReissue",
+        "source": "internal/db/v1candidate/quota_native_test.go"
+      },
+      {
+        "test": "TestSubscriptionFeedSQLCanonicalTokenSurvivesRestartAndClosesOnHold",
+        "source": "internal/db/v1candidate/subscription_feed_pipeline_test.go"
+      },
+      {
+        "test": "TestStockNativeSQLHeldStartupKeepsAdminAndSourcesClosed",
+        "source": "internal/r1profile/native_test.go"
+      },
+      {
+        "test": "TestStockNativeSQLLoadsOwnerBypassMapping",
+        "source": "internal/r1profile/native_test.go"
+      },
+      {
+        "test": "TestCanonicalProfileSubscriptionSQLReadyOwnerAndPendingStaySeparate",
+        "source": "internal/r1profile/profile_subscription_test.go"
+      }
+    ]
+  }
+}
