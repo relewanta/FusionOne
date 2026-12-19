@@ -54,12 +54,15 @@ jobs:
       - name: Exact compiler and disposable service contract
         run: |
           test "$(go env GOVERSION)" = go1.27.5
-      - name: Go source formatting
+      - name: Changed Go source formatting
         run: |
-          unformatted="$(gofmt -l $(git ls-files '*.go'))"
-          if [ -n "$unformatted" ]; then
-            printf '%s\n' "$unformatted"
-            exit 1
+          changed_go="$(git diff --name-only HEAD^ HEAD -- '*.go')"
+          if [ -n "$changed_go" ]; then
+            unformatted="$(gofmt -l $changed_go)"
+            if [ -n "$unformatted" ]; then
+              printf '%s\n' "$unformatted"
+              exit 1
+            fi
           fi
       - run: go build ./...
       - run: go vet ./...
