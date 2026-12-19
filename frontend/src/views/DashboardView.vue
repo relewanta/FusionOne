@@ -230,6 +230,8 @@
                 :r1="r1Checkout"
                 :legal-config="legalConfig"
                 :action-loading="actionLoading"
+                :send-email-link-code="sendEmailLinkCode"
+                :verify-email-link="verifyEmailLink"
                 @refresh="loadData"
                 @link-telegram="linkTelegram"
                 @logout="logoutAndGoHome"
@@ -352,6 +354,8 @@ const {
   confirmDecreaseDeviceLimit,
   confirmDeleteDevice,
   linkTelegram,
+  sendEmailLinkCode,
+  verifyEmailLink,
   logoutAndGoHome,
   supportState,
   supportStateError,

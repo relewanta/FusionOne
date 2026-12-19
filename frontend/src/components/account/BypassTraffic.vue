@@ -76,15 +76,22 @@
           <span :style="{ width: displayPercent + '%' }"></span>
         </div>
         <button
-          v-if="view.enabled"
+          v-if="view.enabled && active"
           class="topup-button topup-button-secondary"
           @click="emit('choose')"
         >
           Добавить трафик
         </button>
+        <p
+          v-else-if="view.enabled && !active"
+          class="bypass-note"
+          role="status"
+        >
+          Пакеты доступны при активной платной подписке.
+        </p>
       </template>
       <template v-else>
-        <fieldset v-if="view.enabled && view.packages?.length">
+        <fieldset v-if="active && view.enabled && view.packages?.length">
           <legend class="sr-only">Сколько трафика добавить?</legend>
           <div class="bypass-packs">
             <button
@@ -105,8 +112,10 @@
             </button>
           </div>
         </fieldset>
-        <p v-else class="bypass-note">Продажа пакетов пока недоступна.</p>
-        <p v-if="selected" class="bypass-after-caption">
+        <p v-else-if="active" class="bypass-note">
+          Продажа пакетов пока недоступна.
+        </p>
+        <p v-if="selected && active" class="bypass-after-caption">
           Трафика после активации:
           <strong
             >{{

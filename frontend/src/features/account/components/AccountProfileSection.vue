@@ -39,7 +39,17 @@
           <dl class="ac-detail-list">
             <div>
               <dt>Электронная почта</dt>
-              <dd>{{ profile.user.email || 'Не указана' }}</dd>
+              <dd class="profile-email-value">
+                <span>{{ profile.user.email || 'Не указана' }}</span>
+                <button
+                  v-if="!profile.user.email"
+                  type="button"
+                  class="ac-text-button"
+                  @click="openEmailLink"
+                >
+                  Привязать email
+                </button>
+              </dd>
             </div>
             <div>
               <dt>Telegram</dt>
@@ -106,13 +116,95 @@
       </button>
     </section>
   </div>
+  <AccountDialog
+    v-model="emailDialogOpen"
+    title="Привязать email"
+    :busy="emailBusy"
+  >
+    <form
+      v-if="emailStep === 'email'"
+      class="profile-email-form"
+      @submit.prevent="sendEmailCode"
+    >
+      <label for="account-link-email">Электронная почта</label>
+      <input
+        id="account-link-email"
+        v-model="emailDraft"
+        type="email"
+        name="email"
+        autocomplete="email"
+        inputmode="email"
+        :disabled="emailBusy"
+      />
+      <p v-if="emailError" class="profile-email-error" role="alert">
+        {{ emailError }}
+      </p>
+      <button
+        class="ac-button ac-primary ac-full"
+        type="submit"
+        :disabled="!emailValid || emailBusy"
+        :aria-busy="emailBusy"
+      >
+        {{ emailBusy ? 'Отправляем код…' : 'Получить код' }}
+      </button>
+    </form>
+    <form
+      v-else-if="emailStep === 'code'"
+      class="profile-email-form"
+      @submit.prevent="verifyEmailCode"
+    >
+      <p>Введите код, отправленный на {{ emailDraft.trim() }}.</p>
+      <label for="account-link-code">Код подтверждения</label>
+      <input
+        id="account-link-code"
+        v-model="emailCode"
+        type="text"
+        name="one-time-code"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        maxlength="6"
+        :disabled="emailBusy"
+        @input="emailCode = emailCode.replace(/\D/g, '').slice(0, 6)"
+      />
+      <p v-if="emailError" class="profile-email-error" role="alert">
+        {{ emailError }}
+      </p>
+      <button
+        class="ac-button ac-primary ac-full"
+        type="submit"
+        :disabled="emailCode.length !== 6 || emailBusy"
+        :aria-busy="emailBusy"
+      >
+        {{ emailBusy ? 'Проверяем код…' : 'Подтвердить email' }}
+      </button>
+      <button
+        type="button"
+        class="ac-text-button"
+        :disabled="emailBusy"
+        @click="backToEmail"
+      >
+        Изменить email
+      </button>
+    </form>
+    <div v-else class="profile-email-form">
+      <p role="status">{{ emailDone }}</p>
+      <button
+        class="ac-button ac-primary ac-full"
+        type="button"
+        @click="emailDialogOpen = false"
+      >
+        Готово
+      </button>
+    </div>
+  </AccountDialog>
 </template>
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import AppIcon from '@/miniapp/components/AppIcon.vue'
 import SiteLink from '@/components/SiteLink.vue'
 import PwaInstallButton from '@/components/pwa/PwaInstallButton.vue'
-defineEmits(['refresh', 'link-telegram', 'logout', 'billing'])
+import AccountDialog from '@/components/account/AccountDialog.vue'
+const emit = defineEmits(['refresh', 'link-telegram', 'logout', 'billing'])
 import AccountTools from '@/components/account/AccountTools.vue'
 import NotificationPreferences from '@/components/account/NotificationPreferences.vue'
 import { useFusionTheme } from '@/composables/useFusionTheme'
@@ -121,8 +213,65 @@ const props = defineProps({
   profile: { type: Object, required: true },
   r1: Boolean,
   actionLoading: Boolean,
+  sendEmailLinkCode: { type: Function, required: true },
+  verifyEmailLink: { type: Function, required: true },
   legalConfig: { type: Object, default: () => ({}) },
 })
+const emailDialogOpen = ref(false)
+const emailStep = ref('email')
+const emailDraft = ref('')
+const emailCode = ref('')
+const emailBusy = ref(false)
+const emailError = ref('')
+const emailDone = ref('')
+const emailValid = computed(() =>
+  /^\S+@\S+\.\S+$/.test(emailDraft.value.trim()),
+)
+function openEmailLink() {
+  if (props.profile.user.email || emailBusy.value) return
+  emailDraft.value = ''
+  emailCode.value = ''
+  emailError.value = ''
+  emailStep.value = 'email'
+  emailDialogOpen.value = true
+}
+function backToEmail() {
+  emailStep.value = 'email'
+  emailCode.value = ''
+  emailError.value = ''
+}
+async function sendEmailCode() {
+  if (!emailValid.value || emailBusy.value) return
+  emailBusy.value = true
+  emailError.value = ''
+  try {
+    await props.sendEmailLinkCode(emailDraft.value.trim())
+    emailStep.value = 'code'
+  } catch (error) {
+    emailError.value = error.message || 'Не удалось отправить код'
+  } finally {
+    emailBusy.value = false
+  }
+}
+async function verifyEmailCode() {
+  if (emailCode.value.length !== 6 || emailBusy.value) return
+  emailBusy.value = true
+  emailError.value = ''
+  try {
+    const response = await props.verifyEmailLink(
+      emailDraft.value.trim(),
+      emailCode.value,
+    )
+    emailDone.value =
+      response.data?.message || 'Email успешно привязан к аккаунту.'
+    emailStep.value = 'done'
+    emit('refresh')
+  } catch (error) {
+    emailError.value = error.message || 'Не удалось подтвердить код'
+  } finally {
+    emailBusy.value = false
+  }
+}
 const legalDocuments = computed(() =>
   [
     {
@@ -255,6 +404,38 @@ const legalDocuments = computed(() =>
 .profile-account {
   min-width: 0;
   padding: 4px 18px 18px;
+}
+.profile-email-value {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+.profile-email-form {
+  display: grid;
+  gap: 12px;
+  min-width: min(440px, 72vw);
+  padding-bottom: 12px;
+}
+.profile-email-form label {
+  color: var(--m-muted);
+  font-size: 13px;
+}
+.profile-email-form input {
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--m-line-strong);
+  border-radius: 10px;
+  background: var(--m-surface-2);
+  color: var(--m-text);
+}
+.profile-email-form input:focus-visible {
+  outline: 2px solid var(--m-link);
+  outline-offset: 2px;
+}
+.profile-email-error {
+  margin: 0;
+  color: var(--m-danger, #e59aa5);
+  font-size: 13px;
 }
 .profile-account .ac-detail-list > div {
   padding: 14px 0;

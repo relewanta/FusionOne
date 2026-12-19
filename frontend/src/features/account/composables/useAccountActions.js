@@ -62,6 +62,8 @@ export function useAccountActions({
       const { data } = await userApi.getTelegramLink()
       if (data.link) window.location.href = data.link
     })
+  const sendEmailLinkCode = (email) => userApi.sendEmailLinkCode(email)
+  const verifyEmailLink = (email, code) => userApi.verifyEmailLink(email, code)
   const applyPromo = () => {
     if (!promo.value.trim()) return
     return run(async () => {
@@ -151,6 +153,8 @@ export function useAccountActions({
     deviceDecreaseOpen,
     executeConfirm,
     linkTelegram,
+    sendEmailLinkCode,
+    verifyEmailLink,
     applyPromo,
     pay,
     confirmBuyDeviceSlot,
