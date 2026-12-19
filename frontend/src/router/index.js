@@ -1,4 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { createUserRouteGuard } from '@/app/userRouteGuard'
+import { useUserAuth } from '@/composables/useUserAuth'
 
 const routes = [
   {
@@ -46,11 +48,13 @@ const routes = [
   {
     path: '/onboarding',
     name: 'Onboarding',
+    meta: { requiresUser: true },
     component: () => import('@/views/OnboardingView.vue'),
   },
   {
     path: '/dashboard',
     name: 'Dashboard',
+    meta: { requiresUser: true },
     component: () => import('@/views/DashboardView.vue'),
   },
   {
@@ -87,5 +91,8 @@ const router = createRouter({
     return saved || (to.path !== from.path ? { top: 0 } : undefined)
   },
 })
+
+const { validateSession } = useUserAuth()
+router.beforeEach(createUserRouteGuard(validateSession))
 
 export default router
