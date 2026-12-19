@@ -21,11 +21,7 @@
                 v-if="profile.has_active_vpn"
                 :value="formatDate(profile.user.expire_at) || '—'"
               />
-              <template v-else>{{
-                profile.user.expire_at
-                  ? 'Подписка закончилась'
-                  : 'Выберите подписку'
-              }}</template>
+              <template v-else>{{ inactiveSubscriptionLabel }}</template>
             </h2>
             <p v-if="!profile.has_active_vpn" class="ac-capacity">
               Выберите срок подписки, чтобы подключиться.
@@ -43,7 +39,9 @@
             class="ac-subscription-device-summary"
             type="button"
             @click="
-              devices.length ? $emit('devices') : $emit('navigate', 'connect')
+              registeredDeviceCount
+                ? $emit('devices')
+                : $emit('navigate', 'connect')
             "
           >
             <AppIcon
@@ -52,24 +50,24 @@
               class="ac-subscription-device-mark"
             />
             <span class="ac-subscription-device-copy">
-              <strong>{{
-                devices.length ? 'Устройства' : 'Устройства не подключены'
-              }}</strong>
-              <small>{{
-                devices.length ? deviceNames : 'Нажмите, чтобы начать настройку'
-              }}</small>
+              <strong>{{ deviceSummaryTitle }}</strong>
+              <small>{{ deviceSummaryDescription }}</small>
             </span>
-            <span v-if="devices.length" class="ac-subscription-device-count">
-              {{ devices.length }} /
+            <span v-if="devicesLoaded" class="ac-subscription-device-count">
+              {{ registeredDeviceCount }} /
               {{ Number(profile.user.devices_count || 0) }}
             </span>
           </button>
+          <p v-if="devicesError" class="ac-device-error" role="alert">
+            Не удалось загрузить устройства.
+            <button type="button" @click="$emit('refresh')">Повторить</button>
+          </p>
         </div>
       </section>
       <section class="ac-home-details" aria-label="Обходной трафик">
         <BypassTraffic
           compact
-          :active="profile.has_active_vpn"
+          :active="canPurchaseBypass"
           @choose="$emit('traffic')"
         />
       </section>
@@ -83,18 +81,60 @@ import AppIcon from '@/miniapp/components/AppIcon.vue'
 const props = defineProps({
   profile: { type: Object, required: true },
   devices: { type: Array, default: () => [] },
+  devicesCount: { type: Number, default: null },
+  devicesLoaded: Boolean,
+  devicesError: { type: [Object, String], default: null },
 })
 defineEmits(['renew', 'traffic', 'devices', 'navigate', 'refresh', 'support'])
 import AnimatedNumber from '@/miniapp/components/AnimatedNumber.vue'
 import BypassTraffic from '@/components/account/BypassTraffic.vue'
 import { formatShortDate as formatDate } from '@/shared/lib/format'
+import { hasPaidSubscription } from '../model/access'
+import { subscriptionState } from '../model/access'
 
+const canPurchaseBypass = computed(() => hasPaidSubscription(props.profile))
+const inactiveSubscriptionLabel = computed(
+  () =>
+    ({
+      expired: 'Подписка закончилась',
+      paused: 'Доступ приостановлен',
+      unavailable: 'Доступ не активен',
+      none: 'Выберите подписку',
+    })[subscriptionState(props.profile)] || 'Доступ не активен',
+)
+const deviceSummaryTitle = computed(() => {
+  if (!props.devicesLoaded) return 'Устройства'
+  return registeredDeviceCount.value ? 'Устройства' : 'Устройства не подключены'
+})
+const deviceSummaryDescription = computed(() => {
+  if (props.devicesError) return 'Список временно недоступен'
+  if (!props.devicesLoaded) return 'Загружаем список устройств…'
+  return registeredDevices.value.length
+    ? deviceNames.value
+    : 'Нажмите, чтобы начать настройку'
+})
+
+const registeredDevices = computed(() =>
+  props.devices.filter(
+    (device) => !device.state || device.state === 'registered',
+  ),
+)
+const registeredDeviceCount = computed(
+  () => props.devicesCount ?? registeredDevices.value.length,
+)
 const deviceNames = computed(() =>
   [
-    ...props.devices
+    ...registeredDevices.value
       .slice(0, 2)
-      .map((device) => device.Name || device.name || 'Устройство'),
-    ...(props.devices.length > 2 ? [`+${props.devices.length - 2}`] : []),
+      .map(
+        (device) =>
+          device.Name ||
+          device.name ||
+          (device.slot ? `Устройство ${device.slot}` : 'Устройство'),
+      ),
+    ...(registeredDeviceCount.value > 2
+      ? [`+${registeredDeviceCount.value - 2}`]
+      : []),
   ].join(' · '),
 )
 </script>

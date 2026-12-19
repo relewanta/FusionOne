@@ -1,5 +1,23 @@
 # Frontend Engineering and QA Rules
 
+## Product work priorities
+
+- Prioritize a working product, simplicity, and reliability. The existing design is approved.
+- Do not run UI/UX audits, redesign, or visual polish unless directly requested. Change the interface only to fix a functional defect or implement necessary functionality.
+- Keep architecture simple. Do not rewrite working code or add abstractions, dependencies, documents, or plans without a concrete need.
+- Save Codex time and usage by doing focused work and avoiding repeated checks without a specific reason.
+- For product verification, follow user flows from the frontend through the API and PostgreSQL to the relevant integration. Use existing isolated test mechanisms; do not make real production, payment, VPN-panel, email, Telegram, or legal-publication changes.
+- Use canonical R1 behavior and existing tests. Add focused regression tests for fixed defects.
+- Save coherent Git changes as work progresses. Publish one final agreed image pair with `promote=false` only after requested full QA; do not publish per fix or update production unless requested.
+
+## Current development and production workflow
+
+- Develop only in `/root/FusionOne`, the current `relewanta/FusionOne` repository. The archived FusionOne repository and other legacy checkouts are not development sources.
+- Run heavy builds and FULL QA in GitHub Actions. Use local checks only for targeted, lightweight development feedback.
+- Production runs ready, verified Docker images published by GitHub Actions. Update production only with the official `docker-compose.yml` workflow (`docker compose pull && docker compose up -d`).
+- Automatic production backups run through the official Docker Compose backup service.
+- Keep the current production setup and rollback resources available. Do not return to the previous deployment architecture or replace the official Compose workflow.
+
 ## Project context
 
 - The frontend is Vue 3 + Vite with public, account, Telegram Mini App, and admin entry points. Keep the existing stack and module boundaries.
@@ -15,7 +33,7 @@ Select the smallest mode that fits the change. Escalate for shared components, g
 | --- | --- | --- |
 | FAST | Isolated change or local fix | Targeted ESLint and Prettier on changed files; related Node unit or Vitest tests. |
 | STANDARD | New component, page, feature, or substantial change | Full ESLint and format checks; tests related to the change. |
-| FULL | Release, broad design-system/architecture change, high-risk cross-cutting change, or direct request | All Node unit tests and Vitest, full lint and format checks, production build, and browser-free PWA checks. |
+| FULL | Release, broad design-system/architecture change, high-risk cross-cutting change, or direct request | Run all Node unit tests and Vitest, full lint and format checks, production build, and browser-free PWA checks in GitHub Actions. |
 
 Run commands from `frontend/`:
 
@@ -27,11 +45,9 @@ npm run qa:full
 
 FAST accepts repeated `--file` values and optional `--unit` test paths under `tests/unit/` or `tests/vitest/`. STANDARD accepts optional related `--unit` paths. FULL needs no arguments.
 
-## UI code review
+## Functional interface changes
 
-For UI changes, use relevant installed Skills and inspect the changed code and its direct dependencies. Assess visual hierarchy, consistency with the design system, responsive CSS at narrow and wide layouts, semantic HTML, keyboard/focus behavior, accessible names and states, color usage, loading/empty/error states, interactive state transitions, and Vue component boundaries. Use UI/UX Pro Max for design-system and UX work, Frontend Design for composition, Web Design Guidelines for review, and Vue Skills for Vue architecture or testing. Do not claim browser-based visual or functional verification unless it was actually performed.
-
-Target WCAG 2.2 AA in implementation: landmarks and heading order, keyboard access, visible focus, associated form labels, accessible names/states, meaningful image alternatives, and status that does not rely on color alone. Aim for 4.5:1 normal-text contrast and 3:1 large-text/control contrast.
+Do not audit or polish the interface. When a functional fix requires a UI change, keep the current design and module boundaries, and verify only the affected behavior, loading/error/empty states, and accessibility of the changed controls. Do not claim browser-based verification unless it was performed.
 
 ## Tools and resources
 
@@ -42,7 +58,7 @@ Target WCAG 2.2 AA in implementation: landmarks and heading order, keyboard acce
 - Run heavy checks sequentially. Check available memory and disk space before heavy operations.
 - Reuse one persistent Go build cache and one Go module cache across stages. Do not create per-stage caches.
 - Remove temporary test containers after checks. Preserve production volumes, backups, and rollback images.
-- Prefer GitHub Actions for heavy builds when possible.
+- Run heavy builds and full QA in GitHub Actions; keep local QA targeted and lightweight.
 - Run independent lightweight checks in parallel when safe. Do not overlap a production build with other heavy work on a constrained host.
 - Do not add browser automation or auditing tools. Keep the existing browser-free checks; obsolete browser test archives and helpers are not part of the active QA path.
 

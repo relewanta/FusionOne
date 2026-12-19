@@ -75,7 +75,9 @@
       </div>
       <AccountTools
         :user-id="String(profile.user.id || '')"
+        :r1="r1"
         @changed="$emit('refresh')"
+        @orders="$emit('billing')"
       />
     </section>
 
@@ -110,13 +112,14 @@ import { computed } from 'vue'
 import AppIcon from '@/miniapp/components/AppIcon.vue'
 import SiteLink from '@/components/SiteLink.vue'
 import PwaInstallButton from '@/components/pwa/PwaInstallButton.vue'
-defineEmits(['refresh', 'link-telegram', 'logout'])
+defineEmits(['refresh', 'link-telegram', 'logout', 'billing'])
 import AccountTools from '@/components/account/AccountTools.vue'
 import NotificationPreferences from '@/components/account/NotificationPreferences.vue'
 import { useFusionTheme } from '@/composables/useFusionTheme'
 const { isDark, toggle: toggleTheme } = useFusionTheme()
 const props = defineProps({
   profile: { type: Object, required: true },
+  r1: Boolean,
   actionLoading: Boolean,
   legalConfig: { type: Object, default: () => ({}) },
 })

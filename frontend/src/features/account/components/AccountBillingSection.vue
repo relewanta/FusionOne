@@ -1,5 +1,12 @@
 <template>
-  <R1PurchaseFlow v-if="r1" :owner="profile.user.id" channel="web" />
+  <div v-if="configError" class="ac-card ac-empty" role="alert">
+    <h2>Настройки покупки недоступны</h2>
+    <p>Проверьте соединение и повторите загрузку перед оформлением заказа.</p>
+    <button class="ac-button ac-secondary" @click="$emit('refresh')">
+      Повторить загрузку
+    </button>
+  </div>
+  <R1PurchaseFlow v-else-if="r1" :owner="profile.user.id" channel="web" />
   <template v-else>
     <div class="ac-purchase-tabs" aria-label="Тип покупки">
       <button
@@ -10,7 +17,7 @@
       </button>
       <button
         :aria-pressed="purchaseTarget === 'bypass'"
-        :disabled="!profile.has_active_vpn || !profile.has_bought"
+        :disabled="!canPurchaseBypass"
         @click="purchaseTarget = 'bypass'"
       >
         Обходной трафик
@@ -18,7 +25,7 @@
     </div>
     <BypassTraffic
       v-if="purchaseTarget === 'bypass'"
-      :active="profile.has_active_vpn && profile.has_bought"
+      :active="canPurchaseBypass"
       @renew="purchaseTarget = 'subscription'"
     />
     <template v-else>
@@ -118,8 +125,9 @@ const props = defineProps({
   actionLoading: Boolean,
   loading: Boolean,
   loadError: Boolean,
+  configError: { type: [Object, String], default: null },
 })
-defineEmits(['navigate', 'promo', 'pay'])
+defineEmits(['navigate', 'promo', 'pay', 'refresh'])
 import { computed } from 'vue'
 import AnimatedNumber from '@/miniapp/components/AnimatedNumber.vue'
 import BypassTraffic from '@/components/account/BypassTraffic.vue'
@@ -130,12 +138,14 @@ import {
   promoDiscountForTariff,
   promoDiscountSummary,
 } from '@/features/billing/model/pricing'
+import { hasPaidSubscription } from '../model/access'
 const selectedTariffId = defineModel('selectedTariffId')
 const promo = defineModel('promo', { type: String, default: '' })
 const purchaseTarget = defineModel('purchaseTarget', {
   type: String,
   default: 'subscription',
 })
+const canPurchaseBypass = computed(() => hasPaidSubscription(props.profile))
 const selectedTariff = computed(() =>
   props.activeTariffs.find((t) => t.id === selectedTariffId.value),
 )

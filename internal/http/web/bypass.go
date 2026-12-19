@@ -16,6 +16,10 @@ import (
 )
 
 func (h *Handler) HandleBypass(w http.ResponseWriter, r *http.Request) {
+	if h.r1Quotes != nil {
+		h.HandleR1Bypass(w, r)
+		return
+	}
 	id, err := h.resolveUserID(r.Context(), middleware.GetUserClaims(r.Context()))
 	if err != nil {
 		httputil.RespondError(w, 401, "Unauthorized")

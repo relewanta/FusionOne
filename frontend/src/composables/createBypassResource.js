@@ -38,7 +38,14 @@ export function createBypassResource(getData) {
       try {
         const { data } = await getData({ signal: controller.signal })
         if (disposed || epoch !== generation) return
-        if (!data || typeof data.enabled !== 'boolean')
+        if (
+          !data ||
+          typeof data.enabled !== 'boolean' ||
+          !['purchased_bytes', 'used_bytes', 'remaining_bytes'].every(
+            (key) => Number.isFinite(data[key]) && data[key] >= 0,
+          ) ||
+          !Array.isArray(data.packages)
+        )
           throw Error('Не удалось загрузить трафик')
         view.value = data
         error.value = ''

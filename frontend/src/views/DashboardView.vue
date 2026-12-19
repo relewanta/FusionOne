@@ -56,15 +56,16 @@
                   : supportState.unread_count
               }}</span
             ><span
-              v-if="item.id === 'devices' && profile"
+              v-if="item.id === 'devices' && devicesLoaded"
               class="ac-nav-count"
-              >{{ devices.length }}</span
+              >{{ devicesCount }}</span
             ></router-link
           >
         </nav>
         <div class="ac-sidebar-bottom">
           <SiteLink site="landing" to="/" class="ac-text-button"
-            >На сайт</SiteLink>
+            >На сайт</SiteLink
+          >
         </div>
       </aside>
       <div class="ac-workspace">
@@ -112,7 +113,10 @@
               </button>
             </p>
             <Transition name="support-alert" appear>
-              <div v-if="supportState.unread_count" class="support-notification-wrap">
+              <div
+                v-if="supportState.unread_count"
+                class="support-notification-wrap"
+              >
                 <button
                   class="support-notification"
                   type="button"
@@ -122,7 +126,10 @@
                     <strong>
                       Поддержка ответила
                       <span
-                        :key="supportState.latest_message_id || supportState.unread_count"
+                        :key="
+                          supportState.latest_message_id ||
+                          supportState.unread_count
+                        "
                         class="support-unread-count"
                       >
                         {{
@@ -160,6 +167,9 @@
                 v-if="section === 'overview'"
                 :profile="profile"
                 :devices="devices"
+                :devices-count="devicesCount"
+                :devices-loaded="devicesLoaded"
+                :devices-error="devicesError"
                 @renew="renewSubscription"
                 @traffic="openTraffic"
                 @devices="go('devices')"
@@ -169,7 +179,9 @@
                 v-else-if="section === 'connect'"
                 :profile="profile"
                 :vpn-apps="vpnApps"
+                :config-error="configError"
                 @navigate="go"
+                @refresh="loadData"
               />
               <AccountBillingSection
                 v-else-if="section === 'billing'"
@@ -179,6 +191,7 @@
                 :profile="profile"
                 :active-tariffs="activeTariffs"
                 :r1="r1Checkout"
+                :config-error="configError"
                 :action-loading="actionLoading"
                 :loading="loading"
                 :load-error="loadError"
@@ -190,6 +203,9 @@
                 v-else-if="section === 'devices'"
                 :profile="profile"
                 :devices="devices"
+                :devices-loaded="devicesLoaded"
+                :devices-error="devicesError"
+                :config-error="configError"
                 :current-tariff="currentTariff"
                 :r1="r1Checkout"
                 :can-decrease-device-limit="canDecreaseDeviceLimit"
@@ -198,6 +214,7 @@
                 @buy="confirmBuyDeviceSlot"
                 @decrease="confirmDecreaseDeviceLimit"
                 @unbind="confirmDeleteDevice"
+                @refresh="loadData"
               />
               <AccountHelpSection
                 v-else-if="section === 'help'"
@@ -210,11 +227,13 @@
               <AccountProfileSection
                 v-else-if="section === 'profile'"
                 :profile="profile"
+                :r1="r1Checkout"
                 :legal-config="legalConfig"
                 :action-loading="actionLoading"
                 @refresh="loadData"
                 @link-telegram="linkTelegram"
                 @logout="logoutAndGoHome"
+                @billing="go('billing')"
               />
             </div>
           </template>
@@ -238,7 +257,9 @@
                 >{{ item.label
                 }}<span
                   v-if="item.id === 'help' && supportState.unread_count"
-                  :key="supportState.latest_message_id || supportState.unread_count"
+                  :key="
+                    supportState.latest_message_id || supportState.unread_count
+                  "
                   class="support-nav-dot"
                   aria-label="Есть непрочитанные ответы"
                 ></span></span
@@ -306,6 +327,10 @@ const {
   accountFaqEnabled,
   profile,
   devices,
+  devicesCount,
+  devicesLoaded,
+  devicesError,
+  configError,
   activeTariffs,
   vpnApps,
   loading,

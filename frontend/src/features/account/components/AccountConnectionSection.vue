@@ -1,5 +1,12 @@
 <template>
-  <div v-if="!profile.has_active_vpn" class="ac-card ac-empty">
+  <div v-if="configError" class="ac-card ac-empty" role="alert">
+    <h2>Инструкции пока недоступны</h2>
+    <p>Не удалось загрузить настройки подключения. Повторите загрузку.</p>
+    <button class="ac-button ac-secondary" @click="$emit('refresh')">
+      Повторить загрузку
+    </button>
+  </div>
+  <div v-else-if="!profile.has_active_vpn" class="ac-card ac-empty">
     <AppIcon name="lock" :size="36" />
     <h2>Нужна активная подписка</h2>
     <p>
@@ -26,7 +33,8 @@ const route = useRoute()
 defineProps({
   profile: { type: Object, required: true },
   vpnApps: { type: Array, default: () => [] },
+  configError: { type: [Object, String], default: null },
 })
-defineEmits(['navigate'])
+defineEmits(['navigate', 'refresh'])
 import ConnectionSetup from '@/components/account/ConnectionSetup.vue'
 </script>

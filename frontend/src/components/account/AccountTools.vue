@@ -1,6 +1,11 @@
 <template>
   <section class="account-tools" aria-label="Платежи и безопасность">
+    <div v-if="r1" class="tools-body r1-history-link">
+      <p>История заказов и их статусы доступны в разделе покупок.</p>
+      <button type="button" @click="$emit('orders')">Открыть покупки</button>
+    </div>
     <AnimatedDisclosure
+      v-if="!r1"
       v-model="historyExpanded"
       card
       icon="credit-card"
@@ -29,13 +34,13 @@
             </div>
             <p class="payment-description">
               <span>
-              {{
-                p.target === 'buy_device'
-                  ? 'Устройство'
-                  : p.target.startsWith('bypass:')
-                    ? 'Обходной трафик'
-                    : 'Подписка'
-              }}
+                {{
+                  p.target === 'buy_device'
+                    ? 'Устройство'
+                    : p.target.startsWith('bypass:')
+                      ? 'Обходной трафик'
+                      : 'Подписка'
+                }}
               </span>
               <span class="payment-amount">{{ money(p.amount) }} ₽</span>
             </p>
@@ -77,7 +82,11 @@
           ><input v-model="confirmed" type="checkbox" /><span
             >Я готов заново добавить подписку на своих устройствах</span
           ></label
-        ><button class="tools-rotate" :disabled="!confirmed || rotating" @click="rotate">
+        ><button
+          class="tools-rotate"
+          :disabled="!confirmed || rotating"
+          @click="rotate"
+        >
           {{ rotating ? 'Меняем ссылку…' : 'Заменить ссылку подписки' }}
         </button>
         <p v-if="rotationMessage" role="status">{{ rotationMessage }}</p>
@@ -89,20 +98,26 @@
 import { ref, watch } from 'vue'
 import { userApi } from '@/api'
 import AnimatedDisclosure from '@/miniapp/components/AnimatedDisclosure.vue'
-const props = defineProps({ userId: { type: String, default: '' } })
+const props = defineProps({
+  userId: { type: String, default: '' },
+  r1: Boolean,
+})
 const historyExpanded = ref(false)
+let historyGeneration = 0
 watch(
   () => props.userId,
   () => {
+    historyGeneration++
     payments.value = []
     loaded.value = false
     historyError.value = ''
+    loading.value = false
     confirmed.value = false
     rotationMessage.value = ''
     historyExpanded.value = false
   },
 )
-const emit = defineEmits(['changed'])
+const emit = defineEmits(['changed', 'orders'])
 const loading = ref(false),
   historyError = ref(''),
   payments = ref([]),
@@ -123,18 +138,22 @@ const status = (v) =>
   })[v] || 'Проверяется'
 async function loadHistory() {
   if (loading.value) return
+  const generation = ++historyGeneration
+  const owner = props.userId
   loading.value = true
   historyError.value = ''
   try {
-    const owner = props.userId
     const { data } = await userApi.getPayments()
-    if (owner !== props.userId) return
-    payments.value = Array.isArray(data) ? data : []
+    if (generation !== historyGeneration || owner !== props.userId) return
+    if (!Array.isArray(data))
+      throw new Error('Сервер вернул неверную историю платежей')
+    payments.value = data
     loaded.value = true
   } catch (e) {
-    historyError.value = e.message
+    if (generation === historyGeneration && owner === props.userId)
+      historyError.value = e.message
   } finally {
-    loading.value = false
+    if (generation === historyGeneration) loading.value = false
   }
 }
 watch(historyExpanded, (open) => {
@@ -278,7 +297,7 @@ small {
   font-weight: 850;
 }
 .payment-date {
-  letter-spacing: -.025em;
+  letter-spacing: -0.025em;
 }
 .payment-status {
   padding: 5px 9px;
@@ -354,12 +373,15 @@ small {
   font-weight: 850;
 }
 .tools-body .tools-rotate:disabled {
-  opacity: .58;
+  opacity: 0.58;
 }
 @media (prefers-reduced-motion: no-preference) {
   .tools-body .tools-rotate,
   .tools-body .payment-open-invoice {
-    transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+    transition:
+      transform 150ms ease,
+      box-shadow 150ms ease,
+      background-color 150ms ease;
   }
   .tools-body .tools-rotate:hover:not(:disabled) {
     background: #d1e77b;

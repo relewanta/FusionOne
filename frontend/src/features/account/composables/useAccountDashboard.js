@@ -7,6 +7,7 @@ import { useToast } from '@/composables/useToast'
 import { useUserAuth } from '@/composables/useUserAuth'
 import { useSiteUrls } from '@/composables/useSiteUrls'
 import { createAccountResource } from './createAccountResource'
+import { provideBypassData } from '@/composables/useBypassData'
 import { useAccountNavigation } from './useAccountNavigation'
 import { useAccountActions } from './useAccountActions'
 import { useAccountSupport } from './useAccountSupport'
@@ -25,7 +26,17 @@ export function useAccountDashboard() {
     getDevices: userApi.getDevices,
     getConfig: webApi.getConfig,
   })
-  const { profile, devices, config, loading } = resource
+  const {
+    profile,
+    devices,
+    devicesCount,
+    devicesLoaded,
+    devicesError,
+    config,
+    configError,
+    loading,
+  } = resource
+  provideBypassData(computed(() => profile.value?.user?.id || ''))
   const { preparing: trialPreparing, status: trialPreparationStatus } =
     useTrialPreparation(profile)
   useTrialRefresh(
@@ -77,7 +88,7 @@ export function useAccountDashboard() {
     syncNotificationTimezone(profile.value.user.id)
     if (resource.partialErrors.value.length)
       showToast(
-        'Часть данных временно недоступна. Показаны последние загруженные значения.',
+        'Некоторые данные кабинета временно недоступны. Подробности и повторная загрузка доступны в соответствующем разделе.',
         true,
       )
     if (
@@ -150,6 +161,10 @@ export function useAccountDashboard() {
     ),
     profile,
     devices,
+    devicesCount,
+    devicesLoaded,
+    devicesError,
+    configError,
     activeTariffs,
     vpnApps,
     loading,
