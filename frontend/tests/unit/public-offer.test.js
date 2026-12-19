@@ -103,7 +103,7 @@ test('social metadata uses configured root only and clears unknown canonical ori
   })
   assert.equal(m.url, 'https://example.test/')
   assert.equal(m.image, 'https://example.test/logo.png')
-  assert.match(m.description, /три включённых/)
+  assert.match(m.description, /информация о доступных предложениях/)
   assert.equal(landingMetadata('VPN', {}).url, '')
   assert.equal(
     landingMetadata('VPN', { landing_url: 'https://user:secret@example.test' })
