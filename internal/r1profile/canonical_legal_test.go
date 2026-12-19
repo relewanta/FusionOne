@@ -50,6 +50,34 @@ func TestCanonicalApprovedLegalAndPaidConsentOwnerSQL(t *testing.T) {
 	changed.Terms += " changed"
 	require.Equal(t, 403, f.request("POST", "/api/admin/legal/publication", request(changed), owner).Code)
 	require.Equal(t, 200, f.request("POST", "/api/admin/legal/publication", request(bundle), owner).Code)
+
+	// Consent is an active R1 endpoint that can queue the initial trial. Without
+	// benefit_configuration it must fail closed and create neither consent nor
+	// a pending trial.
+	userCookie, _ := f.mini(t, 95002)
+	userConsent, err := json.Marshal(map[string]string{"version": approval.Version, "source": "web"})
+	require.NoError(t, err)
+	consentResponse := f.request("POST", "/api/user/agreements/accept", string(userConsent), userCookie)
+	require.Equal(t, 503, consentResponse.Code, consentResponse.Body.String())
+	var userID string
+	require.NoError(t, f.f.DB.QueryRow(`SELECT id FROM users WHERE telegram_id=95002`).Scan(&userID))
+	var consents, trials, trialPeriods int
+	require.NoError(t, f.f.DB.QueryRow(`SELECT (SELECT count(*) FROM benefit_consents WHERE user_id=$1),(SELECT count(*) FROM benefit_trials WHERE user_id=$1),(SELECT count(*) FROM access_periods WHERE user_id=$1 AND source_kind='trial')`, userID).Scan(&consents, &trials, &trialPeriods))
+	require.Zero(t, consents)
+	require.Zero(t, trials)
+	require.Zero(t, trialPeriods)
+
+	// Even a pending row from before the configuration disappeared cannot be
+	// consumed by the R1 worker: its due query requires the configuration row.
+	_, err = f.f.DB.Exec(`INSERT INTO benefit_consents(user_id,version,source,accepted_at) VALUES($1,$2,'web',NOW())`, userID, approval.Version)
+	require.NoError(t, err)
+	_, err = f.f.DB.Exec(`INSERT INTO benefit_trials(user_id,consent_version,days,policy_snapshot,state,created_at,next_attempt_at) VALUES($1,$2,3,'{"id":"10000000-0000-4000-8000-000000000101","revision":1,"included_devices":3,"squad_uuids":["10000000-0000-4000-8000-000000000102"]}','pending',NOW(),NOW()-INTERVAL '1 minute')`, userID, approval.Version)
+	require.NoError(t, err)
+	require.NoError(t, f.startup.auth.benefits.Run(t.Context(), 20))
+	require.NoError(t, f.f.DB.QueryRow(`SELECT (SELECT count(*) FROM access_periods WHERE user_id=$1 AND source_kind='trial'),(SELECT count(*) FROM benefit_trials WHERE user_id=$1 AND state='pending')`, userID).Scan(&trialPeriods, &trials))
+	require.Zero(t, trialPeriods)
+	require.Equal(t, 1, trials)
+
 	consent, _ := json.Marshal(map[string]string{"id": uuid.NewString(), "reason": "fixture_paid_consent"})
 	_, err = f.f.DB.Exec(`UPDATE inbound_policy_checks SET state='unknown'`)
 	require.NoError(t, err)
@@ -62,6 +90,34 @@ func TestCanonicalApprovedLegalAndPaidConsentOwnerSQL(t *testing.T) {
 	require.NoError(t, f.f.DB.QueryRow(`SELECT trial_enabled,trial_days FROM benefit_configuration WHERE singleton`).Scan(&enabled, &days))
 	require.False(t, enabled)
 	require.Zero(t, days)
+
+	trialState := f.request("GET", "/api/admin/trial-switch", "", owner)
+	require.Equal(t, 200, trialState.Code, trialState.Body.String())
+	require.Contains(t, trialState.Body.String(), `"enabled":false`)
+	var switchState struct {
+		Enabled  bool  `json:"enabled"`
+		Revision int64 `json:"revision"`
+	}
+	require.NoError(t, json.Unmarshal(trialState.Body.Bytes(), &switchState))
+	body, err := json.Marshal(map[string]any{
+		"id": uuid.NewString(), "enabled": false, "revision": switchState.Revision,
+	})
+	require.NoError(t, err)
+	updated := f.request("POST", "/api/admin/trial-switch", string(body), owner)
+	require.Equal(t, 204, updated.Code, updated.Body.String())
+	var revision int64
+	require.NoError(t, f.f.DB.QueryRow(`SELECT trial_enabled,revision FROM benefit_configuration WHERE singleton`).Scan(&enabled, &revision))
+	require.False(t, enabled)
+	require.EqualValues(t, switchState.Revision+1, revision)
+
+	restarted, err := NewStartup(t.Context(), f.cfg)
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, restarted.close()) })
+	f.startup = restarted
+	trialState = f.request("GET", "/api/admin/trial-switch", "", owner)
+	require.Equal(t, 200, trialState.Code, trialState.Body.String())
+	require.Contains(t, trialState.Body.String(), `"enabled":false`)
+	require.Contains(t, trialState.Body.String(), `"revision":2`)
 }
 
 // Publication/configuration authority is synthetic fixture-only; no public

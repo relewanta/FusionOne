@@ -876,7 +876,6 @@
       class="section-content sales-section"
       aria-label="Управление продажами"
     >
-      <TrialSwitch />
       <p
         v-if="!salesPolicies.length"
         class="sales-control-unavailable"
@@ -1009,7 +1008,6 @@
 </template>
 
 <script setup>
-import TrialSwitch from './TrialSwitch.vue'
 import { computed, ref, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { adminUsersApi } from '@/api'

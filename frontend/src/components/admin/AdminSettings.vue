@@ -71,14 +71,7 @@
             aria-label="Параметры выбранного раздела"
             class="ad-stack"
           >
-            <RegistrationSettings
-              v-if="activeCategory === 'registration'"
-              v-model:settings="settings"
-              :tariffs="trialTariffs"
-              :tariffs-loading="trialTariffsLoading"
-              :tariffs-error="trialTariffsError"
-              @reload="loadTrialTariffs"
-            />
+            <RegistrationSettings v-if="activeCategory === 'registration'" />
             <IntegrationSetup
               v-else-if="activeCategory === 'integrations'"
               :links="integrationLinks"
@@ -89,7 +82,10 @@
             >
               <R1FinancialSummary :show-report="false" />
             </section>
-            <section v-else-if="activeCategory === 'security'" class="ad-stack settings-category">
+            <section
+              v-else-if="activeCategory === 'security'"
+              class="ad-stack settings-category"
+            >
               <h2>Безопасность и история действий</h2>
               <nav class="ad-settings-subnav" aria-label="Безопасность">
                 <button
@@ -117,7 +113,10 @@
               <h2>Обслуживание</h2>
               <AdminOperations embedded section-only="maintenance" />
             </section>
-            <div v-else-if="activeCategory === 'brand'" class="ad-stack settings-category">
+            <div
+              v-else-if="activeCategory === 'brand'"
+              class="ad-stack settings-category"
+            >
               <div>
                 <h2>Публичный бренд</h2>
                 <p class="ad-caption">
@@ -138,7 +137,10 @@
                 кнопкой «Сохранить конфигурацию».
               </p>
             </div>
-            <div v-else-if="activeCategory === 'support'" class="ad-stack settings-category">
+            <div
+              v-else-if="activeCategory === 'support'"
+              class="ad-stack settings-category"
+            >
               <div>
                 <h2>Поддержка и вложения</h2>
                 <p class="ad-caption">
@@ -152,7 +154,10 @@
                 v-model:max-size="settings.support_media_max_size_mb"
               />
             </div>
-            <div v-else-if="activeCategory === 'apps'" class="ad-stack settings-category">
+            <div
+              v-else-if="activeCategory === 'apps'"
+              class="ad-stack settings-category"
+            >
               <div>
                 <h2>VPN-приложения</h2>
                 <p class="ad-caption">
@@ -162,7 +167,10 @@
               </div>
               <VpnAppsEditor v-model="settings.vpn_apps" />
             </div>
-            <div v-else-if="activeCategory === 'guides'" class="ad-stack settings-category">
+            <div
+              v-else-if="activeCategory === 'guides'"
+              class="ad-stack settings-category"
+            >
               <h2>Инструкции на сайте</h2>
               <a
                 href="/guides"
@@ -183,7 +191,10 @@
                 "
               />
             </div>
-            <div v-else-if="activeCategory === 'faq'" class="ad-stack settings-category">
+            <div
+              v-else-if="activeCategory === 'faq'"
+              class="ad-stack settings-category"
+            >
               <div>
                 <h2>Вопросы и ответы</h2>
                 <p class="ad-caption">
@@ -266,7 +277,10 @@
                 <FaqEditor v-model="settings.account_faq_text" />
               </section>
             </div>
-            <div v-else-if="activeCategory === 'legal'" class="ad-stack settings-category">
+            <div
+              v-else-if="activeCategory === 'legal'"
+              class="ad-stack settings-category"
+            >
               <div>
                 <h2>Документы</h2>
                 <p class="ad-caption">
@@ -363,13 +377,6 @@ import LogoUploader from './settings/LogoUploader.vue'
 import SupportSettingsEditor from './settings/SupportSettingsEditor.vue'
 import RegistrationSettings from './settings/RegistrationSettings.vue'
 import IntegrationSetup from './settings/IntegrationSetup.vue'
-import { useTrialTariffs } from '@/composables/useTrialTariffs'
-const {
-  tariffs: trialTariffs,
-  loading: trialTariffsLoading,
-  error: trialTariffsError,
-  load: loadTrialTariffs,
-} = useTrialTariffs()
 const guideUploadsBusy = ref(false)
 const settingsContent = ref(null)
 const faqSurface = ref('landing')
@@ -535,13 +542,6 @@ async function reloadSavedSettings() {
   reloadOpen.value = false
   await fetchSettings()
 }
-watch(
-  activeCategory,
-  (category) => {
-    if (category === 'registration') loadTrialTariffs()
-  },
-  { immediate: true },
-)
 useContentMotion(settingsContent, () => activeCategory.value)
 const {
   settings,
@@ -616,7 +616,9 @@ async function saveReviewed() {
   padding: 0;
   border: 0;
 }
-.settings-category { gap: 20px; }
+.settings-category {
+  gap: 20px;
+}
 .settings-category > :is(h2, div:first-child) > h2,
 .settings-category > h2 {
   margin: 0;
@@ -641,7 +643,10 @@ async function saveReviewed() {
   font-weight: 650;
   letter-spacing: -0.025em;
 }
-.ad-settings-content :deep(.integration-setup > header > p) { max-width: 68ch; margin: 6px 0 0; }
+.ad-settings-content :deep(.integration-setup > header > p) {
+  max-width: 68ch;
+  margin: 6px 0 0;
+}
 .ad-settings-content :deep(.integration-card),
 .ad-settings-content :deep(.security-form),
 .ad-settings-content :deep(.faq-edit-item),
@@ -717,8 +722,12 @@ async function saveReviewed() {
   border-color: var(--admin-kit-line, var(--ad-line));
   background: var(--admin-kit-accent-bg, rgba(174, 177, 214, 0.09));
 }
-.ad-settings-content :deep(.article-publish input) { flex: none; }
-.ad-settings-content :deep(.ad-settings-divider) { border-color: var(--admin-kit-line-soft, var(--ad-line)); }
+.ad-settings-content :deep(.article-publish input) {
+  flex: none;
+}
+.ad-settings-content :deep(.ad-settings-divider) {
+  border-color: var(--admin-kit-line-soft, var(--ad-line));
+}
 .ad-settings-content :deep(.ad-page-heading) {
   display: none;
 }
@@ -944,7 +953,9 @@ async function saveReviewed() {
   text-align: left;
   margin-bottom: 8px;
   border-radius: 10px;
-  transition: color 150ms ease, background-color 150ms ease;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
 }
 .ad-settings-back:hover {
   color: var(--admin-kit-text, var(--ad-text));
@@ -985,7 +996,9 @@ async function saveReviewed() {
   background: var(--admin-kit-accent, var(--ad-blue));
   box-shadow: 0 0 0 3px var(--admin-kit-accent-bg, rgba(174, 177, 214, 0.12));
 }
-.ad-savebar-status strong { font-weight: 600; }
+.ad-savebar-status strong {
+  font-weight: 600;
+}
 .ad-settings-savebar .ad-actions {
   display: flex;
   align-items: center;
@@ -1010,7 +1023,10 @@ async function saveReviewed() {
   background: rgba(255, 255, 255, 0.05);
   color: var(--admin-kit-text, var(--ad-text));
 }
-.ad-savebar-cancel:disabled { cursor: not-allowed; opacity: 0.55; }
+.ad-savebar-cancel:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
 .ad-settings-savebar .ad-button {
   min-height: 46px;
   padding: 10px 16px;
@@ -1054,8 +1070,17 @@ async function saveReviewed() {
     padding-inline: 12px;
     font-size: 13px;
   }
-  .ad-settings-savebar .ad-actions { gap: 4px; }
-  .ad-savebar-cancel { min-height: 44px; padding-inline: 8px; font-size: 12px; }
-  .ad-savebar-status { gap: 7px; font-size: 11px; }
+  .ad-settings-savebar .ad-actions {
+    gap: 4px;
+  }
+  .ad-savebar-cancel {
+    min-height: 44px;
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+  .ad-savebar-status {
+    gap: 7px;
+    font-size: 11px;
+  }
 }
 </style>

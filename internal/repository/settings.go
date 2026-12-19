@@ -215,10 +215,12 @@ func settingsFromValues(m map[string]string, cfg *config.Config) (AppSettings, e
 
 	s.TrialTariffID = m["trial_tariff_id"]
 	s.TrialDays = 3
+	// Trial is an explicitly controlled feature. Missing legacy settings must
+	// fail closed instead of inheriting a positive TRIAL_DAYS value.
+	s.TrialEnabled = false
 	if cfg != nil {
 		s.TrialDays = cfg.TrialDays
 	}
-	s.TrialEnabled = s.TrialDays > 0
 	s.TrialDevices = 3
 	s.LegalRevision = "1"
 	if v, ok := m["trial_enabled"]; ok {

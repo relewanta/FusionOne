@@ -6,12 +6,16 @@ const state = ref(null)
 const busy = ref(false)
 const error = ref('')
 async function load() {
+  state.value = null
+  error.value = ''
   try {
     const response = await api.get('/admin/trial-switch')
     state.value = response.data
+    return true
   } catch {
     error.value =
-      'Настройка trial отсутствует. Требуются утверждённые условия и бюджет.'
+      'Не удалось прочитать сохранённое состояние trial. Переключатель недоступен.'
+    return false
   }
 }
 async function toggle() {
@@ -24,10 +28,14 @@ async function toggle() {
       enabled: !state.value.enabled,
       revision: state.value.revision,
     })
-    await load()
+    if (!(await load())) {
+      error.value =
+        'Сервер принял изменение, но новое состояние не удалось перечитать. Обновите страницу перед дальнейшими действиями.'
+    }
   } catch {
+    state.value = null
     error.value =
-      'Не удалось изменить trial. Проверьте утверждённый бюджет и обновите страницу.'
+      'Не удалось сохранить trial. Обновите состояние и проверьте доступность настройки.'
   } finally {
     busy.value = false
   }
@@ -49,6 +57,11 @@ onMounted(load)
     >
       {{ state.enabled ? 'Включён' : 'Выключен' }}
     </button>
-    <p v-if="error" role="alert">{{ error }}</p>
+    <div v-if="error" role="alert">
+      <p>{{ error }}</p>
+      <button type="button" :disabled="busy" @click="load">
+        Перечитать состояние
+      </button>
+    </div>
   </div>
 </template>
