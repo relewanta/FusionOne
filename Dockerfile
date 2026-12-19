@@ -1,6 +1,6 @@
 ARG GO_MODULE_SOURCE=golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1
 FROM ${GO_MODULE_SOURCE} AS module_source
-FROM redis:7-alpine AS redis_tools
+FROM redis:8-alpine AS redis_tools
 FROM postgres:15-alpine AS postgres_tools
 
 FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS builder
