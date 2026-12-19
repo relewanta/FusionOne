@@ -34,6 +34,7 @@ type Handler struct {
 	r1Sessions     service.RestoreOTPSource
 	r1OTP          RestoreOTPPort
 	r1Quotes       *v1candidate.PurchaseQuotes
+	r1Sales        *v1candidate.SalesStore
 	r1Devices      *v1candidate.DeviceAdmissionStore
 	r1Orders       *v1candidate.OrderReads
 	r1Periods      *v1candidate.PeriodAllocator
@@ -157,6 +158,12 @@ func (h *Handler) HandleWebConfig(w http.ResponseWriter, r *http.Request) {
 		"tariffs":             tariffs,
 		"r1_checkout":         h.r1Quotes != nil,
 	}
+	purchaseAvailable, err := h.PurchaseAvailable(r.Context())
+	if err != nil {
+		httputil.RespondError(w, 503, "Не удалось проверить доступность покупки")
+		return
+	}
+	responseData["purchase_available"] = purchaseAvailable
 
 	// Read-only configured availability, never a Panel/API probe on a public read.
 	// Unknown/disabled configuration must not advertise a package or squad IDs.

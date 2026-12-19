@@ -255,6 +255,34 @@ func TestSalesSQLClosedDefaultsOwnerCASAuditAndRecovery(t *testing.T) {
 	_, err = db.Exec(`DELETE FROM sales_policy WHERE scope='all'`)
 	require.Error(t, err)
 }
+
+func TestSalesCanOpenUsesCanonicalAdmissionGate(t *testing.T) {
+	db, _, _, _, now := draftFixture(t)
+	ctx := context.Background()
+	sales, _, _ := fixtureSales(t, db, now)
+	require.NoError(t, sales.Prepare(ctx))
+	open, err := sales.CanOpen(ctx, "ordinary_period")
+	require.NoError(t, err)
+	require.False(t, open, "new sales policies start closed")
+
+	exec(t, db, `INSERT INTO security_recovery_state(singleton,restore_epoch,recovery_hold,revision) VALUES(true,$1,false,1)`, id(9520))
+	exec(t, db, `UPDATE sales_policy SET mode='open',revision=revision+1 WHERE scope IN ('all','ordinary_period')`)
+	open, err = sales.CanOpen(ctx, "ordinary_period")
+	require.NoError(t, err)
+	require.True(t, open)
+	open, err = sales.CanOpen(ctx, "bypass_pack")
+	require.NoError(t, err)
+	require.False(t, open, "the requested sale scope remains independently closed")
+
+	exec(t, db, `UPDATE security_recovery_state SET recovery_hold=true,revision=revision+1`)
+	open, err = sales.CanOpen(ctx, "ordinary_period")
+	require.NoError(t, err)
+	require.False(t, open, "recovery hold closes the canonical admission gate")
+	open, err = sales.CanOpen(ctx, "invalid_scope")
+	require.NoError(t, err)
+	require.False(t, open)
+}
+
 func TestSalesSQLAllKindsChannelsAndPreparedCreateRecheck(t *testing.T) {
 	for _, kind := range []string{"ordinary_period", "device_extension", "bypass_pack"} {
 		t.Run(kind, func(t *testing.T) {

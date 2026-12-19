@@ -68,6 +68,40 @@ export function displayPrice(value) {
   if (minor <= 0n || minor > 9007199254740991n) return ''
   return `${(minor / 100n).toLocaleString('ru-RU')},${String(minor % 100n).padStart(2, '0')}`
 }
+
+export function purchaseAvailable(config) {
+  return config?.purchase_available === true
+}
+
+export function landingCheckoutPath(offer, available) {
+  if (!available || !offer?.id) return ''
+  return `/register?section=billing&tariff=${encodeURIComponent(offer.id)}`
+}
+
+export function landingPricingState(config, status) {
+  if (status === 'loading')
+    return {
+      title: 'Загружаем тарифы…',
+      message: 'Подождите немного, пока загрузятся актуальные предложения.',
+    }
+  if (status === 'error')
+    return {
+      title: 'Не удалось загрузить тарифы',
+      message:
+        'Проверьте подключение и повторите загрузку. Актуальные условия также доступны в личном кабинете.',
+    }
+  if (!purchaseAvailable(config))
+    return {
+      title: 'Продажи временно закрыты',
+      message: 'Оформление подписки сейчас недоступно. Попробуйте позже.',
+    }
+  return {
+    title: 'Сейчас нет доступных тарифов',
+    message:
+      'Сейчас нет действующих предложений. Зайдите позже или откройте личный кабинет.',
+  }
+}
+
 export function publicBypassOffers(config, status = 'ready') {
   if (
     status !== 'ready' ||

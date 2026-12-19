@@ -167,7 +167,15 @@ func (canonicalLegalAuthority) AuthorizeBenefitBudget(ctx context.Context, tx *s
 
 func (s *CanonicalIngress) publicConfig(w http.ResponseWriter, r *http.Request) {
 	// This selects the canonical client flow. Purchase options report admission separately.
-	view := map[string]any{"r1_checkout": true, "documents_ready": false, "trial_ready": false}
+	view := map[string]any{"r1_checkout": true, "documents_ready": false, "trial_ready": false, "purchase_available": false}
+	if s.business != nil {
+		available, e := s.business.PurchaseAvailable(r.Context())
+		if e != nil {
+			unavailable(w)
+			return
+		}
+		view["purchase_available"] = available
+	}
 	// Public metadata uses only the explicitly configured landing origin. Never
 	// substitute an admin/user origin or disclose URL credentials/query data.
 	if origin, e := url.Parse(s.c.Config.LandingDomain); e == nil && (origin.Scheme == "https" || origin.Scheme == "http") && origin.Hostname() != "" && origin.User == nil {

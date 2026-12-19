@@ -18,6 +18,15 @@ import (
 )
 
 func (h *Handler) SetR1PurchaseQuotes(s *v1candidate.PurchaseQuotes) { h.r1Quotes = s }
+func (h *Handler) SetR1Sales(s *v1candidate.SalesStore) { h.r1Sales = s }
+
+func (h *Handler) PurchaseAvailable(ctx context.Context) (bool, error) {
+	if h == nil || h.r1Sales == nil || h.r1Quotes == nil || !h.r1Quotes.PaymentsBound() {
+		return false, nil
+	}
+	return h.r1Sales.CanOpen(ctx, "ordinary_period")
+}
+
 func (h *Handler) HandleR1Quote(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store, private")
 	owner, err := h.resolveUserID(r.Context(), middleware.GetUserClaims(r.Context()))

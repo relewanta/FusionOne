@@ -67,6 +67,7 @@ func TestLiveSalesResumeRequiresVerifiedBindingAndSafeState(t *testing.T) {
 
 func TestCanonicalTestSalesSQLVerifiedOpenPause(t *testing.T) {
 	f := newCanonicalAuthFixture(t)
+	f.auth.SnapshotRestore = true
 	seedCanonicalMonthly(t, f, f.now)
 	a, err := v1candidate.NewPeriodAllocator(t.Context(), f.startup.db, f.auth.Now, nil, nil)
 	require.NoError(t, err)
@@ -92,6 +93,16 @@ func TestCanonicalTestSalesSQLVerifiedOpenPause(t *testing.T) {
 		var got string
 		require.NoError(t, f.f.DB.QueryRow(`SELECT mode FROM sales_policy WHERE scope='all'`).Scan(&got))
 		require.Equal(t, mode, got)
+
+		public := f.request("GET", "/api/web/config", "")
+		require.Equal(t, 200, public.Code, public.Body.String())
+		var config struct {
+			PurchaseAvailable bool              `json:"purchase_available"`
+			Tariffs           []json.RawMessage `json:"tariffs"`
+		}
+		require.NoError(t, json.Unmarshal(public.Body.Bytes(), &config))
+		require.Empty(t, config.Tariffs, "R1 sales state is independent of the legacy public tariff list")
+		require.Equal(t, mode == "open", config.PurchaseAvailable)
 	}
 	policy.Checkout.LiveReadOnly = true
 	// The same owner must not resume a real-merchant profile through this authority.

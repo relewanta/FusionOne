@@ -209,12 +209,16 @@
                   {{ selected.description }}
                 </p>
                 <SiteLink
+                  v-if="purchaseOpen"
                   class="rw-button rw-button-lime rw-plan-cta"
                   site="user"
                   :to="checkoutPath"
                 >
                   Выбрать тариф
                 </SiteLink>
+                <p v-else class="rw-price-description" role="status">
+                  Покупка этой подписки сейчас недоступна.
+                </p>
               </template>
               <div
                 v-else
@@ -223,8 +227,8 @@
                 aria-live="polite"
               >
                 <p class="rw-price-kicker">Стоимость подписки</p>
-                <h3>{{ pricingStateTitle }}</h3>
-                <p>{{ pricingStateMessage }}</p>
+                <h3>{{ pricingState.title }}</h3>
+                <p>{{ pricingState.message }}</p>
                 <button
                   v-if="status === 'error'"
                   class="rw-text-link"
@@ -394,6 +398,9 @@ import MonthlyPricingNote from '@/features/billing/components/MonthlyPricingNote
 import { dayWord, deviceWord } from '@/shared/lib/format'
 import {
   displayPrice,
+  landingCheckoutPath,
+  landingPricingState,
+  purchaseAvailable as isPurchaseAvailable,
   productBrandName,
   publicHttpUrl,
 } from '@/features/landing/model/content'
@@ -408,10 +415,9 @@ const {
 } = useLandingContent()
 const brandName = computed(() => productBrandName(branding.name.value))
 const botUrl = computed(() => publicHttpUrl(config.value.support_url))
-const checkoutPath = computed(() =>
-  selected.value
-    ? `/register?section=billing&tariff=${encodeURIComponent(selected.value.id)}`
-    : '/login',
+const purchaseOpen = computed(() => isPurchaseAvailable(config.value))
+const checkoutPath = computed(
+  () => landingCheckoutPath(selected.value, purchaseOpen.value) || '/login',
 )
 const faqText = computed(() =>
   typeof config.value.landing_faq_text === 'string'
@@ -424,17 +430,8 @@ const {
   loading: faqLoading,
   refresh: refreshFaq,
 } = useFaq('landing', faqText)
-const pricingStateTitle = computed(() => {
-  if (status.value === 'loading') return 'Загружаем тарифы…'
-  if (status.value === 'error') return 'Не удалось загрузить тарифы'
-  return 'Сейчас нет доступных тарифов'
-})
-const pricingStateMessage = computed(() =>
-  status.value === 'error'
-    ? 'Проверьте подключение и повторите загрузку. Актуальные условия также доступны в личном кабинете.'
-    : status.value === 'loading'
-      ? 'Подождите немного, пока загрузятся актуальные предложения.'
-      : 'Попробуйте позже или откройте личный кабинет.',
+const pricingState = computed(() =>
+  landingPricingState(config.value, status.value),
 )
 const mobileMenuOpen = ref(false)
 function closeMobileNav(event) {

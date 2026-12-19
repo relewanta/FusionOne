@@ -145,6 +145,25 @@ func requireSalesOpen(ctx context.Context, tx *sql.Tx, kind string) (int64, int6
 	return global, specific, nil
 }
 
+// CanOpen reports whether the canonical R1 policy currently admits purchase
+// creation for kind. It shares the same gate used by writes and exposes no
+// policy details to callers.
+func (s *SalesStore) CanOpen(ctx context.Context, kind string) (bool, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback()
+	_, _, err = requireSalesOpen(ctx, tx, kind)
+	if errors.Is(err, ErrSalesPaused) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
 // Prepare inserts closed defaults, never overwrites a persisted owner's mode.
 func (s *SalesStore) Prepare(ctx context.Context) error {
 	tx, err := s.db.BeginTx(ctx, nil)

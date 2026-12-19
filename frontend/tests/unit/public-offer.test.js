@@ -6,6 +6,9 @@ import {
   displayPrice,
   publicLegalUrl,
   landingMetadata,
+  landingCheckoutPath,
+  landingPricingState,
+  purchaseAvailable,
   productBrandName,
 } from '../../src/features/landing/model/content.js'
 
@@ -73,6 +76,37 @@ test('only explicit complete R1 offers and configured available bypass are adver
     [pack],
   )
 })
+
+test('landing separates closed sales from an empty active tariff list', () => {
+  const plan = { id: 'plan / current', is_active: true }
+  assert.equal(purchaseAvailable({ purchase_available: true }), true)
+  for (const value of [undefined, false, 1, 'true'])
+    assert.equal(purchaseAvailable({ purchase_available: value }), false)
+
+  assert.equal(
+    landingPricingState({ purchase_available: false }, 'ready').title,
+    'Продажи временно закрыты',
+  )
+  assert.equal(
+    landingPricingState({ purchase_available: true }, 'ready').title,
+    'Сейчас нет доступных тарифов',
+  )
+  assert.equal(
+    landingPricingState({ purchase_available: false }, 'ready').message,
+    'Оформление подписки сейчас недоступно. Попробуйте позже.',
+  )
+  assert.equal(
+    landingPricingState({ purchase_available: true }, 'ready').message,
+    'Сейчас нет действующих предложений. Зайдите позже или откройте личный кабинет.',
+  )
+  assert.equal(landingCheckoutPath(plan, false), '')
+  assert.equal(
+    landingCheckoutPath(plan, true),
+    '/register?section=billing&tariff=plan%20%2F%20current',
+  )
+  assert.equal(landingCheckoutPath(null, true), '')
+})
+
 test('configured prices are displayed in exact kopecks without float rounding', () => {
   assert.equal(displayPrice({ price_minor: '101' }), '1,01')
   assert.equal(displayPrice({ price: '101.01' }), '101,01')

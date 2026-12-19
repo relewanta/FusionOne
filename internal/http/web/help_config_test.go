@@ -36,6 +36,7 @@ func TestPublicHelpUsesSavedSettingsWithoutPrivateKeys(t *testing.T) {
 	require.NoError(t, json.Unmarshal(data["account_faq_text"], &accountText))
 	require.Equal(t, "<b>В кабинете?</b>\nДругой ответ", accountText)
 	require.JSONEq(t, "false", string(data["account_faq_enabled"]))
+	require.JSONEq(t, "false", string(data["purchase_available"]), "unbound R1 checkout fails closed")
 	require.NotContains(t, data, "faq_text")
 	require.Equal(t, "no-store", rec.Header().Get("Cache-Control"))
 	var actualApps []repository.VPNApp

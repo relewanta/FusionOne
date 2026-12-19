@@ -231,6 +231,7 @@ func (s *CanonicalIngress) bindBusiness(ctx context.Context, c *BusinessConfig) 
 	if err != nil {
 		return ErrStartup
 	}
+	h.SetR1Sales(sales)
 	operations, err := v1candidate.NewOwnerOperations(reads, sales)
 	if err != nil {
 		return ErrStartup
