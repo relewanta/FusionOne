@@ -37,6 +37,13 @@ type LegalPublication struct {
 	URLs        map[string]string `json:"urls"`
 	PublishedAt time.Time         `json:"published_at"`
 }
+type LegalRevisionSummary struct {
+	Version     string            `json:"version"`
+	URLs        map[string]string `json:"urls"`
+	PublishedAt time.Time         `json:"published_at"`
+	Current     bool              `json:"current"`
+	Seller      LegalSeller       `json:"seller"`
+}
 type LegalPublishCommand struct {
 	ID, Reason       string
 	ExpectedRevision int64
@@ -189,6 +196,56 @@ func (s *LegalArchive) Current(ctx context.Context) (LegalPublication, error) {
 		return LegalPublication{}, err
 	}
 	return legalPublication(v, revision, publishedAt), nil
+}
+
+// History returns immutable published editions, newest first. Every bundle is
+// revalidated against its stored digest before any metadata is exposed.
+func (s *LegalArchive) History(ctx context.Context, limit int) ([]LegalRevisionSummary, error) {
+	if limit < 0 || limit > 10000 {
+		return nil, ErrLegalRevision
+	}
+	current, err := s.Current(ctx)
+	if err != nil && err != sql.ErrNoRows {
+		return nil, err
+	}
+	query := `SELECT version,created_at FROM legal_revisions ORDER BY created_at DESC,version DESC`
+	args := []any{}
+	if limit > 0 {
+		query += ` LIMIT $1`
+		args = append(args, limit)
+	}
+	rows, err := s.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	type entry struct {
+		version string
+		at      time.Time
+	}
+	entries := make([]entry, 0, limit)
+	for rows.Next() {
+		var item entry
+		if err := rows.Scan(&item.version, &item.at); err != nil {
+			return nil, err
+		}
+		entries = append(entries, item)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	items := make([]LegalRevisionSummary, 0, len(entries))
+	for _, entry := range entries {
+		bundle, _, err := s.Revision(ctx, entry.version)
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, LegalRevisionSummary{Version: entry.version, URLs: legalPublication(entry.version, 0, entry.at).URLs, PublishedAt: entry.at.UTC(), Current: current.Version == entry.version, Seller: bundle.Seller})
+	}
+	return items, nil
 }
 
 type legalRows interface {

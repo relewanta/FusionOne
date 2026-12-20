@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"remnawave-fusion/internal/db/v1candidate"
 	"remnawave-fusion/internal/repository"
 )
 
@@ -42,13 +43,16 @@ func TestBusinessSettingsSQLIndependentRoutesAndOwnerConfiguration(t *testing.T)
 		require.Contains(t, w.Body.String(), tc.code)
 	}
 	for _, tc := range []struct{ path, code string }{
-		{"/api/admin/legal/publication", "legal_publication_unavailable"},
 		{"/payment/webhook/platega", "payment_callbacks_unavailable"},
 	} {
 		w := f.request("POST", tc.path, "{}", owner)
 		require.Equal(t, http.StatusServiceUnavailable, w.Code, w.Body.String())
 		require.Contains(t, w.Body.String(), tc.code)
 	}
+	legalDraft := f.request("GET", "/api/admin/legal/draft", "", owner)
+	require.Equal(t, http.StatusOK, legalDraft.Code, legalDraft.Body.String(), "owner can prepare canonical legal documents without business settings")
+	legalDraftUser := f.request("GET", "/api/admin/legal/draft", "", user)
+	require.Equal(t, http.StatusUnauthorized, legalDraftUser.Code)
 
 	current := f.request("GET", path, "", owner)
 	require.Equal(t, http.StatusOK, current.Code, current.Body.String())
@@ -87,6 +91,12 @@ func TestBusinessSettingsSQLDBPrecedesEnvironmentAndMissingCredentialsCloseProvi
 	c, err := loadBusinessSettings(t.Context(), repo.Settings, checkoutEnvironment{})
 	require.NoError(t, err)
 	require.Nil(t, c)
+	draftSettings, err := json.Marshal(businessSettings{LegalDraft: &v1candidate.LegalBundle{Seller: v1candidate.LegalSeller{Form: "self_employed"}}})
+	require.NoError(t, err)
+	require.NoError(t, repo.Settings.Set(t.Context(), businessSettingsKey, string(draftSettings)))
+	c, err = loadBusinessSettings(t.Context(), repo.Settings, checkoutEnvironment{})
+	require.NoError(t, err)
+	require.Nil(t, c, "saving a legal draft alone must not enable business/sales configuration")
 	require.NoError(t, repo.Settings.Set(t.Context(), businessSettingsKey, `{"checkout":{"live":true},"publication":{"minimum_minor":199}}`))
 	c, err = loadBusinessSettings(t.Context(), repo.Settings, checkoutEnvironment{})
 	require.NoError(t, err)

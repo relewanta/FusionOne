@@ -40,6 +40,28 @@ func TestCanonicalApprovedLegalAndPaidConsentOwnerSQL(t *testing.T) {
 	var ownerID int
 	require.NoError(t, f.f.DB.QueryRow(`INSERT INTO admin_users(login,password_hash,role) VALUES('legal-owner',$1,'admin') RETURNING id`, string(hash)).Scan(&ownerID))
 	owner := supportExistingStaffSecurityFixture(t, f, ownerID, "legal-owner", "fixture-legal-owner")
+	require.Equal(t, 401, f.request("GET", "/api/admin/legal/draft", "").Code)
+	draftGet := f.request("GET", "/api/admin/legal/draft", "", owner)
+	require.Equal(t, 200, draftGet.Code, draftGet.Body.String())
+	var emptyDraft legalDraftView
+	require.NoError(t, json.Unmarshal(draftGet.Body.Bytes(), &emptyDraft))
+	require.Empty(t, emptyDraft.Revision)
+	draftBundle := v1candidate.LegalBundle{Seller: v1candidate.LegalSeller{Name: "fixture seller", Form: "self_employed", Contact: "fixture@example.test", SettlementProcess: "fixture settlement", ManualRefundProcess: "fixture refund"}, Terms: "draft terms", Rules: "draft rules", Privacy: "draft privacy"}
+	draftBody, err := json.Marshal(map[string]any{"bundle": draftBundle, "expected_revision": ""})
+	require.NoError(t, err)
+	savedDraft := f.request("PUT", "/api/admin/legal/draft", string(draftBody), owner)
+	require.Equal(t, 200, savedDraft.Code, savedDraft.Body.String())
+	require.NoError(t, json.Unmarshal(savedDraft.Body.Bytes(), &emptyDraft))
+	require.Len(t, emptyDraft.Revision, 64)
+	require.Empty(t, emptyDraft.Bundle.Seller.ApprovalRef, "internal publication evidence is generated at publish time")
+	var storedSettingsRaw string
+	require.NoError(t, f.f.DB.QueryRow(`SELECT value FROM settings WHERE key=$1`, businessSettingsKey).Scan(&storedSettingsRaw))
+	var storedSettings businessSettings
+	require.NoError(t, json.Unmarshal([]byte(storedSettingsRaw), &storedSettings))
+	require.NotNil(t, storedSettings.ApprovedLegal, "draft saving preserves existing business settings")
+	require.NotNil(t, storedSettings.LegalDraft)
+	conflictBody, _ := json.Marshal(map[string]any{"bundle": draftBundle, "expected_revision": "stale"})
+	require.Equal(t, 409, f.request("PUT", "/api/admin/legal/draft", string(conflictBody), owner).Code)
 	cmd := v1candidate.LegalPublishCommand{ID: uuid.NewString(), Reason: "fixture_publication"}
 	request := func(b v1candidate.LegalBundle) string {
 		data, _ := json.Marshal(map[string]any{"command": cmd, "bundle": b})
@@ -48,8 +70,22 @@ func TestCanonicalApprovedLegalAndPaidConsentOwnerSQL(t *testing.T) {
 	require.Equal(t, 401, f.request("POST", "/api/admin/legal/publication", request(bundle)).Code)
 	changed := bundle
 	changed.Terms += " changed"
-	require.Equal(t, 403, f.request("POST", "/api/admin/legal/publication", request(changed), owner).Code)
-	require.Equal(t, 200, f.request("POST", "/api/admin/legal/publication", request(bundle), owner).Code)
+	require.Equal(t, 400, f.request("POST", "/api/admin/legal/publication", request(changed), owner).Code, "publication requires explicit owner confirmation")
+	confirmed := f.request("POST", "/api/admin/legal/publication", `{"command":{"ID":"`+uuid.NewString()+`","Reason":"fixture_owner_confirmed","ExpectedRevision":0},"bundle":{"seller":{"name":"fixture","form":"self_employed","contact":"fixture@example.test","settlement_process":"fixture settlement","manual_refund_process":"fixture refund","approval_ref":"owner_ui_fixture"},"terms":"fixture terms changed","rules":"fixture rules","privacy":"fixture privacy"},"confirmed":true}`, owner)
+	require.Equal(t, 200, confirmed.Code, confirmed.Body.String())
+	var published v1candidate.LegalPublication
+	require.NoError(t, json.Unmarshal(confirmed.Body.Bytes(), &published))
+	require.Len(t, published.Version, 64)
+	var openedScopes int
+	require.NoError(t, f.f.DB.QueryRow(`SELECT count(*) FROM sales_policy WHERE mode='open'`).Scan(&openedScopes))
+	require.Zero(t, openedScopes, "legal publication does not open sales")
+	history := f.request("GET", "/api/admin/legal/revisions", "", owner)
+	require.Equal(t, 200, history.Code, history.Body.String())
+	require.Contains(t, history.Body.String(), `"current_version":"`+published.Version+`"`)
+	require.Contains(t, history.Body.String(), published.URLs["terms"])
+	historicalBundle := f.request("GET", "/api/admin/legal/revisions/"+published.Version, "", owner)
+	require.Equal(t, 200, historicalBundle.Code, historicalBundle.Body.String())
+	require.Contains(t, historicalBundle.Body.String(), "fixture terms changed")
 
 	// The owner write endpoint cannot create or enable missing trial configuration.
 	missingTrialSwitch, err := json.Marshal(map[string]any{"id": uuid.NewString(), "enabled": true, "revision": 0})
@@ -66,7 +102,7 @@ func TestCanonicalApprovedLegalAndPaidConsentOwnerSQL(t *testing.T) {
 	// benefit_configuration it must fail closed and create neither consent nor
 	// a pending trial.
 	userCookie, _ := f.mini(t, 95002)
-	userConsent, err := json.Marshal(map[string]string{"version": approval.Version, "source": "web"})
+	userConsent, err := json.Marshal(map[string]string{"version": published.Version, "source": "web"})
 	require.NoError(t, err)
 	consentResponse := f.request("POST", "/api/user/agreements/accept", string(userConsent), userCookie)
 	require.Equal(t, 503, consentResponse.Code, consentResponse.Body.String())
@@ -80,9 +116,9 @@ func TestCanonicalApprovedLegalAndPaidConsentOwnerSQL(t *testing.T) {
 
 	// Even a pending row from before the configuration disappeared cannot be
 	// consumed by the R1 worker: its due query requires the configuration row.
-	_, err = f.f.DB.Exec(`INSERT INTO benefit_consents(user_id,version,source,accepted_at) VALUES($1,$2,'web',NOW())`, userID, approval.Version)
+	_, err = f.f.DB.Exec(`INSERT INTO benefit_consents(user_id,version,source,accepted_at) VALUES($1,$2,'web',NOW())`, userID, published.Version)
 	require.NoError(t, err)
-	_, err = f.f.DB.Exec(`INSERT INTO benefit_trials(user_id,consent_version,days,policy_snapshot,state,created_at,next_attempt_at) VALUES($1,$2,3,'{"id":"10000000-0000-4000-8000-000000000101","revision":1,"included_devices":3,"squad_uuids":["10000000-0000-4000-8000-000000000102"]}','pending',NOW(),NOW()-INTERVAL '1 minute')`, userID, approval.Version)
+	_, err = f.f.DB.Exec(`INSERT INTO benefit_trials(user_id,consent_version,days,policy_snapshot,state,created_at,next_attempt_at) VALUES($1,$2,3,'{"id":"10000000-0000-4000-8000-000000000101","revision":1,"included_devices":3,"squad_uuids":["10000000-0000-4000-8000-000000000102"]}','pending',NOW(),NOW()-INTERVAL '1 minute')`, userID, published.Version)
 	require.NoError(t, err)
 	require.NoError(t, f.startup.auth.benefits.Run(t.Context(), 20))
 	require.NoError(t, f.f.DB.QueryRow(`SELECT (SELECT count(*) FROM access_periods WHERE user_id=$1 AND source_kind='trial'),(SELECT count(*) FROM benefit_trials WHERE user_id=$1 AND state='pending')`, userID).Scan(&trialPeriods, &trials))
@@ -178,10 +214,14 @@ func TestCanonicalLegalSQLMiniConfigImmutableDocumentsConsentReplayAndRevision(t
 	benefits, err := v1candidate.NewBenefitRuntime(a, canonicalLegalFixtureAuthority{}, "fixture-benefits", time.Second)
 	require.NoError(t, err)
 	require.NoError(t, benefits.Configure(ownerCtx, uuid.NewString(), "fixture_disabled_trial", 0, v1candidate.BenefitConfiguration{LegalVersion: pub.Version, TrialEnabled: false, TrialDays: 0, Policy: terms.Snapshot().Policy}))
+	_, err = f.f.DB.Exec(`INSERT INTO settings (key,value) VALUES ('terms_url','https://legacy.example.test/terms') ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value`)
+	require.NoError(t, err)
 	config = f.request("GET", "/api/web/config", "")
 	require.Equal(t, 200, config.Code)
 	require.Contains(t, config.Body.String(), pub.Version)
 	require.Contains(t, config.Body.String(), `"documents_ready":true`)
+	require.Contains(t, config.Body.String(), pub.URLs["terms"])
+	require.NotContains(t, config.Body.String(), "legacy.example.test")
 	oldETag := config.Header().Get("ETag")
 	require.NotEmpty(t, oldETag)
 	document := f.request("GET", pub.URLs["terms"], "")
