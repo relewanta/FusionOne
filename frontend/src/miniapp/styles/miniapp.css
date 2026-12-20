@@ -1,6 +1,6 @@
 @import "../../assets/fonts.css";
 @import "../../assets/fusion-tokens.css";
-:root,:root[data-mini-theme="dark"],:root[data-mini-theme="light"]{color-scheme:dark}
+:root,:root[data-mini-theme="dark"]{color-scheme:dark}:root[data-mini-theme="light"]{color-scheme:light}
 
 body{margin:0;background:var(--m-bg);color:var(--m-text);font-family:-apple-system,BlinkMacSystemFont,Inter,"Segoe UI",sans-serif;font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}.miniapp-root{background:var(--m-bg);color:var(--m-text)}.miniapp-root.font-sans{font-family:inherit}.m-bg{background:var(--m-bg)}
 .m-page{width:100%;max-width:600px;margin:0 auto;padding:0 24px 26px}.m-stack{display:flex;flex-direction:column;gap:20px}.m-title{font-size:clamp(30px,5.5vw,36px);line-height:1.2;font-weight:660;letter-spacing:-.04em;color:var(--m-text)}.m-sub{margin-top:8px;font-size:14px;line-height:1.65;color:var(--m-muted)}.m-label{font-size:13px;font-weight:500;color:var(--m-muted)}.m-note{font-size:14px;color:var(--m-muted);line-height:1.65}.m-card{min-width:0;background:var(--m-card-fill) padding-box,var(--m-card-edge) border-box;border:1px solid transparent;border-radius:20px;box-shadow:var(--m-shadow-card)}.m-error{padding:18px;border:1px solid rgba(212,142,154,.3);border-radius:18px;background:var(--m-surface);color:var(--m-text)}

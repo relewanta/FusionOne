@@ -87,6 +87,7 @@ import { onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { detectPlatform } from './composables/useTelegram'
 import { useTelegramAuth } from './composables/useTelegramAuth'
+import { useFusionTheme } from '@/composables/useFusionTheme'
 
 import { useMiniappData, resetMiniappData } from './composables/useMiniappData'
 const {
@@ -107,6 +108,7 @@ const router = useRouter(), route = useRoute()
 const showTrialPreparation = computed(() => trialPreparing.value && !(route.path === '/billing' && route.query.target !== 'bypass'))
 const { isLoading, authError, isAuthenticated, authenticate } =
   useTelegramAuth()
+const { refresh: refreshTheme } = useFusionTheme()
 async function openApp() {
   await authenticate()
   if (isAuthenticated.value) await load()
@@ -155,19 +157,6 @@ const ROOT_PATHS = ['/', '/setup', '/support', '/account']
 
 let backButtonHandler = null
 let removeRouteHook
-const media = window.matchMedia('(prefers-color-scheme: dark)')
-function syncTheme() {
-  const tg = window.Telegram?.WebApp
-  const dark = true
-  document.documentElement.dataset.miniTheme = dark ? 'dark' : 'light'
-  document.documentElement.dataset.miniPlatform = detectPlatform()
-  const color = '#121316'
-  document
-    .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', color)
-  tg?.setHeaderColor?.(color)
-  tg?.setBackgroundColor?.(color)
-}
 
 const syncBackButton = (path) => {
   const back = window.Telegram?.WebApp?.BackButton
@@ -182,7 +171,8 @@ onMounted(() => {
   if (tg) {
     tg.ready()
     tg.expand()
-    tg.onEvent?.('themeChanged', syncTheme)
+    document.documentElement.dataset.miniPlatform = detectPlatform()
+    refreshTheme()
 
     if (tg.BackButton) {
       backButtonHandler = () => router.back()
@@ -199,18 +189,14 @@ onMounted(() => {
   window.addEventListener('fusion:session-expired', sessionExpired)
   window.addEventListener('fusion:consent-required', refreshConsent)
   document.addEventListener('visibilitychange', refreshOnVisible)
-  syncTheme()
-  media.addEventListener('change', syncTheme)
   openApp()
 })
 
 onUnmounted(() => {
   const tg = window.Telegram?.WebApp
-  tg?.offEvent?.('themeChanged', syncTheme)
   window.removeEventListener('fusion:session-expired', sessionExpired)
   window.removeEventListener('fusion:consent-required', refreshConsent)
   document.removeEventListener('visibilitychange', refreshOnVisible)
-  media.removeEventListener('change', syncTheme)
   removeRouteHook?.()
 
   if (tg?.BackButton && backButtonHandler) {

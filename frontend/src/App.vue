@@ -29,7 +29,6 @@
 </template>
 
 <script setup>
-import { onMounted, onUnmounted } from 'vue'
 import AppIcon from '@/miniapp/components/AppIcon.vue'
 import RouteProgress from '@/components/feedback/RouteProgress.vue'
 import PwaRuntime from '@/components/pwa/PwaRuntime.vue'
@@ -39,27 +38,6 @@ import '@/assets/pwa.css'
 
 const { toasts, removeToast } = useToast()
 useFusionTheme()
-
-// --- Theme Management ---
-const updateTheme = (isDark) => {
-  if (isDark) document.documentElement.classList.add('dark')
-  else document.documentElement.classList.remove('dark')
-}
-
-let mediaQuery = null
-const handleThemeChange = (e) => updateTheme(e.matches)
-
-onMounted(() => {
-  mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
-  updateTheme(mediaQuery.matches)
-  mediaQuery.addEventListener('change', handleThemeChange)
-})
-
-onUnmounted(() => {
-  if (mediaQuery) {
-    mediaQuery.removeEventListener('change', handleThemeChange)
-  }
-})
 </script>
 
 <style scoped>
