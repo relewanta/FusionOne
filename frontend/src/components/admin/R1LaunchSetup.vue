@@ -21,7 +21,6 @@
         {{ Number(item.bytes) / 1000000000 }} GB — {{ money(item.price_minor) }}
       </p>
     </div>
-    <LegalDocumentsEditor />
     <p v-if="error" role="alert">{{ error }}</p>
     <p v-if="status" role="status">{{ status }}</p>
     <div class="launch-actions">
@@ -54,7 +53,6 @@
 <script setup>
 import { ref } from 'vue'
 import api from '@/api'
-import LegalDocumentsEditor from './LegalDocumentsEditor.vue'
 
 const catalog = ref(null),
   busy = ref(false),

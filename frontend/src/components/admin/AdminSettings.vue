@@ -283,11 +283,8 @@
             >
               <div>
                 <h2>Документы</h2>
-                <p class="ad-caption">
-                  Канонические редакции R1 опубликованы в неизменяемом архиве.
-                </p>
               </div>
-              <LegalEditor />
+              <LegalDocumentsEditor />
             </div>
           </fieldset>
         </section>
@@ -363,7 +360,7 @@ import AdminOperations from './AdminOperations.vue'
 import R1FinancialSummary from './R1FinancialSummary.vue'
 import AdminConfirm from './shared/AdminConfirm.vue'
 import BrandEditor from './settings/BrandEditor.vue'
-import LegalEditor from './settings/LegalEditor.vue'
+import LegalDocumentsEditor from './LegalDocumentsEditor.vue'
 import GuideArticlesEditor from './settings/GuideArticlesEditor.vue'
 import FaqEditor from './settings/FaqEditor.vue'
 import VpnAppsEditor from './settings/VpnAppsEditor.vue'
