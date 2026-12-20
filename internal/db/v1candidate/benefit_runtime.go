@@ -282,7 +282,20 @@ func (r *BenefitRuntime) accept(ctx context.Context, id uuid.UUID, version, sour
 		return ErrBenefitIneligible
 	}
 	c, err := readBenefitConfiguration(ctx, tx)
-	if err != nil {
+	configured := err == nil
+	if errors.Is(err, sql.ErrNoRows) && r.strictLegal {
+		// Published legal consent is independent of the optional benefit/trial
+		// configuration. Until the owner initializes that configuration, use the
+		// immutable legal head as the consent version and do not create a trial.
+		var current string
+		if err = tx.QueryRowContext(ctx, `SELECT version FROM legal_current WHERE singleton`).Scan(&current); err != nil {
+			return service.ErrDocumentsUnavailable
+		}
+		if current != version {
+			return service.ErrLegalVersionChanged
+		}
+		c.LegalVersion = current
+	} else if err != nil {
 		return err
 	}
 	if c.LegalVersion != version {
@@ -293,6 +306,11 @@ func (r *BenefitRuntime) accept(ctx context.Context, id uuid.UUID, version, sour
 	}
 	if _, err = tx.ExecContext(ctx, `INSERT INTO benefit_consents(user_id,version,source,accepted_at) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING`, id, version, source, now); err != nil {
 		return err
+	}
+	if !configured {
+		// Consent is durable now; there is no configured trial programme to
+		// snapshot or queue. Owner initialization always starts with trial off.
+		return tx.Commit()
 	}
 	var paid bool
 	if err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM financial_events f JOIN orders o ON o.id=f.order_id WHERE f.user_id=$1 AND f.kind='paid' AND o.kind='ordinary_period')`, id).Scan(&paid); err != nil {
