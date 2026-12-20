@@ -74,7 +74,13 @@
         </div>
         <p v-if="orderReference" class="support-closed-note" role="status">
           По заказу {{ orderReference }}
-          <button type="button" :disabled="sending || hasPendingDraftRequest()" @click="orderReference = ''">Убрать привязку</button>
+          <button
+            type="button"
+            :disabled="sending || hasPendingDraftRequest()"
+            @click="orderReference = ''"
+          >
+            Убрать привязку
+          </button>
         </p>
         <SupportComposer
           :key="userId"
@@ -101,7 +107,13 @@ import { useSupportUpload } from '@/composables/useSupportUpload'
 import SupportTimeline from './SupportTimeline.vue'
 import SupportComposer from './SupportComposer.vue'
 import { supportBatch } from '@/utils/supportBatch.js'
-import { safeSupportOrderID, supportMessageText, requireSupportCommit, requireSupportText } from '@/utils/supportOrder.js'
+import { mergeSupportMessages } from '@/utils/supportMessages.js'
+import {
+  safeSupportOrderID,
+  supportMessageText,
+  requireSupportCommit,
+  requireSupportText,
+} from '@/utils/supportOrder.js'
 const props = defineProps({ modelValue: Boolean, userId: String }),
   emit = defineEmits(['update:modelValue'])
 const panel = ref(null),
@@ -135,7 +147,10 @@ function close() {
 }
 useOverlay(() => props.modelValue, panel, close)
 function refresh(force = true) {
-  if (force) refreshForce = true
+  if (force) {
+    refreshForce = true
+    refreshing.value = true
+  }
   if (refreshPromise) return refreshPromise
   if (!props.modelValue || disposed || loadingMore.value)
     return Promise.resolve()
@@ -149,8 +164,9 @@ function refresh(force = true) {
 async function fetchLatest() {
   if (!props.modelValue || disposed) return
   const generation = epoch
-  refreshing.value = true
-  if (!messages.value.length) loading.value = true
+  const forced = refreshForce
+  refreshing.value = forced
+  if (forced && !messages.value.length) loading.value = true
   try {
     await refreshState()
     if (generation !== epoch) return
@@ -159,24 +175,17 @@ async function fetchLatest() {
       !refreshForce &&
       !stateError.value &&
       !error.value &&
-      messages.value.length &&
-      latest > 0 &&
-      latest === Number(messages.value.at(-1)?.id)
+      latest === Number(messages.value.at(-1)?.id || 0)
     )
       return
     const { data, headers } = await userApi.getSupportMessages()
     if (generation !== epoch || loadingMore.value) return
     if (!Array.isArray(data)) throw Error('Неверный ответ сервера')
+    messages.value = mergeSupportMessages(messages.value, data)
     const first = data[0]?.id
-    messages.value = [
-      ...messages.value.filter((m) => first && m.id < first),
-      ...data,
-      ...messages.value.filter((m) => data.at(-1)?.id && m.id > data.at(-1).id),
-    ]
     if (!first || messages.value.length === data.length)
       hasMore.value = headers['x-support-has-more'] === 'true'
     error.value = ''
-    refreshState()
   } catch (e) {
     if (generation === epoch)
       error.value = e.message || 'Не удалось загрузить переписку.'
@@ -238,7 +247,11 @@ async function send() {
   sendError.value = ''
   const generation = epoch
   try {
-    const batch = supportBatch(files.value, requireSupportText(supportMessageText(text.value, orderReference.value)), requests)
+    const batch = supportBatch(
+      files.value,
+      requireSupportText(supportMessageText(text.value, orderReference.value)),
+      requests,
+    )
     for (const { item, key, request } of batch) {
       if (generation !== epoch || disposed) return
       const transfer = beginUpload(!!item, item?.id)
@@ -264,7 +277,10 @@ async function send() {
         const message = requireSupportCommit(response.data)
         const origin = item ? composer.value?.capture(item.id) : null
         transfer.complete(response.data?.attachment)
-        if (supportMessageText(text.value, orderReference.value) === request.text) text.value = ''
+        if (
+          supportMessageText(text.value, orderReference.value) === request.text
+        )
+          text.value = ''
         if (item)
           files.value = files.value.filter((entry) => entry.id !== item.id)
         requests.delete(key)
@@ -306,6 +322,9 @@ function visible() {
     refresh(false)
     if (readThrough) markRead(readThrough)
   }
+}
+function online() {
+  visible()
 }
 watch(
   () => props.userId,
@@ -350,17 +369,22 @@ function unload(event) {
   event.returnValue = ''
 }
 function hasPendingDraftRequest() {
-  return files.value.some((item) => requests.has(item.id)) ||
-    requests.get('text')?.text === supportMessageText(text.value, orderReference.value)
+  return (
+    files.value.some((item) => requests.has(item.id)) ||
+    requests.get('text')?.text ===
+      supportMessageText(text.value, orderReference.value)
+  )
 }
 function openForOrder(event) {
   // Preserve any frozen partial upload/retry context and the user's draft.
   const orderID = safeSupportOrderID(event.detail?.orderID)
-  if (orderID && !hasPendingDraftRequest() && !sending.value) orderReference.value = orderID
+  if (orderID && !hasPendingDraftRequest() && !sending.value)
+    orderReference.value = orderID
   emit('update:modelValue', true)
 }
 window.addEventListener('fusion:open-support', openForOrder)
 document.addEventListener('visibilitychange', visible)
+window.addEventListener('online', online)
 window.addEventListener('beforeunload', unload)
 onBeforeUnmount(() => {
   document.body.classList.remove('support-conversation-open')
@@ -368,6 +392,7 @@ onBeforeUnmount(() => {
   epoch++
   clearInterval(timer)
   document.removeEventListener('visibilitychange', visible)
+  window.removeEventListener('online', online)
   window.removeEventListener('beforeunload', unload)
   window.removeEventListener('fusion:open-support', openForOrder)
   if (props.modelValue) document.body.style.overflow = bodyOverflow || ''

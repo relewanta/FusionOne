@@ -4,7 +4,7 @@
       <h1 class="m-title">Помощь</h1>
       <p class="m-sub">Разберёмся вместе.</p>
     </header>
-    <button class="m-support-entry" type="button" @click="openChat">
+    <button class="m-support-entry m-card" type="button" @click="openChat">
       <span class="m-support-entry-icon"
         ><AppIcon name="message" :size="25" /></span
       ><span
@@ -22,8 +22,7 @@
         }}</small></span
       ><span v-if="state.unread_count" class="support-unread-count">{{
         state.unread_count > 99 ? '99+' : state.unread_count
-      }}</span
-      >
+      }}</span>
     </button>
     <section class="m-card rounded-[22px] p-5">
       <div class="m-tile t-blue w-12 h-12 rounded-2xl mb-4">
@@ -110,15 +109,28 @@ const contactSupport = () => {
 onMounted(load)
 </script>
 <style scoped>
+:global(:root[data-fusion-theme='light']) .m-page,
+:global(:root[data-mini-theme='light']) .m-page {
+  --m-text: #17191d;
+  --m-muted: #555b65;
+  --m-faint: #727985;
+  --m-link: #2448cf;
+  --m-accent-a: #3558f4;
+  --m-highlight: #f2f4f7;
+  --m-line: #dfe1e3;
+  --m-line-strong: #c7cbd1;
+  --m-card-fill: #fcfcf9;
+  --m-card-edge: #d9dce0;
+  --m-shadow-card: none;
+}
 .m-support-entry {
   display: flex;
   align-items: center;
   gap: 13px;
   width: 100%;
   padding: 18px;
-  border: 1px solid #a9d6fb2a;
   border-radius: 20px;
-  background: linear-gradient(130deg, #3557733d, #1b222a);
+  color: var(--m-text);
   text-align: left;
 }
 .m-support-entry > span:nth-child(2) {
@@ -143,9 +155,14 @@ onMounted(load)
   width: 46px;
   height: 46px;
   border-radius: 15px;
-  background: #b9dcf518;
-  color: #c7e7ff;
+  background: var(--m-highlight);
+  border: 1px solid var(--m-line);
+  color: var(--m-link, var(--m-accent-a));
   flex: none;
+}
+.m-support-entry:focus-visible {
+  outline: 2px solid var(--m-link, var(--m-accent-a));
+  outline-offset: 3px;
 }
 .faq + .faq {
   border-top: 1px solid var(--m-line);

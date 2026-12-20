@@ -1,5 +1,5 @@
 <template>
-  <section class="consent-screen" aria-labelledby="consent-title">
+  <section class="consent-screen m-card" aria-labelledby="consent-title">
     <div class="consent-mark" aria-hidden="true">
       <AppIcon name="file-text" :size="28" />
     </div>
@@ -49,16 +49,20 @@
     >
     <p v-if="error" role="alert" class="consent-error">{{ error }}</p>
     <button
-      class="consent-primary"
+      class="consent-primary m-btn-primary"
       :disabled="!ready || !confirmed || busy"
       @click="$emit('accept')"
     >
       {{ busy ? 'Сохраняем подтверждение…' : 'Принимаю и продолжаю' }}
     </button>
-    <button class="consent-decline" :disabled="busy" @click="$emit('decline')">
+    <button
+      class="consent-decline m-btn-ghost"
+      :disabled="busy"
+      @click="$emit('decline')"
+    >
       Не принимаю
     </button>
-    <button class="consent-support" @click="$emit('support')">
+    <button class="consent-support m-btn-ghost" @click="$emit('support')">
       Связаться с поддержкой
     </button>
   </section>
@@ -128,86 +132,106 @@ watch(
 </script>
 <style scoped>
 .consent-screen {
-  width: min(100% - 36px, 480px);
-  margin: 32px auto;
-  padding: 28px 24px;
-  border: 1px solid #b9daf522;
-  border-radius: 28px;
-  background: linear-gradient(145deg, #222a34, #181c23);
-  box-shadow: inset 0 1px 0 #ffffff08;
-  color: #f5f7ff;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: min(calc(100% - 36px), 600px);
+  margin: clamp(20px, 6vh, 56px) auto max(24px, env(safe-area-inset-bottom));
+  padding: clamp(22px, 5vw, 36px);
+  border-radius: var(--r-xl, 24px);
+  color: var(--m-text);
   box-sizing: border-box;
+}
+:root[data-fusion-theme='light'] .consent-screen,
+:root[data-mini-theme='light'] .consent-screen {
+  --m-text: #17191d;
+  --m-muted: #555b65;
+  --m-faint: #727985;
+  --m-link: #2448cf;
+  --m-accent-a: #3558f4;
+  --m-highlight: #f2f4f7;
+  --m-line: #dfe1e3;
+  --m-line-strong: #c7cbd1;
+  --m-card-fill: #fcfcf9;
+  --m-card-edge: #d9dce0;
+  --m-shadow-card: none;
 }
 .consent-mark {
   width: 54px;
   height: 54px;
   display: grid;
   place-items: center;
-  background: #b9daf510;
-  border: 1px solid #b9daf529;
-  border-radius: 18px;
-  color: #c5e2f7;
+  background: var(--m-highlight);
+  border: 1px solid var(--m-line-strong);
+  border-radius: var(--r-md, 16px);
+  color: var(--m-link, var(--m-accent-a));
 }
 .consent-eyebrow {
-  font-size: 11px;
+  margin: 22px 0 0;
+  color: var(--m-faint);
+  font-size: 12px;
+  font-weight: 600;
   letter-spacing: 0.12em;
-  margin-top: 24px;
-  color: #aabacb;
 }
 .consent-screen h1 {
-  font-size: 32px;
+  margin: 8px 0 12px;
+  color: var(--m-text);
+  font-size: clamp(30px, 7vw, 38px);
+  font-weight: 660;
   line-height: 1.15;
-  letter-spacing: -0.04em;
-  margin: 10px 0 16px;
+  letter-spacing: -0.045em;
 }
 .consent-screen p {
-  font-size: 14px;
+  margin: 0;
+  color: var(--m-muted);
+  font-size: 15px;
   line-height: 1.65;
-  color: #bec7d4;
 }
 .consent-documents {
   display: grid;
-  margin: 25px 0;
-  border-top: 1px solid #ffffff10;
+  margin: 24px 0 4px;
+  border-top: 1px solid var(--m-line);
 }
 .consent-documents a {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  min-height: 54px;
-  padding: 12px 0;
-  border-bottom: 1px solid #ffffff10;
-  color: #dceeff;
+  min-height: 56px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--m-line);
+  color: var(--m-text);
   text-decoration: none;
   background: none;
   border: 0;
-  border-bottom: 1px solid #ffffff10;
   text-align: left;
   font: inherit;
-  font-size: 14px;
+  font-size: 15px;
   cursor: pointer;
 }
 .consent-documents a svg {
   flex: none;
+  color: var(--m-faint);
 }
 .consent-check {
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  font-size: 14px;
+  color: var(--m-text);
+  font-size: 15px;
   line-height: 1.6;
-  margin: 22px 0;
+  margin: 20px 0 4px;
 }
 .consent-check input {
-  width: 19px;
-  height: 19px;
-  flex: 0 0 19px;
-  accent-color: #a7d5f3;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  accent-color: var(--m-accent-a);
   margin-top: 3px;
 }
 .consent-screen .consent-trial {
-  font-size: 12px;
+  margin-top: 14px;
+  font-size: 13px;
 }
 .consent-primary {
   display: flex;
@@ -216,13 +240,7 @@ watch(
   gap: 10px;
   width: 100%;
   min-height: 52px;
-  border-radius: 100px;
-  margin-top: 22px;
-  background: linear-gradient(120deg, #fff, #e4f1ff);
-  color: #172c42;
-  font-size: 14px;
-  font-weight: 600;
-  padding: 12px 16px;
+  margin-top: 20px;
 }
 .consent-primary:disabled {
   opacity: 0.45;
@@ -230,28 +248,36 @@ watch(
 }
 .consent-decline,
 .consent-support {
-  display: block;
+  display: flex;
   width: 100%;
-  min-height: 44px;
-  padding: 10px;
-  font-size: 13px;
-  color: #b9c8d7;
-}
-.consent-support {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  min-height: 46px;
+  margin-top: 8px;
+  border-radius: var(--r-md, 16px);
+  color: var(--m-muted);
+  font-size: 14px;
 }
 .consent-screen .consent-error {
-  color: #f3bacb;
+  margin-top: 14px;
+  color: var(--m-danger, #c65364);
 }
 .consent-screen :focus-visible {
-  outline: 2px solid #b4d8f2;
+  outline: 2px solid var(--m-link, var(--m-accent-a));
   outline-offset: 4px;
+}
+@media (max-width: 420px) {
+  .consent-screen {
+    width: calc(100% - 28px);
+    padding: 24px 20px;
+  }
 }
 @media (max-width: 350px) {
   .consent-screen {
-    padding: 24px 18px;
-    width: calc(100% - 24px);
+    padding-inline: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .consent-screen * {
+    transition: none;
   }
 }
 </style>
