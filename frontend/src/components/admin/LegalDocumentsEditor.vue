@@ -215,6 +215,7 @@ const confirmed = ref(false)
 const draftRevision = ref('')
 const initialSnapshot = ref('')
 const currentRevision = ref(0)
+const publicLandingUrl = ref('')
 const history = ref([])
 const historyBundle = ref(null)
 const previewBundle = computed(() => historyBundle.value || draft)
@@ -249,14 +250,17 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const [{ data: saved }, { data: editions }] = await Promise.all([
-      api.get('/admin/legal/draft'),
-      api.get('/admin/legal/revisions'),
-    ])
+    const [{ data: saved }, { data: editions }, { data: publicConfig }] =
+      await Promise.all([
+        api.get('/admin/legal/draft'),
+        api.get('/admin/legal/revisions'),
+        api.get('/web/config'),
+      ])
     takeDraft(saved.bundle || emptyBundle())
     draftRevision.value = saved.revision || ''
     currentRevision.value = editions.current_revision || 0
     history.value = editions.items || []
+    publicLandingUrl.value = publicConfig.landing_url || ''
   } catch (e) {
     error.value = e.message || 'Не удалось загрузить документы.'
   } finally {
@@ -302,7 +306,7 @@ async function openHistory(version) {
 }
 function publicUrl(path) {
   if (!path) return '#'
-  return new URL(path, window.location.origin).href
+  return new URL(path, publicLandingUrl.value || window.location.origin).href
 }
 async function publish() {
   if (busy.value || !canPublish.value || !confirmed.value) return
