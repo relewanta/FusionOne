@@ -99,6 +99,26 @@ test('owner can save legal drafts with optimistic revision and no approved hash 
   assert.equal(ui.dirty.value, false)
 })
 
+test('canonical editor is mounted in Settings > Documents, not launch setup', () => {
+  const settings = fs.readFileSync(
+    new URL('../../src/components/admin/AdminSettings.vue', import.meta.url),
+    'utf8',
+  )
+  const launch = fs.readFileSync(
+    new URL('../../src/components/admin/R1LaunchSetup.vue', import.meta.url),
+    'utf8',
+  )
+  const legalStart = settings.indexOf(`v-else-if="activeCategory === 'legal'"`)
+  const legalEnd = settings.indexOf('</fieldset>', legalStart)
+  const legalSection = settings.slice(legalStart, legalEnd)
+
+  assert.notEqual(legalStart, -1, 'the legal settings category is present')
+  assert.ok(legalEnd > legalStart, 'the settings fieldset is closed')
+  assert.match(legalSection, /<LegalDocumentsEditor\s*\/>/)
+  assert.match(settings, /import LegalDocumentsEditor from '\.\/LegalDocumentsEditor\.vue'/)
+  assert.doesNotMatch(launch, /LegalDocumentsEditor/)
+})
+
 test('publication requires a saved complete draft and explicit owner confirmation', async () => {
   const { ui, calls } = await setup()
   await ui.load()
