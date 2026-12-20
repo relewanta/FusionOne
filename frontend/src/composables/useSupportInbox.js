@@ -1,5 +1,6 @@
 import { ref, watch, onBeforeUnmount } from "vue";
 import { userApi } from "@/api";
+import { sameSupportState } from "@/utils/supportMessages.js";
 const state = ref({ unread_count: 0, latest_message_id: 0, ticket_status: "" }),
   stateError = ref("");
 let owner = "",
@@ -16,7 +17,7 @@ export function useSupportInbox() {
         if (epoch !== generation) return;
         if (!Number.isInteger(data.unread_count) || data.unread_count < 0)
           throw Error("Неверный ответ сервера");
-        state.value = data;
+        if (!sameSupportState(state.value, data)) state.value = data;
         stateError.value = "";
       } catch (e) {
         if (epoch === generation)

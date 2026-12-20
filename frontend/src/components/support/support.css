@@ -15,6 +15,55 @@
   font-family: inherit;
   isolation: isolate;
 }
+:root[data-fusion-theme='light'] .support-user-dialog,
+:root[data-mini-theme='light'] .support-user-dialog {
+  --chat-bg: #efefec;
+  --chat-surface: #fcfcf9;
+  --chat-line: #dfe1e3;
+  --chat-text: #17191d;
+  --chat-muted: #555b65;
+  --chat-accent: #3558f4;
+  color-scheme: light;
+}
+:root[data-fusion-theme='light'] .support-user-dialog .support-bubble,
+:root[data-mini-theme='light'] .support-user-dialog .support-bubble {
+  background: #fcfcf9;
+}
+:root[data-fusion-theme='light']
+  .support-user-dialog
+  .support-message-own
+  .support-bubble,
+:root[data-mini-theme='light']
+  .support-user-dialog
+  .support-message-own
+  .support-bubble {
+  border-color: #b7c8f5;
+  color: #172c42;
+  background: #dce7ff;
+}
+:root[data-fusion-theme='light'] .support-user-dialog .support-composer-field,
+:root[data-mini-theme='light'] .support-user-dialog .support-composer-field {
+  background: #fcfcf9;
+}
+:root[data-fusion-theme='light']
+  .support-user-dialog
+  .support-composer
+  textarea,
+:root[data-mini-theme='light'] .support-user-dialog .support-composer textarea {
+  border-color: transparent;
+  color: var(--chat-text);
+  background: transparent;
+}
+:root[data-fusion-theme='light']
+  .support-user-dialog
+  .support-composer
+  textarea::placeholder,
+:root[data-mini-theme='light']
+  .support-user-dialog
+  .support-composer
+  textarea::placeholder {
+  color: #727985;
+}
 .support-chat * {
   box-sizing: border-box;
 }
@@ -25,14 +74,43 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
-.support-attachments:empty { display: none; }
-.support-attachment-count { display: flex; justify-content: space-between; align-items: center; color: var(--chat-muted); font-size: 12px; margin: -4px 0 6px; }
-.support-attachment-count button { border: 0; padding: 4px 2px 4px 10px; background: transparent; color: inherit; font-size: 12px; }
-.support-queue-move, .support-queue-enter-active { transition: transform .22s ease, opacity .18s ease; }
-.support-queue-enter-from { opacity: 0; transform: translateY(8px) scale(.98); }
+.support-attachments:empty {
+  display: none;
+}
+.support-attachment-count {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--chat-muted);
+  font-size: 12px;
+  margin: -4px 0 6px;
+}
+.support-attachment-count button {
+  border: 0;
+  padding: 4px 2px 4px 10px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+}
+.support-queue-move,
+.support-queue-enter-active {
+  transition:
+    transform 0.22s ease,
+    opacity 0.18s ease;
+}
+.support-queue-enter-from {
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+}
 @media (prefers-reduced-motion: reduce) {
-  .support-queue-move, .support-queue-enter-active { transition: none; }
-  .support-queue-enter-from { opacity: 1; transform: none; }
+  .support-queue-move,
+  .support-queue-enter-active {
+    transition: none;
+  }
+  .support-queue-enter-from {
+    opacity: 1;
+    transform: none;
+  }
 }
 .support-chat button,
 .support-chat textarea {
@@ -322,11 +400,33 @@
 }
 .support-composer-row {
   display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-width: 0;
+}
+.support-composer-row > .support-icon-button {
+  flex: 0 0 42px;
+}
+.support-composer-field {
+  display: flex;
   align-items: flex-end;
-  gap: 5px;
+  flex: 1 1 0%;
+  gap: 4px;
+  min-width: 0;
+  padding: 3px;
+  border: 1px solid var(--chat-line);
+  border-radius: 15px;
+  background: #101720;
+}
+.support-composer-field:focus-within {
+  border-color: var(--chat-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--chat-accent) 20%, transparent);
 }
 .support-composer textarea {
-  flex: 1;
+  display: block;
+  flex: 1 1 0%;
+  width: 0;
   min-width: 0;
   min-height: 42px;
   max-height: 124px;
@@ -528,6 +628,28 @@
   }
   .support-composer {
     padding: 7px 8px max(6px, env(safe-area-inset-bottom));
+  }
+  .support-composer-row {
+    gap: 6px;
+  }
+  .support-composer-row > .support-icon-button {
+    flex-basis: 38px;
+    width: 38px;
+    min-width: 38px;
+    height: 42px;
+  }
+  .support-composer-field {
+    min-height: 48px;
+  }
+  .support-composer-field .support-send {
+    flex: 0 0 40px;
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+  }
+  .support-composer textarea {
+    min-height: 40px;
+    max-height: min(124px, 22dvh);
   }
   .support-key-hint {
     display: none;
