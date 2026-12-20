@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"net/http"
 	"strings"
 	"sync"
 	"testing"
@@ -19,7 +20,9 @@ import (
 )
 
 func TestCanonicalApprovedLegalAndPaidConsentOwnerSQL(t *testing.T) {
-	f := newCanonicalAuthFixture(t)
+	otp := &accountLinkOTP{}
+	f := newCanonicalAuthFixtureConfig(t, func(c *CanonicalAuthConfig) { c.OTP = otp })
+	require.NoError(t, f.f.DB.QueryRow(`SELECT restore_epoch FROM security_recovery_state WHERE singleton`).Scan(&otp.epoch))
 	seedCanonicalMonthly(t, f, time.Now().UTC().Truncate(time.Microsecond))
 	bundle := v1candidate.LegalBundle{Seller: v1candidate.LegalSeller{Name: "fixture", Form: "self_employed", Contact: "fixture@example.test", SettlementProcess: "fixture settlement", ManualRefundProcess: "fixture refund", ApprovalRef: "fixture_approval"}, Terms: "fixture terms", Rules: "fixture rules", Privacy: "fixture privacy"}
 	raw, err := json.Marshal(bundle)
@@ -119,30 +122,112 @@ func TestCanonicalApprovedLegalAndPaidConsentOwnerSQL(t *testing.T) {
 	require.NoError(t, f.f.DB.QueryRow(`SELECT count(*) FROM benefit_configuration`).Scan(&missingConfiguration))
 	require.Zero(t, missingConfiguration, "neither trial-switch endpoint may invent configuration")
 
-	// Consent is an active R1 endpoint that can queue the initial trial. Without
-	// benefit_configuration it must fail closed and create neither consent nor
-	// a pending trial.
-	userCookie, _ := f.mini(t, 95002)
-	userConsent, err := json.Marshal(map[string]string{"version": published.Version, "source": "web"})
+	// Legal consent and account registration do not depend on benefit/trial
+	// configuration. Each real auth channel records the current immutable edition
+	// without opening sales or creating a trial.
+	miniCookie, miniAssertion := f.mini(t, 95002)
+	userConsent, err := json.Marshal(map[string]string{"version": published.Version, "source": "miniapp"})
 	require.NoError(t, err)
-	consentResponse := f.request("POST", "/api/user/agreements/accept", string(userConsent), userCookie)
-	require.Equal(t, 503, consentResponse.Code, consentResponse.Body.String())
-	var userID string
-	require.NoError(t, f.f.DB.QueryRow(`SELECT id FROM users WHERE telegram_id=95002`).Scan(&userID))
+	consentResponse := f.request("POST", "/api/user/agreements/accept", string(userConsent), miniCookie)
+	require.Equal(t, 200, consentResponse.Code, consentResponse.Body.String())
+	var miniUserID string
+	require.NoError(t, f.f.DB.QueryRow(`SELECT id FROM users WHERE telegram_id=95002`).Scan(&miniUserID))
+	miniProfile := f.request("GET", "/api/user/me", "", miniCookie)
+	require.Equal(t, 200, miniProfile.Code, miniProfile.Body.String())
+	require.Contains(t, miniProfile.Body.String(), `"agreements_accepted":true`)
+	complete := f.request("POST", "/api/user/onboarding/complete", "", miniCookie)
+	require.Equal(t, 200, complete.Code, complete.Body.String())
+
+	email := "legal-consent@example.test"
+	emailBody, err := json.Marshal(map[string]string{"email": email})
+	require.NoError(t, err)
+	emailSent := f.request("POST", "/api/auth/send-code", string(emailBody))
+	require.Equal(t, 200, emailSent.Code, emailSent.Body.String())
+	emailVerify, err := json.Marshal(map[string]string{"email": email, "code": otp.code})
+	require.NoError(t, err)
+	emailVerified := f.request("POST", "/api/auth/verify", string(emailVerify))
+	require.Equal(t, 200, emailVerified.Code, emailVerified.Body.String())
+	require.Len(t, emailVerified.Result().Cookies(), 1)
+	emailCookie := emailVerified.Result().Cookies()[0]
+	emailProfile := f.request("GET", "/api/user/me", "", emailCookie)
+	require.Equal(t, 200, emailProfile.Code, emailProfile.Body.String())
+	require.Contains(t, emailProfile.Body.String(), `"agreements_accepted":false`)
+	emailConsent, err := json.Marshal(map[string]string{"version": published.Version, "source": "web"})
+	require.NoError(t, err)
+	emailAccepted := f.request("POST", "/api/user/agreements/accept", string(emailConsent), emailCookie)
+	require.Equal(t, 200, emailAccepted.Code, emailAccepted.Body.String())
+	emailProfile = f.request("GET", "/api/user/me", "", emailCookie)
+	require.Equal(t, 200, emailProfile.Code, emailProfile.Body.String())
+	require.Contains(t, emailProfile.Body.String(), `"agreements_accepted":true`)
+	complete = f.request("POST", "/api/user/onboarding/complete", "", emailCookie)
+	require.Equal(t, 200, complete.Code, complete.Body.String())
+	var emailUserID string
+	require.NoError(t, f.f.DB.QueryRow(`SELECT id FROM users WHERE verified_email=$1`, email).Scan(&emailUserID))
+
 	var consents, trials, trialPeriods int
-	require.NoError(t, f.f.DB.QueryRow(`SELECT (SELECT count(*) FROM benefit_consents WHERE user_id=$1),(SELECT count(*) FROM benefit_trials WHERE user_id=$1),(SELECT count(*) FROM access_periods WHERE user_id=$1 AND source_kind='trial')`, userID).Scan(&consents, &trials, &trialPeriods))
-	require.Zero(t, consents)
+	require.NoError(t, f.f.DB.QueryRow(`SELECT (SELECT count(*) FROM benefit_consents WHERE user_id IN ($1,$2)),(SELECT count(*) FROM benefit_trials WHERE user_id IN ($1,$2)),(SELECT count(*) FROM access_periods WHERE user_id IN ($1,$2) AND source_kind='trial')`, miniUserID, emailUserID).Scan(&consents, &trials, &trialPeriods))
+	require.Equal(t, 2, consents)
 	require.Zero(t, trials)
 	require.Zero(t, trialPeriods)
+	var miniSource, emailSource string
+	require.NoError(t, f.f.DB.QueryRow(`SELECT source FROM benefit_consents WHERE user_id=$1 AND version=$2`, miniUserID, published.Version).Scan(&miniSource))
+	require.NoError(t, f.f.DB.QueryRow(`SELECT source FROM benefit_consents WHERE user_id=$1 AND version=$2`, emailUserID, published.Version).Scan(&emailSource))
+	require.Equal(t, "miniapp", miniSource)
+	require.Equal(t, "web", emailSource)
 
-	// Even a pending row from before the configuration disappeared cannot be
-	// consumed by the R1 worker: its due query requires the configuration row.
-	_, err = f.f.DB.Exec(`INSERT INTO benefit_consents(user_id,version,source,accepted_at) VALUES($1,$2,'web',NOW())`, userID, published.Version)
+	// Existing users can log in again and see their accepted current edition.
+	miniReload := f.request("POST", "/api/auth/telegram/miniapp", miniAssertion, miniCookie)
+	require.Equal(t, 200, miniReload.Code, miniReload.Body.String())
+	registeredEmailLogin := f.request("POST", "/api/auth/send-code", string(emailBody))
+	require.Equal(t, 200, registeredEmailLogin.Code, registeredEmailLogin.Body.String())
+	emailLogin := f.request("POST", "/api/auth/verify", string(emailVerify))
+	require.Equal(t, 200, emailLogin.Code, emailLogin.Body.String())
+	require.Contains(t, f.request("GET", "/api/user/me", "", emailLogin.Result().Cookies()[0]).Body.String(), `"agreements_accepted":true`)
+
+	// A newly published immutable edition invalidates both prior consents. Each
+	// user must accept that exact head before the account returns to ready state.
+	secondPublication := f.request("POST", "/api/admin/legal/publication", `{"command":{"ID":"`+uuid.NewString()+`","Reason":"fixture_second_edition","ExpectedRevision":1},"bundle":{"seller":{"name":"fixture","form":"self_employed","contact":"fixture@example.test","settlement_process":"fixture settlement","manual_refund_process":"fixture refund","approval_ref":"owner_ui_fixture_v2"},"terms":"fixture terms second edition","rules":"fixture rules","privacy":"fixture privacy"},"confirmed":true}`, owner)
+	require.Equal(t, 200, secondPublication.Code, secondPublication.Body.String())
+	var second v1candidate.LegalPublication
+	require.NoError(t, json.Unmarshal(secondPublication.Body.Bytes(), &second))
+	require.NotEqual(t, published.Version, second.Version)
+	require.Contains(t, f.request("GET", "/api/user/me", "", miniCookie).Body.String(), `"agreements_accepted":false`)
+	require.Contains(t, f.request("GET", "/api/user/me", "", emailCookie).Body.String(), `"agreements_accepted":false`)
+	staleConsent, err := json.Marshal(map[string]string{"version": published.Version, "source": "miniapp"})
 	require.NoError(t, err)
-	_, err = f.f.DB.Exec(`INSERT INTO benefit_trials(user_id,consent_version,days,policy_snapshot,state,created_at,next_attempt_at) VALUES($1,$2,3,'{"id":"10000000-0000-4000-8000-000000000101","revision":1,"included_devices":3,"squad_uuids":["10000000-0000-4000-8000-000000000102"]}','pending',NOW(),NOW()-INTERVAL '1 minute')`, userID, published.Version)
+	require.Equal(t, 409, f.request("POST", "/api/user/agreements/accept", string(staleConsent), miniCookie).Code)
+	for _, acceptance := range []struct {
+		userID string
+		cookie *http.Cookie
+		source string
+	}{{miniUserID, miniCookie, "miniapp"}, {emailUserID, emailCookie, "web"}} {
+		body, marshalErr := json.Marshal(map[string]string{"version": second.Version, "source": acceptance.source})
+		require.NoError(t, marshalErr)
+		accepted := f.request("POST", "/api/user/agreements/accept", string(body), acceptance.cookie)
+		require.Equal(t, 200, accepted.Code, accepted.Body.String())
+		profile := f.request("GET", "/api/user/me", "", acceptance.cookie)
+		require.Equal(t, 200, profile.Code, profile.Body.String())
+		require.Contains(t, profile.Body.String(), `"agreements_accepted":true`)
+		var versions int
+		require.NoError(t, f.f.DB.QueryRow(`SELECT count(*) FROM benefit_consents WHERE user_id=$1`, acceptance.userID).Scan(&versions))
+		require.Equal(t, 2, versions)
+	}
+	require.Equal(t, 200, f.request("GET", second.URLs["terms"], "").Code)
+	var currentSalesOpen, configured int
+	require.NoError(t, f.f.DB.QueryRow(`SELECT (SELECT count(*) FROM sales_policy WHERE mode='open'),(SELECT count(*) FROM benefit_configuration)`).Scan(&currentSalesOpen, &configured))
+	require.Zero(t, currentSalesOpen)
+	require.Zero(t, configured)
+	publicConfig := f.request("GET", "/api/web/config", "")
+	require.Equal(t, 200, publicConfig.Code, publicConfig.Body.String())
+	require.Contains(t, publicConfig.Body.String(), `"documents_ready":true`)
+	require.Contains(t, publicConfig.Body.String(), `"purchase_available":false`)
+	require.Contains(t, publicConfig.Body.String(), `"trial_ready":false`)
+
+	// A stray pending row remains non-grantable while configuration is absent.
+	_, err = f.f.DB.Exec(`INSERT INTO benefit_trials(user_id,consent_version,days,policy_snapshot,state,created_at,next_attempt_at) VALUES($1,$2,3,'{"id":"10000000-0000-4000-8000-000000000101","revision":1,"included_devices":3,"squad_uuids":["10000000-0000-4000-8000-000000000102"]}','pending',NOW(),NOW()-INTERVAL '1 minute')`, miniUserID, second.Version)
 	require.NoError(t, err)
 	require.NoError(t, f.startup.auth.benefits.Run(t.Context(), 20))
-	require.NoError(t, f.f.DB.QueryRow(`SELECT (SELECT count(*) FROM access_periods WHERE user_id=$1 AND source_kind='trial'),(SELECT count(*) FROM benefit_trials WHERE user_id=$1 AND state='pending')`, userID).Scan(&trialPeriods, &trials))
+	require.NoError(t, f.f.DB.QueryRow(`SELECT (SELECT count(*) FROM access_periods WHERE user_id=$1 AND source_kind='trial'),(SELECT count(*) FROM benefit_trials WHERE user_id=$1 AND state='pending')`, miniUserID).Scan(&trialPeriods, &trials))
 	require.Zero(t, trialPeriods)
 	require.Equal(t, 1, trials)
 
@@ -159,7 +244,7 @@ func TestCanonicalApprovedLegalAndPaidConsentOwnerSQL(t *testing.T) {
 	require.False(t, enabled)
 	require.Zero(t, days)
 	var pendingTrials, cancelledTrials int
-	require.NoError(t, f.f.DB.QueryRow(`SELECT count(*) FILTER (WHERE state='pending'),count(*) FILTER (WHERE state='cancelled') FROM benefit_trials WHERE user_id=$1`, userID).Scan(&pendingTrials, &cancelledTrials))
+	require.NoError(t, f.f.DB.QueryRow(`SELECT count(*) FILTER (WHERE state='pending'),count(*) FILTER (WHERE state='cancelled') FROM benefit_trials WHERE user_id=$1`, miniUserID).Scan(&pendingTrials, &cancelledTrials))
 	require.Zero(t, pendingTrials)
 	require.Equal(t, 1, cancelledTrials, "stale trial requests stay closed after paid-consent initialization")
 
