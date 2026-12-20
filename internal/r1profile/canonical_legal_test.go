@@ -54,12 +54,33 @@ func TestCanonicalApprovedLegalAndPaidConsentOwnerSQL(t *testing.T) {
 	require.NoError(t, json.Unmarshal(savedDraft.Body.Bytes(), &emptyDraft))
 	require.Len(t, emptyDraft.Revision, 64)
 	require.Empty(t, emptyDraft.Bundle.Seller.ApprovalRef, "internal publication evidence is generated at publish time")
+	savedRevision := emptyDraft.Revision
+	reloadedDraft := f.request("GET", "/api/admin/legal/draft", "", owner)
+	require.Equal(t, 200, reloadedDraft.Code, reloadedDraft.Body.String())
+	require.NoError(t, json.Unmarshal(reloadedDraft.Body.Bytes(), &emptyDraft))
+	require.Equal(t, savedRevision, emptyDraft.Revision)
+	require.Equal(t, draftBundle.Terms, emptyDraft.Bundle.Terms)
+	draftBundle.Terms = "edited draft terms"
+	editBody, err := json.Marshal(map[string]any{"bundle": draftBundle, "expected_revision": savedRevision})
+	require.NoError(t, err)
+	reeditedDraft := f.request("PUT", "/api/admin/legal/draft", string(editBody), owner)
+	require.Equal(t, 200, reeditedDraft.Code, reeditedDraft.Body.String())
+	require.NoError(t, json.Unmarshal(reeditedDraft.Body.Bytes(), &emptyDraft))
+	require.NotEqual(t, savedRevision, emptyDraft.Revision)
+	require.Equal(t, draftBundle.Terms, emptyDraft.Bundle.Terms)
+	reloadedDraft = f.request("GET", "/api/admin/legal/draft", "", owner)
+	require.Equal(t, 200, reloadedDraft.Code, reloadedDraft.Body.String())
+	require.NoError(t, json.Unmarshal(reloadedDraft.Body.Bytes(), &emptyDraft))
+	require.Equal(t, draftBundle.Terms, emptyDraft.Bundle.Terms)
 	var storedSettingsRaw string
 	require.NoError(t, f.f.DB.QueryRow(`SELECT value FROM settings WHERE key=$1`, businessSettingsKey).Scan(&storedSettingsRaw))
 	var storedSettings businessSettings
 	require.NoError(t, json.Unmarshal([]byte(storedSettingsRaw), &storedSettings))
 	require.NotNil(t, storedSettings.ApprovedLegal, "draft saving preserves existing business settings")
 	require.NotNil(t, storedSettings.LegalDraft)
+	var legalDraftAudits int
+	require.NoError(t, f.f.DB.QueryRow(`SELECT count(*) FROM owner_domain_audit WHERE resource='settings' AND subject_id='singleton' AND changed_fields @> '["legal_draft"]'::jsonb`).Scan(&legalDraftAudits))
+	require.Equal(t, 2, legalDraftAudits, "both save operations are recorded in the owner audit")
 	conflictBody, _ := json.Marshal(map[string]any{"bundle": draftBundle, "expected_revision": "stale"})
 	require.Equal(t, 409, f.request("PUT", "/api/admin/legal/draft", string(conflictBody), owner).Code)
 	cmd := v1candidate.LegalPublishCommand{ID: uuid.NewString(), Reason: "fixture_publication"}

@@ -65,6 +65,13 @@ jobs:
               exit 1
             fi
           fi
+      - name: Canonical legal draft save-load-edit regression
+        env:
+          INTEGRATION_DATABASE_URL: postgres://p014:p014-local-only@postgres:5432/fusion_p014?sslmode=disable&connect_timeout=3
+          INTEGRATION_REDIS_ADDR: redis:6379
+          GOFLAGS: -p=1
+          GOMAXPROCS: "1"
+        run: go test -count=1 ./internal/r1profile -run '^TestCanonicalApprovedLegalAndPaidConsentOwnerSQL$'
       - run: go build ./...
       - run: go vet ./...
       - run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...

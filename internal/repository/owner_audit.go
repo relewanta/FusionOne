@@ -32,7 +32,7 @@ var auditFields = map[string]map[string]bool{
 	"promo":                 {"promo_type": true, "reward_value": true, "max_uses": true, "expires_at": true, "only_new": true, "tariff_ids": true},
 	"support_template":      {"title": true, "text": true},
 	"notification_settings": {"enabled": true, "hours": true, "body": true, "button": true, "action": true},
-	"settings":              {"r1_quote_settings": true, "app_logo": true, "trial_tariff_id": true, "trial_enabled": true, "trial_days": true, "trial_devices": true, "trial_bypass_gb": true, "legal_revision": true, "landing_faq_text": true, "account_faq_text": true, "account_faq_enabled": true, "terms_url": true, "rules_url": true, "privacy_url": true, "app_name": true, "vpn_apps": true, "support_channel": true, "storage_backend": true, "support_media_max_days": true, "support_media_max_size_mb": true, "guide_articles": true},
+	"settings":              {"r1_quote_settings": true, "app_logo": true, "trial_tariff_id": true, "trial_enabled": true, "trial_days": true, "trial_devices": true, "trial_bypass_gb": true, "legal_revision": true, "legal_draft": true, "landing_faq_text": true, "account_faq_text": true, "account_faq_enabled": true, "terms_url": true, "rules_url": true, "privacy_url": true, "app_name": true, "vpn_apps": true, "support_channel": true, "storage_backend": true, "support_media_max_days": true, "support_media_max_size_mb": true, "guide_articles": true},
 	"automation":            {"name": true, "condition_type": true, "condition_value": true, "action_type": true, "action_value": true, "notification_text": true, "is_active": true},
 }
 

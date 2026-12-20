@@ -205,6 +205,10 @@ func (s *CanonicalIngress) adminLegalDraft(w http.ResponseWriter, r *http.Reques
 		} else if !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
+		beforeAuditRevision, err := legalDraftAuditRevision(r.Context(), repo, currentSettings)
+		if err != nil {
+			return err
+		}
 		if currentRevision != request.ExpectedRevision {
 			return repository.ErrOwnerOperationConflict
 		}
@@ -219,12 +223,16 @@ func (s *CanonicalIngress) adminLegalDraft(w http.ResponseWriter, r *http.Reques
 		if err := repo.BumpOwnerConfigRevision(r.Context(), "settings"); err != nil {
 			return err
 		}
+		afterAuditRevision, err := repo.OwnerRecordRevision(r.Context(), "settings", "singleton", legalSettingsDigest(encoded))
+		if err != nil {
+			return err
+		}
 		revision, err := legalDraftRevision(request.Bundle)
 		if err != nil {
 			return err
 		}
 		out = legalDraftView{Bundle: request.Bundle, Revision: revision}
-		return repo.WriteOwnerAudit(r.Context(), repository.OwnerAudit{Resource: "settings", SubjectID: "singleton", Action: "update", BeforeRevision: currentRevision, AfterRevision: revision, ChangedFields: []string{businessSettingsKey}})
+		return repo.WriteOwnerAudit(r.Context(), repository.OwnerAudit{Resource: "settings", SubjectID: "singleton", Action: "update", BeforeRevision: beforeAuditRevision, AfterRevision: afterAuditRevision, ChangedFields: []string{"legal_draft"}})
 	})
 	switch {
 	case errors.Is(err, actor.ErrForbidden):
@@ -236,6 +244,19 @@ func (s *CanonicalIngress) adminLegalDraft(w http.ResponseWriter, r *http.Reques
 	default:
 		httputil.RespondJSON(w, http.StatusOK, out)
 	}
+}
+
+func legalDraftAuditRevision(ctx context.Context, repo *repository.Repository, settings businessSettings) (string, error) {
+	raw, err := json.Marshal(settings)
+	if err != nil {
+		return "", err
+	}
+	return repo.OwnerRecordRevision(ctx, "settings", "singleton", legalSettingsDigest(raw))
+}
+
+func legalSettingsDigest(raw []byte) string {
+	sum := sha256.Sum256(raw)
+	return hex.EncodeToString(sum[:])
 }
 
 func (s *CanonicalIngress) adminLegalHistory(w http.ResponseWriter, r *http.Request) {
