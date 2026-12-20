@@ -11,13 +11,16 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"remnawave-fusion/internal/auth"
 	"remnawave-fusion/internal/db/v1candidate"
 	"remnawave-fusion/internal/domain/actor"
 	"remnawave-fusion/internal/domain/catalog"
 	"remnawave-fusion/internal/httputil"
+	"remnawave-fusion/internal/repository"
 	"remnawave-fusion/internal/service"
 )
 
@@ -25,14 +28,25 @@ import (
 // or free grants. All of those retain their existing independent owner gates.
 type canonicalLegalAuthority struct{}
 
-// A legal edition must be explicitly bound to its immutable canonical bundle
-// digest and owner approval reference in server configuration.
+// LegalApproval is retained only to decode legacy business settings. It no
+// longer authorizes publication; owner confirmation is recorded at publish.
 type LegalApproval struct {
 	Version   string `json:"version"`
 	Reference string `json:"reference"`
 }
 
-type canonicalApprovedLegalAuthority struct{ approval LegalApproval }
+// canonicalOwnerConfirmedLegalAuthority replaces the old deployment-time
+// hash pin. Publication still needs an authenticated owner session and an
+// explicit confirmation in the publication command; the canonical archive
+// records the immutable content hash and owner audit entry atomically.
+type canonicalOwnerConfirmedLegalAuthority struct{}
+
+func (canonicalOwnerConfirmedLegalAuthority) AuthorizeLegalPublication(ctx context.Context, tx *sql.Tx, p actor.Principal, b v1candidate.LegalBundle) error {
+	if strings.TrimSpace(b.Seller.ApprovalRef) == "" {
+		return actor.ErrForbidden
+	}
+	return (canonicalOwnerReadAuthority{}).AuthorizeSales(ctx, tx, p, time.Time{})
+}
 
 type canonicalPaidConsentAuthority struct{}
 
@@ -69,29 +83,15 @@ func (s *CanonicalIngress) initializePaidConsent(w http.ResponseWriter, r *http.
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (a canonicalApprovedLegalAuthority) AuthorizeLegalPublication(ctx context.Context, tx *sql.Tx, p actor.Principal, b v1candidate.LegalBundle) error {
-	if a.approval.Reference == "" || a.approval.Reference != b.Seller.ApprovalRef || len(a.approval.Version) != 64 {
-		return actor.ErrForbidden
-	}
-	raw, err := json.Marshal(b)
-	if err != nil {
-		return actor.ErrForbidden
-	}
-	digest := sha256.Sum256(raw)
-	if hex.EncodeToString(digest[:]) != a.approval.Version {
-		return actor.ErrForbidden
-	}
-	return (canonicalOwnerReadAuthority{}).AuthorizeSales(ctx, tx, p, time.Time{})
-}
-
-func (s *CanonicalIngress) publishApprovedLegal(w http.ResponseWriter, r *http.Request) {
+func (s *CanonicalIngress) publishOwnerConfirmedLegal(w http.ResponseWriter, r *http.Request) {
 	if s.legalPublisher == nil {
 		httputil.RespondError(w, 503, "legal_publication_unavailable")
 		return
 	}
 	var request struct {
-		Command v1candidate.LegalPublishCommand `json:"command"`
-		Bundle  v1candidate.LegalBundle         `json:"bundle"`
+		Command   v1candidate.LegalPublishCommand `json:"command"`
+		Bundle    v1candidate.LegalBundle         `json:"bundle"`
+		Confirmed bool                            `json:"confirmed"`
 	}
 	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 600*1024))
 	if err != nil {
@@ -100,7 +100,7 @@ func (s *CanonicalIngress) publishApprovedLegal(w http.ResponseWriter, r *http.R
 	}
 	d := json.NewDecoder(bytes.NewReader(raw))
 	d.DisallowUnknownFields()
-	if d.Decode(&request) != nil || d.Decode(new(any)) != io.EOF {
+	if d.Decode(&request) != nil || d.Decode(new(any)) != io.EOF || !request.Confirmed {
 		http.Error(w, "invalid_publication", http.StatusBadRequest)
 		return
 	}
@@ -114,6 +114,157 @@ func (s *CanonicalIngress) publishApprovedLegal(w http.ResponseWriter, r *http.R
 		return
 	}
 	httputil.RespondJSON(w, http.StatusOK, published)
+}
+
+type legalDraftView struct {
+	Bundle   v1candidate.LegalBundle `json:"bundle"`
+	Revision string                  `json:"revision"`
+}
+
+func legalDraftRevision(b v1candidate.LegalBundle) (string, error) {
+	b.Seller.ApprovalRef = ""
+	raw, err := json.Marshal(b)
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(raw)
+	return hex.EncodeToString(sum[:]), nil
+}
+
+func validLegalDraft(b v1candidate.LegalBundle) bool {
+	fields := []string{b.Seller.Name, b.Seller.Form, b.Seller.Contact, b.Seller.SettlementProcess, b.Seller.ManualRefundProcess, b.Terms, b.Rules, b.Privacy}
+	total := 0
+	for i, value := range fields {
+		limit := 4096
+		if i >= 5 {
+			limit = 256 * 1024
+		}
+		if !utf8.ValidString(value) || len(value) > limit || strings.ContainsRune(value, '\x00') {
+			return false
+		}
+		total += len(value)
+	}
+	return total <= 480*1024
+}
+
+func (s *CanonicalIngress) adminLegalDraft(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store, private")
+	if r.Method == http.MethodGet {
+		raw, err := s.security.Settings.Get(r.Context(), businessSettingsKey)
+		if errors.Is(err, sql.ErrNoRows) {
+			httputil.RespondJSON(w, http.StatusOK, legalDraftView{Bundle: v1candidate.LegalBundle{Seller: v1candidate.LegalSeller{Form: "self_employed"}}})
+			return
+		}
+		var settings businessSettings
+		if err != nil || len(raw) > 600*1024 || decodeRuntimeJSON(raw, &settings) != nil || (settings.Checkout != nil && settings.Checkout.PayloadKeys != nil) {
+			unavailable(w)
+			return
+		}
+		if settings.LegalDraft == nil {
+			httputil.RespondJSON(w, http.StatusOK, legalDraftView{Bundle: v1candidate.LegalBundle{Seller: v1candidate.LegalSeller{Form: "self_employed"}}})
+			return
+		}
+		revision, err := legalDraftRevision(*settings.LegalDraft)
+		if err != nil {
+			unavailable(w)
+			return
+		}
+		httputil.RespondJSON(w, http.StatusOK, legalDraftView{Bundle: *settings.LegalDraft, Revision: revision})
+		return
+	}
+	var request struct {
+		Bundle           v1candidate.LegalBundle `json:"bundle"`
+		ExpectedRevision string                  `json:"expected_revision"`
+	}
+	if decodeRuntimeJSONFromRequest(w, r, 600*1024, &request) != nil || !validLegalDraft(request.Bundle) {
+		httputil.RespondError(w, http.StatusBadRequest, "invalid_legal_draft")
+		return
+	}
+	request.Bundle.Seller.ApprovalRef = ""
+	var out legalDraftView
+	err := s.security.WithTx(r.Context(), func(repo *repository.Repository) error {
+		if err := repo.LockOwnerSettings(r.Context()); err != nil {
+			return err
+		}
+		var currentRevision string
+		var currentSettings businessSettings
+		raw, err := repo.Settings.Get(r.Context(), businessSettingsKey)
+		if err == nil {
+			if len(raw) > 600*1024 || decodeRuntimeJSON(raw, &currentSettings) != nil || (currentSettings.Checkout != nil && currentSettings.Checkout.PayloadKeys != nil) {
+				return errors.New("invalid_stored_business_settings")
+			}
+			if currentSettings.LegalDraft != nil {
+				if !validLegalDraft(*currentSettings.LegalDraft) {
+					return errors.New("invalid_stored_legal_draft")
+				}
+				currentRevision, err = legalDraftRevision(*currentSettings.LegalDraft)
+				if err != nil {
+					return err
+				}
+			}
+		} else if !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		if currentRevision != request.ExpectedRevision {
+			return repository.ErrOwnerOperationConflict
+		}
+		currentSettings.LegalDraft = &request.Bundle
+		encoded, err := json.Marshal(currentSettings)
+		if err != nil {
+			return err
+		}
+		if err := repo.Settings.Set(r.Context(), businessSettingsKey, string(encoded)); err != nil {
+			return err
+		}
+		if err := repo.BumpOwnerConfigRevision(r.Context(), "settings"); err != nil {
+			return err
+		}
+		revision, err := legalDraftRevision(request.Bundle)
+		if err != nil {
+			return err
+		}
+		out = legalDraftView{Bundle: request.Bundle, Revision: revision}
+		return repo.WriteOwnerAudit(r.Context(), repository.OwnerAudit{Resource: "settings", SubjectID: "singleton", Action: "update", BeforeRevision: currentRevision, AfterRevision: revision, ChangedFields: []string{businessSettingsKey}})
+	})
+	switch {
+	case errors.Is(err, actor.ErrForbidden):
+		httputil.RespondError(w, http.StatusForbidden, "forbidden")
+	case errors.Is(err, repository.ErrOwnerOperationConflict):
+		httputil.RespondError(w, http.StatusConflict, "legal_draft_revision_conflict")
+	case err != nil:
+		unavailable(w)
+	default:
+		httputil.RespondJSON(w, http.StatusOK, out)
+	}
+}
+
+func (s *CanonicalIngress) adminLegalHistory(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store, private")
+	items, err := s.legal.History(r.Context(), 0)
+	if err != nil {
+		unavailable(w)
+		return
+	}
+	current, err := s.legal.Current(r.Context())
+	if errors.Is(err, sql.ErrNoRows) {
+		httputil.RespondJSON(w, http.StatusOK, map[string]any{"items": items, "current_revision": 0, "current_version": ""})
+		return
+	}
+	if err != nil {
+		unavailable(w)
+		return
+	}
+	httputil.RespondJSON(w, http.StatusOK, map[string]any{"items": items, "current_revision": current.Revision, "current_version": current.Version})
+}
+
+func (s *CanonicalIngress) adminLegalRevision(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store, private")
+	bundle, hashes, err := s.legal.Revision(r.Context(), r.PathValue("version"))
+	if err != nil {
+		httputil.RespondError(w, http.StatusNotFound, "legal_revision_unavailable")
+		return
+	}
+	httputil.RespondJSON(w, http.StatusOK, map[string]any{"bundle": bundle, "content_hashes": hashes})
 }
 
 func (canonicalLegalAuthority) AuthorizeLegalPublication(context.Context, *sql.Tx, actor.Principal, v1candidate.LegalBundle) error {
@@ -205,15 +356,9 @@ func (s *CanonicalIngress) publicConfig(w http.ResponseWriter, r *http.Request) 
 	view["landing_faq_text"] = settings.LandingFAQText
 	view["account_faq_text"] = settings.AccountFAQText
 	view["account_faq_enabled"] = settings.AccountFAQEnabled
-	if settings.TermsUrl != "" {
-		view["terms_url"] = settings.TermsUrl
-	}
-	if settings.RulesUrl != "" {
-		view["rules_url"] = settings.RulesUrl
-	}
-	if settings.PrivacyUrl != "" {
-		view["privacy_url"] = settings.PrivacyUrl
-	}
+	// Legacy editable URLs are intentionally ignored by the canonical R1
+	// onboarding flow. Only immutable archive links can satisfy its readiness
+	// gate or be presented as the published edition.
 	// Closed TEST may inspect its own account without inventing legal consent.
 	// This is presentation only: all purchase/grant/native guards still apply.
 	view["closed_test_readonly"] = s.c.ClosedTest != nil && errors.Is(err, sql.ErrNoRows)

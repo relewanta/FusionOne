@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"remnawave-fusion/internal/db/v1candidate"
 	"remnawave-fusion/internal/domain/orderdraft"
 	"remnawave-fusion/internal/repository"
 )
@@ -34,10 +35,12 @@ func (q quoteSettings) valid() bool {
 // These settings need operator evidence. Existing tariff, trial, and consent
 // records are still the source of truth for the corresponding product state.
 type businessSettings struct {
-	Publication            *PublicationConfig   `json:"publication,omitempty"`
-	ApprovedLegal          *LegalApproval       `json:"approved_legal,omitempty"`
-	Checkout               *LocalCheckoutConfig `json:"checkout,omitempty"`
-	StockCredentialReissue bool                 `json:"stock_credential_reissue,omitempty"`
+	Publication *PublicationConfig `json:"publication,omitempty"`
+	// Deprecated deployment-time hash pin, retained for settings compatibility.
+	ApprovedLegal          *LegalApproval           `json:"approved_legal,omitempty"`
+	LegalDraft             *v1candidate.LegalBundle `json:"legal_draft,omitempty"`
+	Checkout               *LocalCheckoutConfig     `json:"checkout,omitempty"`
+	StockCredentialReissue bool                     `json:"stock_credential_reissue,omitempty"`
 }
 
 type checkoutEnvironment struct {
@@ -63,10 +66,14 @@ func loadBusinessSettings(ctx context.Context, settings repository.SettingsRepos
 	switch {
 	case err == nil:
 		var b businessSettings
-		if len(raw) > 32768 || decodeRuntimeJSON(raw, &b) != nil || (b.Checkout != nil && b.Checkout.PayloadKeys != nil) {
+		if len(raw) > 600*1024 || decodeRuntimeJSON(raw, &b) != nil || (b.Checkout != nil && b.Checkout.PayloadKeys != nil) {
 			return nil, ErrStartup
 		}
-		c = &BusinessConfig{QuoteTTL: defaultQuoteTTL, Publication: b.Publication, ApprovedLegal: b.ApprovedLegal, Checkout: b.Checkout, StockCredentialReissue: b.StockCredentialReissue}
+		// Legal drafts and the deprecated deployment-time legal pin are not
+		// business configuration and must not enable sales/runtime operations.
+		if b.Publication != nil || b.Checkout != nil || b.StockCredentialReissue {
+			c = &BusinessConfig{QuoteTTL: defaultQuoteTTL, Publication: b.Publication, ApprovedLegal: b.ApprovedLegal, Checkout: b.Checkout, StockCredentialReissue: b.StockCredentialReissue}
+		}
 	case errors.Is(err, sql.ErrNoRows):
 	default:
 		return nil, ErrStartup

@@ -284,16 +284,10 @@
               <div>
                 <h2>Документы</h2>
                 <p class="ad-caption">
-                  Публичные ссылки HTTP(S) или путь на вашем сайте, например
-                  /terms.
+                  Канонические редакции R1 опубликованы в неизменяемом архиве.
                 </p>
               </div>
-              <LegalEditor
-                v-model:terms-url="settings.terms_url"
-                v-model:rules-url="settings.rules_url"
-                v-model:privacy-url="settings.privacy_url"
-                v-model:revision="settings.legal_revision"
-              />
+              <LegalEditor />
             </div>
           </fieldset>
         </section>

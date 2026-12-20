@@ -37,7 +37,9 @@ func plategaCustomerEmail(identity v1candidate.Identity) (string, error) {
 // Quote policy is explicit operator configuration. Unknown native/PSP limits
 // stay unknown; wiring this boundary never publishes tariffs or opens payments.
 type BusinessConfig struct {
-	Publication            *PublicationConfig   `json:"publication,omitempty"`
+	Publication *PublicationConfig `json:"publication,omitempty"`
+	// Deprecated deployment-time hash pin. Kept only so existing business
+	// settings continue to decode; publication now uses owner confirmation.
 	ApprovedLegal          *LegalApproval       `json:"approved_legal,omitempty"`
 	QuoteTTL               string               `json:"quote_ttl"`
 	Limits                 orderdraft.Limits    `json:"limits"`
@@ -87,13 +89,6 @@ func (s *CanonicalIngress) bindBusiness(ctx context.Context, c *BusinessConfig) 
 		// The draft store also serves canonical reads. No limits are assumed
 		// and no draft is admitted by the HTTP ingress in this configuration.
 		c = &BusinessConfig{QuoteTTL: defaultQuoteTTL}
-	}
-	if c.ApprovedLegal != nil {
-		var err error
-		s.legalPublisher, err = v1candidate.NewLegalArchive(ctx, s.security.DB(), func() time.Time { return s.c.Now().UTC().Truncate(time.Microsecond) }, canonicalApprovedLegalAuthority{approval: *c.ApprovedLegal})
-		if err != nil {
-			return ErrStartup
-		}
 	}
 	// A production checkout must also run receipt reconciliation and provide
 	// the existing signed-reference export recovery path for unknown creates.

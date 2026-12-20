@@ -217,6 +217,13 @@ func NewCanonicalIngress(ctx context.Context, db *sql.DB, a *v1candidate.PeriodA
 		}
 		return nil, ErrStartup
 	}
+	legalPublisher, err := v1candidate.NewLegalArchive(ctx, db, func() time.Time { return c.Now().UTC().Truncate(time.Microsecond) }, canonicalOwnerConfirmedLegalAuthority{})
+	if err != nil {
+		if mailingQueue != nil {
+			_ = mailingQueue.Close()
+		}
+		return nil, ErrStartup
+	}
 	benefits, err := v1candidate.NewBenefitRuntime(a, canonicalLegalAuthority{}, "canonical-benefit-runtime", time.Minute)
 	if err != nil {
 		if mailingQueue != nil {
@@ -225,7 +232,7 @@ func NewCanonicalIngress(ctx context.Context, db *sql.DB, a *v1candidate.PeriodA
 		return nil, ErrStartup
 	}
 	publicWeb := web.NewHandler(c.Config, repo, nil, nil, nil, c.State, nil, nil, nil)
-	ingress := &CanonicalIngress{c: c, users: users, reader: reader, sessionSource: reader, security: repo, allocator: a, logout: logout, admin: adm, publicWeb: publicWeb, guideImages: guideImages, legal: legal, benefits: benefits, mailingQueue: mailingQueue, mailingSender: mailingSender, consentSlots: make(chan struct{}, 2)}
+	ingress := &CanonicalIngress{c: c, users: users, reader: reader, sessionSource: reader, security: repo, allocator: a, logout: logout, admin: adm, publicWeb: publicWeb, guideImages: guideImages, legal: legal, legalPublisher: legalPublisher, benefits: benefits, mailingQueue: mailingQueue, mailingSender: mailingSender, consentSlots: make(chan struct{}, 2)}
 	customerNotifier := mailingSender
 	if customerNotifier == nil && c.Config.SMTPHost != "" {
 		customerNotifier = notifier.NewCompositeNotifier(nil, repo, notifier.NewSMTPNotifier(c.Config), c.Config)
@@ -337,7 +344,11 @@ func (s *CanonicalIngress) Handler() http.Handler {
 	routes.HandleFunc("POST /api/user/devices/cancel", s.businessUser(s.business.HandleCancelDeviceSlot))
 	routes.HandleFunc("GET /api/admin/payment-cases", s.businessStaff(s.paymentCases))
 	routes.HandleFunc("POST /api/admin/catalog/publication", s.businessStaff(s.publishCatalog))
-	routes.HandleFunc("POST /api/admin/legal/publication", s.businessStaff(s.publishApprovedLegal))
+	routes.HandleFunc("POST /api/admin/legal/publication", s.businessStaff(s.publishOwnerConfirmedLegal))
+	routes.HandleFunc("GET /api/admin/legal/draft", s.businessStaff(s.adminLegalDraft))
+	routes.HandleFunc("PUT /api/admin/legal/draft", s.businessStaff(s.adminLegalDraft))
+	routes.HandleFunc("GET /api/admin/legal/revisions", s.businessStaff(s.adminLegalHistory))
+	routes.HandleFunc("GET /api/admin/legal/revisions/{version}", s.businessStaff(s.adminLegalRevision))
 	routes.HandleFunc("POST /api/admin/legal/paid-consent", s.businessStaff(s.initializePaidConsent))
 	routes.HandleFunc("GET /api/admin/trial-switch", s.businessStaff(s.trialSwitch))
 	routes.HandleFunc("POST /api/admin/trial-switch", s.businessStaff(s.trialSwitch))
