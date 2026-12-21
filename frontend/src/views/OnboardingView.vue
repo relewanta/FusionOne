@@ -24,7 +24,7 @@
   </main>
 </template>
 <script setup>
-import { authDestination } from "@/features/billing/model/orderReturn"
+import { authDestination } from '@/features/billing/model/orderReturn'
 import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { userApi, webApi } from '@/api'
@@ -79,9 +79,11 @@ async function accept() {
   error.value = ''
   try {
     await userApi.acceptAgreements(config.value.legal_version, 'web')
+    loading.value = true
     profile.value = (await userApi.getMe()).data
     await enter()
   } catch (e) {
+    loading.value = false
     error.value = e.message
     if (e.status === 409) await load()
   } finally {

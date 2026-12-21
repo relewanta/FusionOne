@@ -1,11 +1,18 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { webApi } from '@/api'
+import { accountEntryPending, requiredAccountStep } from '@/app/accountEntry'
 import { createUserRouteGuard } from '@/app/userRouteGuard'
 import { useUserAuth } from '@/composables/useUserAuth'
+import {
+  authDestination,
+  resumeOrder,
+} from '@/features/billing/model/orderReturn'
 
 const routes = [
   {
     path: '/orders/:id',
     name: 'Order',
+    meta: { requiresUser: true },
     component: () => import('@/views/OrderView.vue'),
   },
   {
@@ -93,6 +100,26 @@ const router = createRouter({
 })
 
 const { validateSession } = useUserAuth()
-router.beforeEach(createUserRouteGuard(validateSession))
+router.beforeEach(
+  createUserRouteGuard(validateSession, {
+    getConfig: webApi.getConfig,
+    requiredStep: requiredAccountStep,
+    hasLoginHint: () => localStorage.getItem('user_logged_in') === 'true',
+    authDestination: (to) => authDestination(to.query.order),
+    routeQuery: (to) => {
+      const order = to.name === 'Order' ? resumeOrder(to.params.id) : ''
+      return order ? { ...to.query, order } : to.query
+    },
+    setPending: () => {
+      accountEntryPending.value = true
+    },
+  }),
+)
+router.afterEach(() => {
+  accountEntryPending.value = false
+})
+router.onError(() => {
+  accountEntryPending.value = false
+})
 
 export default router

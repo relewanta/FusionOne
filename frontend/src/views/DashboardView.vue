@@ -1,5 +1,8 @@
 <template>
-  <div class="account-entry">
+  <main v-if="loading && !profile" class="account-entry account-entry-loading">
+    <AccountLoader label="Загружаем ваш кабинет…" />
+  </main>
+  <div v-else class="account-entry">
     <div
       v-if="
         trialPreparing && (section !== 'billing' || purchaseTarget === 'bypass')
@@ -81,11 +84,7 @@
               <h1>{{ pageTitle }}</h1>
             </div>
           </header>
-          <AccountLoader
-            v-if="loading && !profile"
-            label="Загружаем ваш кабинет…"
-          />
-          <div v-else-if="!profile" class="ac-card ac-empty" role="alert">
+          <div v-if="!profile" class="ac-card ac-empty" role="alert">
             <AppIcon name="alert" :size="36" weight="duotone" />
             <h2>Не удалось загрузить кабинет</h2>
             <p>Проверьте соединение и попробуйте ещё раз.</p>
@@ -302,10 +301,10 @@
 <script setup>
 import TrialActivation from '@/components/account/TrialActivation.vue'
 import { ref } from 'vue'
-import AccountLoader from '@/components/account/AccountLoader.vue'
 import { useContentMotion } from '@/composables/useContentMotion'
 
 import { useAccountDashboard } from '@/features/account/composables/useAccountDashboard'
+import AccountLoader from '@/components/account/AccountLoader.vue'
 import SiteLink from '@/components/SiteLink.vue'
 import AppIcon from '@/miniapp/components/AppIcon.vue'
 import AccountDialog from '@/components/account/AccountDialog.vue'
@@ -378,3 +377,12 @@ const {
 const sectionContent = ref(null)
 useContentMotion(sectionContent, () => section.value)
 </script>
+
+<style scoped>
+.account-entry-loading {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 24px;
+}
+</style>

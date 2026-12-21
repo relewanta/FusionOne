@@ -91,6 +91,140 @@ test('user route guard validates protected routes and preserves return query on 
   )
 })
 
+test('user route guard sends accounts without consent to onboarding before dashboard entry', async () => {
+  const source = await fs.readFile(
+    new URL('../../src/app/userRouteGuard.js', import.meta.url),
+    'utf8',
+  )
+  const mod = await import(`data:text/javascript,${encodeURIComponent(source)}`)
+  let configChecks = 0
+  let pending = false
+  const guard = mod.createUserRouteGuard(
+    async () => ({ user: { agreements_accepted: false } }),
+    {
+      getConfig: async () => {
+        configChecks += 1
+        return { data: { r1_checkout: true } }
+      },
+      requiredStep: (profile) =>
+        profile.user.agreements_accepted ? null : '/onboarding',
+      setPending: () => {
+        pending = true
+      },
+    },
+  )
+
+  assert.deepEqual(
+    await guard({ name: 'Dashboard', meta: { requiresUser: true }, query: {} }),
+    { path: '/onboarding', query: {} },
+  )
+  assert.equal(configChecks, 0)
+  assert.equal(pending, true)
+})
+
+test('user route guard restores the order destination after consent and session recovery', async () => {
+  const source = await fs.readFile(
+    new URL('../../src/app/userRouteGuard.js', import.meta.url),
+    'utf8',
+  )
+  const mod = await import(`data:text/javascript,${encodeURIComponent(source)}`)
+  const query = { order: 'order-1' }
+  const accepted = mod.createUserRouteGuard(
+    async () => ({
+      user: { agreements_accepted: true, onboarding_completed: true },
+    }),
+    {
+      getConfig: async () => ({ data: { r1_checkout: true } }),
+      requiredStep: () => null,
+      hasLoginHint: () => true,
+      authDestination: (to) => `/orders/${to.query.order}`,
+    },
+  )
+  assert.deepEqual(await accepted({ name: 'Login', query }), {
+    path: '/orders/order-1',
+    query,
+  })
+
+  const needsConsent = mod.createUserRouteGuard(
+    async () => ({ user: { agreements_accepted: false } }),
+    {
+      requiredStep: () => '/onboarding',
+      routeQuery: () => query,
+    },
+  )
+  assert.deepEqual(
+    await needsConsent({ name: 'Order', params: { id: 'order-1' }, query: {} }),
+    { path: '/onboarding', query },
+  )
+})
+
+test('user route guard keeps unaccepted accounts on onboarding before dashboard entry', async () => {
+  const source = await fs.readFile(
+    new URL('../../src/app/userRouteGuard.js', import.meta.url),
+    'utf8',
+  )
+  const mod = await import(`data:text/javascript,${encodeURIComponent(source)}`)
+  let configChecks = 0
+  let pending = false
+  const guard = mod.createUserRouteGuard(
+    async () => ({ user: { agreements_accepted: false } }),
+    {
+      getConfig: async () => {
+        configChecks += 1
+        return { data: { r1_checkout: true } }
+      },
+      requiredStep: (profile) =>
+        profile.user.agreements_accepted ? null : '/onboarding',
+      setPending: () => {
+        pending = true
+      },
+    },
+  )
+
+  assert.deepEqual(
+    await guard({ name: 'Dashboard', meta: { requiresUser: true }, query: {} }),
+    { path: '/onboarding', query: {} },
+  )
+  assert.equal(configChecks, 0)
+  assert.equal(pending, true)
+})
+
+test('user route guard retains order return context through consent and session recovery', async () => {
+  const source = await fs.readFile(
+    new URL('../../src/app/userRouteGuard.js', import.meta.url),
+    'utf8',
+  )
+  const mod = await import(`data:text/javascript,${encodeURIComponent(source)}`)
+  const query = { order: 'order-1' }
+  const accepted = mod.createUserRouteGuard(
+    async () => ({
+      user: { agreements_accepted: true, onboarding_completed: true },
+    }),
+    {
+      getConfig: async () => ({ data: { r1_checkout: true } }),
+      requiredStep: () => null,
+      hasLoginHint: () => true,
+      authDestination: (to) => `/orders/${to.query.order}`,
+    },
+  )
+  assert.deepEqual(await accepted({ name: 'Login', query }), {
+    path: '/orders/order-1',
+    query,
+  })
+
+  const needsConsent = mod.createUserRouteGuard(
+    async () => ({ user: { agreements_accepted: false } }),
+    {
+      requiredStep: () => '/onboarding',
+      routeQuery: () => query,
+    },
+  )
+  assert.deepEqual(
+    await needsConsent({ name: 'Order', params: { id: 'order-1' }, query: {} }),
+    { path: '/onboarding', query },
+  )
+})
+
 test('user session validation clears stale client state only after server rejection', async () => {
   const { auth, storage } = await loadAuth()
   await auth.validateSession()

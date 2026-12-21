@@ -29,7 +29,12 @@
 
     <template v-else-if="isAuthenticated">
       <RouteProgress />
-      <div v-if="!loaded && error" class="m-page m-error" role="alert">
+      <ContentSkeleton
+        v-if="completingAccess"
+        label="Открываем ваш кабинет…"
+        :rows="3"
+      />
+      <div v-else-if="!loaded && error" class="m-page m-error" role="alert">
         {{ error }}<button @click="load">Повторить</button>
       </div>
       <ContentSkeleton
@@ -51,19 +56,39 @@
         @decline="decline"
         @support="supportOpen = true"
       />
-      <TrialActivation v-else-if="showTrialPreparation" fullscreen :status="trialPreparationStatus" @refresh="load" @support="supportOpen = true" @purchase="router.push('/billing')" />
+      <TrialActivation
+        v-else-if="showTrialPreparation"
+        fullscreen
+        :status="trialPreparationStatus"
+        @refresh="load"
+        @support="supportOpen = true"
+        @purchase="router.push('/billing')"
+      />
       <template v-else>
         <p v-if="closedTestReadOnly" class="m-page text-sm" role="status">
-          Закрытый TEST · доступен просмотр кабинета. Покупки и подключение VPN пока закрыты.
+          Закрытый TEST · доступен просмотр кабинета. Покупки и подключение VPN
+          пока закрыты.
         </p>
-        <div v-if="closedTestReadOnly && ['/billing', '/support'].includes(route.path.replace(/\/+$/, ''))" class="m-page">
+        <div
+          v-if="
+            closedTestReadOnly &&
+            ['/billing', '/support'].includes(route.path.replace(/\/+$/, ''))
+          "
+          class="m-page"
+        >
           <p>Этот раздел пока недоступен в закрытом TEST.</p>
-          <button class="m-btn-ghost" @click="router.push('/')">В кабинет</button>
+          <button class="m-btn-ghost" @click="router.push('/')">
+            В кабинет
+          </button>
         </div>
         <router-view v-else />
       </template>
       <UserSupportChat
-        v-if="loaded && !closedTestReadOnly && (!profile?.user?.agreements_accepted || showTrialPreparation)"
+        v-if="
+          loaded &&
+          !closedTestReadOnly &&
+          (!profile?.user?.agreements_accepted || showTrialPreparation)
+        "
         v-model="supportOpen"
         :user-id="String(profile?.user?.id || '')"
       />
@@ -101,11 +126,23 @@ const {
   load,
   refreshConsent,
 } = useMiniappData()
-const closedTestReadOnly = computed(() => closedTestPreview(config.value, profile.value))
-const { preparing: trialPreparing, status: trialPreparationStatus } = useTrialPreparation(profile, () => Boolean(config.value) && config.value.r1_checkout !== true)
+const closedTestReadOnly = computed(() =>
+  closedTestPreview(config.value, profile.value),
+)
+const { preparing: trialPreparing, status: trialPreparationStatus } =
+  useTrialPreparation(
+    profile,
+    () => Boolean(config.value) && config.value.r1_checkout !== true,
+  )
 const supportOpen = ref(false)
-const router = useRouter(), route = useRoute()
-const showTrialPreparation = computed(() => trialPreparing.value && !(route.path === '/billing' && route.query.target !== 'bypass'))
+const completingAccess = ref(false)
+const router = useRouter(),
+  route = useRoute()
+const showTrialPreparation = computed(
+  () =>
+    trialPreparing.value &&
+    !(route.path === '/billing' && route.query.target !== 'bypass'),
+)
 const { isLoading, authError, isAuthenticated, authenticate } =
   useTelegramAuth()
 const { refresh: refreshTheme } = useFusionTheme()
@@ -114,10 +151,15 @@ async function openApp() {
   if (isAuthenticated.value) await load()
 }
 async function confirmTerms() {
-  await acceptTerms()
-  if (profile.value?.user?.agreements_accepted) {
-    if (profile.value.trial_pending) await router.replace('/')
-    else if (!profile.value.has_active_vpn) await router.replace('/billing')
+  completingAccess.value = true
+  try {
+    await acceptTerms()
+    if (profile.value?.user?.agreements_accepted) {
+      if (profile.value.trial_pending) await router.replace('/')
+      else if (!profile.value.has_active_vpn) await router.replace('/billing')
+    }
+  } finally {
+    completingAccess.value = false
   }
 }
 async function decline() {

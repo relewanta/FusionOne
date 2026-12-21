@@ -13,6 +13,7 @@ import { useAccountActions } from './useAccountActions'
 import { useAccountSupport } from './useAccountSupport'
 import { syncNotificationTimezone } from '@/app/notificationTimezone'
 import { recordNotificationAttribution } from '@/app/notificationAttribution'
+import { accountEntryPending } from '@/app/accountEntry'
 
 export function useAccountDashboard() {
   const branding = useBranding()
@@ -82,6 +83,7 @@ export function useAccountDashboard() {
       (config.value?.r1_checkout !== true &&
         !profile.value.user.onboarding_completed)
     ) {
+      accountEntryPending.value = true
       router.replace({ path: '/onboarding', query: route.query })
       return
     }
