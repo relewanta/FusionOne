@@ -1,9 +1,8 @@
 <template>
   <main class="account-ui ac-auth">
-    <ContentSkeleton
+    <AccountLoader
       v-if="loading"
       label="Открываем ваш кабинет…"
-      :rows="3"
     /><ConsentScreen
       v-else-if="profile && config && !profile.user.agreements_accepted"
       :config="config"
@@ -25,6 +24,7 @@
 </template>
 <script setup>
 import { authDestination } from '@/features/billing/model/orderReturn'
+import { completeLegacyOnboarding } from '@/app/accountEntry'
 import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { userApi, webApi } from '@/api'
@@ -32,7 +32,7 @@ import { useUserAuth } from '@/composables/useUserAuth'
 import { useSiteUrls } from '@/composables/useSiteUrls'
 import ConsentScreen from '@/components/account/ConsentScreen.vue'
 import UserSupportChat from '@/components/support/UserSupportChat.vue'
-import ContentSkeleton from '@/components/feedback/ContentSkeleton.vue'
+import AccountLoader from '@/components/account/AccountLoader.vue'
 import '@/assets/account.css'
 const router = useRouter(),
   route = useRoute(),
@@ -46,7 +46,11 @@ const loading = ref(true),
   supportOpen = ref(false)
 async function enter() {
   // Canonical R1 completes consent through the versioned acceptance endpoint.
-  if (config.value?.r1_checkout !== true) await userApi.completeOnboarding()
+  if (config.value?.r1_checkout !== true)
+    profile.value = await completeLegacyOnboarding(
+      userApi.completeOnboarding,
+      userApi.getMe,
+    )
   await router.replace({
     path: authDestination(route.query.order),
     query: {

@@ -13,7 +13,6 @@ import { useAccountActions } from './useAccountActions'
 import { useAccountSupport } from './useAccountSupport'
 import { syncNotificationTimezone } from '@/app/notificationTimezone'
 import { recordNotificationAttribution } from '@/app/notificationAttribution'
-import { accountEntryPending } from '@/app/accountEntry'
 
 export function useAccountDashboard() {
   const branding = useBranding()
@@ -78,15 +77,6 @@ export function useAccountDashboard() {
       return
     }
     recordNotificationAttribution(profile.value.user.id)
-    if (
-      !profile.value.user.agreements_accepted ||
-      (config.value?.r1_checkout !== true &&
-        !profile.value.user.onboarding_completed)
-    ) {
-      accountEntryPending.value = true
-      router.replace({ path: '/onboarding', query: route.query })
-      return
-    }
     syncNotificationTimezone(profile.value.user.id)
     if (resource.partialErrors.value.length)
       showToast(

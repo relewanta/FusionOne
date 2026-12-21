@@ -21,7 +21,17 @@ export const accountEntryPending = ref(protectedInitialPath)
 export function requiredAccountStep(profile, config) {
   const user = profile?.user
   if (!user?.agreements_accepted) return '/onboarding'
-  if (config?.r1_checkout !== true && !user.onboarding_completed)
+  if (config?.r1_checkout === false && !user.onboarding_completed)
     return '/onboarding'
   return null
+}
+
+export async function completeLegacyOnboarding(complete, getProfile) {
+  await complete()
+  const profile = (await getProfile()).data
+  if (!profile?.user?.onboarding_completed)
+    throw new Error(
+      'Не удалось подтвердить завершение онбординга. Повторите запрос.',
+    )
+  return profile
 }

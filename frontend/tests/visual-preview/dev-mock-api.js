@@ -212,15 +212,21 @@ function makeOrder(body, sequence, status = 'draft') {
   }
 }
 
-function mockProfile(mock, scenario) {
+export function mockProfile(mock, scenario) {
   const state =
     scenario === 'expired' || scenario === 'none' ? scenario : 'active'
   const profile = clone(fixtureProfile(state))
-  if (scenario === 'consent' && !mock.consented)
-    profile.user.agreements_accepted = false
+  if (scenario === 'consent') {
+    profile.user.onboarding_completed = false
+    if (!mock.consented) profile.user.agreements_accepted = false
+  }
   if (scenario === 'onboarding' && !mock.onboarded)
     profile.user.onboarding_completed = false
   return profile
+}
+
+export function mockWebConfig(scenario = 'active') {
+  return { ...publicConfig, r1_checkout: scenario !== 'onboarding' }
 }
 
 export function createDevMockApiPlugin() {
@@ -374,11 +380,45 @@ export function createDevMockApiPlugin() {
         }
 
         if (method === 'POST' && path === '/api/user/agreements/accept') {
+          const body = await readJson(request)
+          const source = body.source || 'web'
+          if (
+            !['web', 'miniapp'].includes(source) ||
+            body.version !== publicConfig.legal_version
+          ) {
+            sendJson(
+              response,
+              {
+                error:
+                  body.version === publicConfig.legal_version
+                    ? 'invalid_consent'
+                    : 'legal_version_changed',
+              },
+              body.version === publicConfig.legal_version ? 400 : 409,
+            )
+            return
+          }
           mock.consented = true
-          sendJson(response, { success: true, preview: true })
+          sendJson(response, {
+            success: true,
+            trial_pending: false,
+            preview: true,
+          })
           return
         }
         if (method === 'POST' && path === '/api/user/onboarding/complete') {
+          if (!mockProfile(mock, scenario).user.agreements_accepted) {
+            sendJson(
+              response,
+              {
+                error:
+                  'Перед продолжением ознакомьтесь с документами и примите условия',
+                code: 'agreements_required',
+              },
+              403,
+            )
+            return
+          }
           mock.onboarded = true
           sendJson(response, { success: true, preview: true })
           return
@@ -725,6 +765,8 @@ export function createDevMockApiPlugin() {
                 }
               : path === '/api/admin/trial-switch'
                 ? { enabled: false, revision: 'preview-trial-v1' }
+                : path === '/api/web/config'
+                  ? mockWebConfig(scenario)
                 : apiFixture(path, state, url.searchParams)
           if (value !== undefined) {
             sendJson(response, emptyMode ? emptyFixture(value) : value)

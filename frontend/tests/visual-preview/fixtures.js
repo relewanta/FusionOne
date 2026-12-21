@@ -196,6 +196,7 @@ export const publicConfig = {
   account_faq_text: 'Как подключить устройство? Откройте раздел «Настройка» и выберите платформу.',
   legal_version: 'a'.repeat(64),
   documents_ready: true,
+  r1_checkout: true,
   terms_url: `/api/public/legal/${'a'.repeat(64)}/terms`,
   privacy_url: `/api/public/legal/${'a'.repeat(64)}/privacy`,
   trial_enabled: false,

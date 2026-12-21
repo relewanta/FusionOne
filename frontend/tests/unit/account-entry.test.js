@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { requiredAccountStep } from '../../src/app/accountEntry.js'
+import {
+  completeLegacyOnboarding,
+  requiredAccountStep,
+} from '../../src/app/accountEntry.js'
+import { createUserRouteGuard } from '../../src/app/userRouteGuard.js'
 
 test('account entry keeps the documents route until agreements are accepted', () => {
   assert.equal(
@@ -32,6 +36,37 @@ test('canonical R1 does not block account entry on legacy onboarding state', () 
   )
 })
 
+test('unknown checkout config does not assume the legacy onboarding flow', () => {
+  assert.equal(
+    requiredAccountStep({
+      user: { agreements_accepted: true, onboarding_completed: false },
+    }),
+    null,
+  )
+})
+
+test('canonical R1 dashboard entry loads config before deciding legacy onboarding', async () => {
+  let configChecks = 0
+  const guard = createUserRouteGuard(
+    async () => ({
+      user: { agreements_accepted: true, onboarding_completed: false },
+    }),
+    {
+      getConfig: async () => {
+        configChecks += 1
+        return { data: { r1_checkout: true } }
+      },
+      requiredStep: requiredAccountStep,
+    },
+  )
+
+  assert.equal(
+    await guard({ name: 'Dashboard', meta: { requiresUser: true }, query: {} }),
+    true,
+  )
+  assert.equal(configChecks, 1)
+})
+
 test('account entry opens only after all active flow checks pass', () => {
   assert.equal(
     requiredAccountStep(
@@ -39,5 +74,19 @@ test('account entry opens only after all active flow checks pass', () => {
       { r1_checkout: false },
     ),
     null,
+  )
+})
+
+test('legacy onboarding does not continue until the refreshed profile confirms it', async () => {
+  await assert.rejects(
+    completeLegacyOnboarding(
+      async () => {},
+      async () => ({
+        data: {
+          user: { agreements_accepted: true, onboarding_completed: false },
+        },
+      }),
+    ),
+    /Не удалось подтвердить завершение онбординга/,
   )
 })
