@@ -14,7 +14,50 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      frontend: ${{ steps.scope.outputs.frontend }}
+      backend: ${{ steps.scope.outputs.backend }}
+      contracts: ${{ steps.scope.outputs.contracts }}
+      database: ${{ steps.scope.outputs.database }}
+      infra: ${{ steps.scope.outputs.infra }}
+      critical: ${{ steps.scope.outputs.critical }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo 'Unknown diff base; selecting all quality jobs.'
+            echo 'frontend=true' >> "$GITHUB_OUTPUT"; echo 'backend=true' >> "$GITHUB_OUTPUT"
+            echo 'contracts=true' >> "$GITHUB_OUTPUT"; echo 'database=true' >> "$GITHUB_OUTPUT"
+            echo 'infra=true' >> "$GITHUB_OUTPUT"; echo 'critical=true' >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          mapfile -t files < <(git diff --name-only "$BASE" "$HEAD")
+          frontend=false; backend=false; contracts=false; database=false; infra=false; critical=false
+          for f in "${files[@]}"; do
+            case "$f" in
+              frontend/*) frontend=true ;;
+              cmd/*|internal/*|pkg/*|go.mod|go.sum) backend=true ;;
+              api/*|scripts/acceptance/*) contracts=true ;;
+              *.sql|*migration*|*schema*) database=true ;;
+              .github/*|Dockerfile*|docker-compose*|deploy/*|scripts/operations/*) infra=true ;;
+              internal/auth/*|internal/mfa/*|internal/payment/*|internal/billing/*|internal/r1profile/*|scripts/operations/*) critical=true ;;
+              AGENTS.md|README.md|docs/*|.agents/skills/*) ;;
+              *) frontend=true; backend=true; contracts=true; database=true; infra=true; critical=true ;;
+            esac
+          done
+          printf 'frontend=%s\nbackend=%s\ncontracts=%s\ndatabase=%s\ninfra=%s\ncritical=%s\n' "$frontend" "$backend" "$contracts" "$database" "$infra" "$critical" >> "$GITHUB_OUTPUT"
   backend:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.database == 'true' || needs.changes.outputs.critical == 'true'
     runs-on: ubuntu-latest
     container: golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f
     services:
@@ -44,7 +87,7 @@ jobs:
           path: |
             /go/pkg/mod
             /root/.cache/go-build
-          key: go-1.27.5-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum') }}-${{ github.sha }}
+          key: go-1.27.5-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum') }}
           restore-keys: |
             go-1.27.5-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum') }}-
             go-1.27.5-${{ runner.os }}-
@@ -95,6 +138,8 @@ jobs:
             go-tests.jsonl
             go-integration-tests.jsonl
   frontend:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -118,6 +163,8 @@ jobs:
           retention-days: 7
           path: frontend/.quality-artifacts/logs
   tooling:
+    needs: changes
+    if: needs.changes.outputs.contracts == 'true' || needs.changes.outputs.database == 'true' || needs.changes.outputs.infra == 'true' || needs.changes.outputs.critical == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -131,3 +178,23 @@ jobs:
         run: python3 -m unittest discover -s scripts/acceptance -p 'test_*.py'
       - name: Frontend route contract
         run: python3 scripts/acceptance/frontend_route_baseline.py --output /tmp/frontend-endpoints.json
+  gate:
+    if: always()
+    needs: [changes, backend, frontend, tooling]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all applicable jobs
+        env:
+          SCOPE: ${{ toJSON(needs.changes.outputs) }}
+          BACKEND: ${{ needs.backend.result }}
+          FRONTEND: ${{ needs.frontend.result }}
+          TOOLING: ${{ needs.tooling.result }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          s=json.loads(os.environ['SCOPE'])
+          jobs=[('backend',s.get('backend')=='true' or s.get('database')=='true' or s.get('critical')=='true',os.environ['BACKEND']),('frontend',s.get('frontend')=='true',os.environ['FRONTEND']),('tooling',s.get('contracts')=='true' or s.get('database')=='true' or s.get('infra')=='true' or s.get('critical')=='true',os.environ['TOOLING'])]
+          failed=[f'{n}={r}' for n,required,r in jobs if (required and r!='success') or (not required and r not in ('success','skipped'))]
+          if failed: sys.exit('Quality gate failed: '+', '.join(failed))
+          print('All applicable jobs succeeded.')
+          PY

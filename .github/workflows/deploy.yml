@@ -23,9 +23,22 @@ env:
 jobs:
   quality:
     if: github.repository == 'relewanta/FusionOne' && github.ref == 'refs/heads/main'
-    uses: ./.github/workflows/quality.yml
+    runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read
+    steps:
+      - name: Require exact revision to pass main quality workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          REVISION: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          workflow_id="$(gh api "repos/$REPOSITORY/actions/workflows/quality.yml" --jq .id)"
+          count="$(gh api "repos/$REPOSITORY/actions/workflows/$workflow_id/runs?head_sha=$REVISION&per_page=100" \
+            --jq "[.workflow_runs[] | select(.head_sha == \"$REVISION\" and .event == \"push\" and .status == \"completed\" and .conclusion == \"success\")] | length")"
+          test "$count" -gt 0
   build-and-push:
     needs: quality
     runs-on: ubuntu-latest
