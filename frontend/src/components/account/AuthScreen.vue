@@ -1,7 +1,7 @@
 <template>
   <div
     class="account-ui ac-auth auth-fusion"
-    :class="{ 'auth-register': register }"
+    :class="{ 'auth-welcome': step === 'welcome' }"
   >
     <header class="ac-auth-header">
       <SiteLink site="landing" to="/" class="ac-brand"
@@ -13,75 +13,66 @@
     <main class="ac-auth-main">
       <section class="ac-auth-story" aria-label="Вход в КАЛИТКА VPN">
         <h1>
-          {{ register ? 'Один аккаунт.' : 'Вход.' }}<br />
-          <span>{{ register ? 'Всё подключено.' : 'Без пароля.' }}</span>
+          ПРИВЕТ,<br />
+          ЭТО <span>КАЛИТКА!</span>
         </h1>
-        <p>
-          Введите электронную почту — мы отправим одноразовый код для входа и
-          управления подпиской.
-        </p>
-        <div class="ac-auth-art" aria-hidden="true">
-          <svg viewBox="0 0 720 360" fill="none">
-            <path
-              class="auth-route"
-              d="M-30 278C90 278 142 91 270 91s144 190 267 164 135-190 230-190"
-            />
-            <path
-              class="auth-route-flow"
-              d="M-30 278C90 278 142 91 270 91s144 190 267 164 135-190 230-190"
-            />
-            <circle class="auth-orbit-core" cx="365" cy="182" r="112" />
-            <circle class="auth-orbit" cx="365" cy="182" r="82" />
-            <ellipse
-              class="auth-orbit auth-orbit-tilted"
-              cx="365"
-              cy="182"
-              rx="44"
-              ry="112"
-              transform="rotate(48 365 182)"
-            />
-            <circle class="auth-orbit-center" cx="365" cy="182" r="15" />
-            <circle class="auth-node" cx="92" cy="278" r="8" />
-            <circle class="auth-node auth-node-alt" cx="610" cy="67" r="8" />
-            <circle class="auth-node" cx="536" cy="253" r="7" />
-          </svg>
-        </div>
+        <p>Пара секунд — и можно подключаться к свободному интернету.</p>
       </section>
-      <section class="ac-auth-card" aria-labelledby="auth-title">
-        <nav
-          v-if="step === 'email'"
-          class="ac-segment"
-          aria-label="Вход или регистрация"
+      <section
+        v-if="step === 'welcome'"
+        class="auth-actions"
+        aria-label="Способ входа"
+      >
+        <button
+          class="ac-button ac-primary auth-choice"
+          type="button"
+          @click="openEmail"
         >
-          <router-link
-            :to="{ path: '/login', query: route.query }"
-            :class="{ selected: !register }"
-            >Вход</router-link
-          ><router-link
-            :to="{ path: '/register', query: route.query }"
-            :class="{ selected: register }"
-            >Регистрация</router-link
-          >
-        </nav>
-        <button v-else class="ac-text-button" :disabled="busy" @click="back">
-          Изменить email
+          Войти
+        </button>
+        <a
+          v-if="telegramLoginUrl"
+          class="ac-button ac-secondary auth-choice auth-telegram"
+          :href="telegramLoginUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M21.4 4.1 18.2 20c-.2 1.1-.8 1.3-1.6.8l-4.5-3.3-2.2 2.1c-.2.2-.4.4-.8.4l.3-4.6 8.3-7.5c.4-.3-.1-.5-.5-.2L7 14.2l-4.4-1.4c-1-.3-1-1 .2-1.5L19.9 4.7c.8-.3 1.6.2 1.5-.6Z"
+            />
+          </svg>
+          Войти через Telegram
+        </a>
+        <button
+          v-else
+          class="ac-button ac-secondary auth-choice auth-telegram"
+          type="button"
+          disabled
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M21.4 4.1 18.2 20c-.2 1.1-.8 1.3-1.6.8l-4.5-3.3-2.2 2.1c-.2.2-.4.4-.8.4l.3-4.6 8.3-7.5c.4-.3-.1-.5-.5-.2L7 14.2l-4.4-1.4c-1-.3-1-1 .2-1.5L19.9 4.7c.8-.3 1.6.2 1.5-.6Z"
+            />
+          </svg>
+          Войти через Telegram
+        </button>
+      </section>
+      <section v-else class="ac-auth-card" aria-labelledby="auth-title">
+        <button
+          class="ac-text-button auth-back"
+          :disabled="busy"
+          @click="step === 'code' ? backToEmail() : backToWelcome()"
+        >
+          ← {{ step === 'code' ? 'Изменить email' : 'Назад' }}
         </button>
         <div class="ac-auth-heading">
           <h2 id="auth-title">
-            {{
-              step === 'code'
-                ? 'Проверьте почту'
-                : register
-                  ? 'Создайте аккаунт'
-                  : 'С возвращением'
-            }}
+            {{ step === 'code' ? 'Проверьте почту' : 'Войти по email' }}
           </h2>
           <p v-if="step === 'email'">
-            {{
-              register
-                ? 'Укажите email — отправим код для создания аккаунта.'
-                : 'Введите email — отправим код для входа.'
-            }}
+            Введите адрес — отправим одноразовый код для входа или создания
+            аккаунта.
           </p>
           <p v-else>
             Код отправлен на<br /><strong class="ac-email">{{
@@ -95,8 +86,8 @@
           :aria-busy="busy"
         >
           <div v-if="step === 'email'" class="ac-field">
-            <label for="auth-email">Электронная почта</label
-            ><input
+            <label for="auth-email">Электронная почта</label>
+            <input
               id="auth-email"
               ref="emailInput"
               v-model="email"
@@ -111,8 +102,8 @@
             />
           </div>
           <div v-else class="ac-field">
-            <label for="auth-code">Код из письма</label
-            ><input
+            <label for="auth-code">Код из письма</label>
+            <input
               id="auth-code"
               ref="codeInput"
               v-model="code"
@@ -142,13 +133,7 @@
             :disabled="busy || (step === 'code' && code.length !== 6)"
           >
             <AppIcon v-if="busy" name="spinner" class="ac-spin" />{{
-              busy
-                ? 'Подождите…'
-                : step === 'email'
-                  ? 'Получить код'
-                  : register
-                    ? 'Создать аккаунт'
-                    : 'Войти в аккаунт'
+              busy ? 'Подождите…' : step === 'email' ? 'Получить код' : 'Войти'
             }}
           </button>
         </form>
@@ -172,6 +157,7 @@
 <script setup>
 import { authDestination } from '@/features/billing/model/orderReturn'
 import { useBranding } from '@/composables/useBranding'
+import { webApi } from '@/api'
 const branding = useBranding()
 
 import { ref, onMounted, onUnmounted, nextTick } from 'vue'
@@ -182,11 +168,10 @@ import BrandIdentity from '@/components/BrandIdentity.vue'
 import AppIcon from '@/miniapp/components/AppIcon.vue'
 import '@/assets/account.css'
 import '@/assets/auth-fusion.css'
-const props = defineProps({ register: Boolean })
 const route = useRoute(),
   router = useRouter()
 const { isLoggedIn, sendCode, verifyCode } = useUserAuth()
-const step = ref('email'),
+const step = ref('welcome'),
   email = ref(''),
   sentEmail = ref(''),
   code = ref(''),
@@ -195,6 +180,7 @@ const step = ref('email'),
   remaining = ref(0)
 const emailInput = ref(null),
   codeInput = ref(null)
+const telegramLoginUrl = ref('')
 let timer,
   deadline = 0,
   alive = true
@@ -213,6 +199,18 @@ const back = async () => {
   code.value = ''
   await nextTick()
   emailInput.value?.focus()
+}
+const openEmail = async () => {
+  step.value = 'email'
+  error.value = ''
+  await nextTick()
+  emailInput.value?.focus()
+}
+const backToEmail = back
+const backToWelcome = () => {
+  if (busy.value) return
+  step.value = 'welcome'
+  error.value = ''
 }
 const send = async (resend = false) => {
   if (busy.value || (resend && remaining.value > 0)) return
@@ -259,13 +257,27 @@ const verify = async () => {
   }
 }
 onMounted(() => {
-  document.title = `${props.register ? 'Регистрация' : 'Вход в аккаунт'} · ${branding.name}`
+  document.title = `Вход · ${branding.name}`
   if (isLoggedIn.value)
     router.replace({
       path: authDestination(route.query.order),
       query: route.query,
     })
-  else email.value = localStorage.getItem('last_login_email') || ''
+  else {
+    email.value = localStorage.getItem('last_login_email') || ''
+    webApi
+      .getConfig()
+      .then(({ data }) => {
+        const supportUrl = data?.support_url
+        if (
+          typeof supportUrl === 'string' &&
+          /^https:\/\/t\.me\/[A-Za-z0-9_]{5,32}$/.test(supportUrl)
+        ) {
+          telegramLoginUrl.value = `${supportUrl}?startapp`
+        }
+      })
+      .catch(() => {})
+  }
 })
 onUnmounted(() => {
   alive = false

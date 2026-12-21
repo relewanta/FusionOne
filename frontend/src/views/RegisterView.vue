@@ -1,4 +1,4 @@
-<template><AuthScreen register /></template>
+<template><AuthScreen /></template>
 <script setup>
-import AuthScreen from "@/components/account/AuthScreen.vue";
+import AuthScreen from '@/components/account/AuthScreen.vue'
 </script>
