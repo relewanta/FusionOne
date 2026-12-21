@@ -15,6 +15,7 @@ test('device capacity has an accessible progress value and announcement', () => 
 })
 
 test('device loading state and icon-only unbind action have accessible names', () => {
-  assert.match(source, /role="status" aria-label="Загрузка списка устройств" aria-busy="true"/)
+  assert.match(source, /import AccountLoader from '@\/components\/account\/AccountLoader\.vue'/)
+  assert.match(source, /<AccountLoader v-if="loading" label="Загружаем устройства…" \/>/)
   assert.match(source, /:aria-label="'Отвязать ' \+ \(device\.Name \|\| 'устройство ' \+ \(index \+ 1\)\)"/)
 })
