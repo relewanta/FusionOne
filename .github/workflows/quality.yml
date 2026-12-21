@@ -87,7 +87,7 @@ jobs:
           path: |
             /go/pkg/mod
             /root/.cache/go-build
-          key: go-1.27.5-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum') }}
+          key: go-1.27.5-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum') }}-${{ github.sha }}
           restore-keys: |
             go-1.27.5-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum') }}-
             go-1.27.5-${{ runner.os }}-
