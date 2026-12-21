@@ -1,10 +1,17 @@
 name: Production images
 
 on:
+  schedule:
+    - cron: '17 4 1 * *'
   workflow_dispatch:
     inputs:
       promote:
         description: Update both production main image tags after integration checks
+        required: true
+        type: boolean
+        default: false
+      run_recovery_drill:
+        description: Run the encrypted backup and clean restore drill
         required: true
         type: boolean
         default: false
@@ -48,6 +55,8 @@ jobs:
     outputs:
       backend_digest: ${{ steps.digests.outputs.backend_digest }}
       frontend_digest: ${{ steps.digests.outputs.frontend_digest }}
+      backend_revision: ${{ steps.digests.outputs.backend_revision }}
+      frontend_revision: ${{ steps.digests.outputs.frontend_revision }}
       image_owner: ${{ steps.names.outputs.owner }}
 
     steps:
@@ -55,6 +64,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.sha }}
+          fetch-depth: 0
           persist-credentials: false
 
       # Настройка Docker Buildx
@@ -79,21 +89,37 @@ jobs:
         env:
           BACKEND: ${{ env.REGISTRY }}/${{ steps.names.outputs.owner }}/remnawave-fusion-backend:${{ github.sha }}
           FRONTEND: ${{ env.REGISTRY }}/${{ steps.names.outputs.owner }}/remnawave-fusion-frontend:${{ github.sha }}
+          BACKEND_STABLE: ${{ env.REGISTRY }}/${{ steps.names.outputs.owner }}/remnawave-fusion-backend:main
+          FRONTEND_STABLE: ${{ env.REGISTRY }}/${{ steps.names.outputs.owner }}/remnawave-fusion-frontend:main
         run: |
           set -euo pipefail
           for name in backend frontend; do
             image_var="$(echo "$name" | tr '[:lower:]' '[:upper:]')"
             image="${!image_var}"
+            stable_var="${image_var}_STABLE"
+            stable="${!stable_var}"
+            reusable=false
             if docker pull "$image" >/dev/null 2>&1; then
               revision="$(docker image inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$image")"
-              test "$revision" = "${GITHUB_SHA}"
+              test "$revision" = "$GITHUB_SHA"
+              reusable=true
+            else
+              image="$stable"
+              if docker pull "$image" >/dev/null 2>&1; then
+                revision="$(docker image inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$image")"
+                if git cat-file -e "$revision^{commit}" 2>/dev/null; then
+                  if [[ "$name" == backend ]]; then git diff --quiet "$revision" "$GITHUB_SHA" -- . ':!frontend' ':!docs' ':!.github' ':!.agents' ':!README.md' ':!AGENTS.md' && reusable=true
+                  else git diff --quiet "$revision" "$GITHUB_SHA" -- frontend/ && reusable=true; fi
+                fi
+              fi
+            fi
+            if [[ "$reusable" == true ]]; then
               digest="$(docker image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "$image" | sed -n "s#^${image%:*}@##p" | head -n1)"
               test -n "$digest"
               echo "${name}_exists=true" >> "$GITHUB_OUTPUT"
               echo "${name}_digest=$digest" >> "$GITHUB_OUTPUT"
-            else
-              echo "${name}_exists=false" >> "$GITHUB_OUTPUT"
-            fi
+              echo "${name}_revision=$revision" >> "$GITHUB_OUTPUT"
+            else echo "${name}_exists=false" >> "$GITHUB_OUTPUT"; fi
           done
 
       - name: Build and push backend commit image
@@ -134,9 +160,13 @@ jobs:
           FRONTEND_BUILT: ${{ steps.frontend.outputs.digest }}
           BACKEND_EXISTING: ${{ steps.existing.outputs.backend_digest }}
           FRONTEND_EXISTING: ${{ steps.existing.outputs.frontend_digest }}
+          BACKEND_REVISION_EXISTING: ${{ steps.existing.outputs.backend_revision }}
+          FRONTEND_REVISION_EXISTING: ${{ steps.existing.outputs.frontend_revision }}
         run: |
           echo "backend_digest=${BACKEND_BUILT:-$BACKEND_EXISTING}" >> "$GITHUB_OUTPUT"
           echo "frontend_digest=${FRONTEND_BUILT:-$FRONTEND_EXISTING}" >> "$GITHUB_OUTPUT"
+          echo "backend_revision=${BACKEND_REVISION_EXISTING:-$GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          echo "frontend_revision=${FRONTEND_REVISION_EXISTING:-$GITHUB_SHA}" >> "$GITHUB_OUTPUT"
 
   integration:
     needs: build-and-push
@@ -157,26 +187,29 @@ jobs:
           password: ${{ secrets.GHCR_RELEASE_TOKEN }}
       - name: Pull and verify exact commit images
         env:
-          BACKEND_IMAGE: ${{ env.REGISTRY }}/${{ needs.build-and-push.outputs.image_owner }}/remnawave-fusion-backend:${{ github.sha }}
-          FRONTEND_IMAGE: ${{ env.REGISTRY }}/${{ needs.build-and-push.outputs.image_owner }}/remnawave-fusion-frontend:${{ github.sha }}
-          EXPECTED_REVISION: ${{ github.sha }}
+          BACKEND_IMAGE: ${{ env.REGISTRY }}/${{ needs.build-and-push.outputs.image_owner }}/remnawave-fusion-backend@${{ needs.build-and-push.outputs.backend_digest }}
+          FRONTEND_IMAGE: ${{ env.REGISTRY }}/${{ needs.build-and-push.outputs.image_owner }}/remnawave-fusion-frontend@${{ needs.build-and-push.outputs.frontend_digest }}
+          BACKEND_REVISION: ${{ needs.build-and-push.outputs.backend_revision }}
+          FRONTEND_REVISION: ${{ needs.build-and-push.outputs.frontend_revision }}
         run: |
           docker pull "$BACKEND_IMAGE"
           docker pull "$FRONTEND_IMAGE"
-          test "$(docker image inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$BACKEND_IMAGE")" = "$EXPECTED_REVISION"
-          test "$(docker image inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$FRONTEND_IMAGE")" = "$EXPECTED_REVISION"
+          test "$(docker image inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$BACKEND_IMAGE")" = "$BACKEND_REVISION"
+          test "$(docker image inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$FRONTEND_IMAGE")" = "$FRONTEND_REVISION"
           docker run --rm --entrypoint /bin/sh "$BACKEND_IMAGE" -ec 'test -x /app/remnawave-fusion'
       - name: Exercise production Compose, real r1-init and persistent replay
         env:
-          FUSION_BACKEND_IMAGE: ${{ env.REGISTRY }}/${{ needs.build-and-push.outputs.image_owner }}/remnawave-fusion-backend:${{ github.sha }}
-          FUSION_FRONTEND_IMAGE: ${{ env.REGISTRY }}/${{ needs.build-and-push.outputs.image_owner }}/remnawave-fusion-frontend:${{ github.sha }}
+          FUSION_BACKEND_IMAGE: ${{ env.REGISTRY }}/${{ needs.build-and-push.outputs.image_owner }}/remnawave-fusion-backend@${{ needs.build-and-push.outputs.backend_digest }}
+          FUSION_FRONTEND_IMAGE: ${{ env.REGISTRY }}/${{ needs.build-and-push.outputs.image_owner }}/remnawave-fusion-frontend@${{ needs.build-and-push.outputs.frontend_digest }}
         run: bash scripts/acceptance/compose-release-smoke.sh
       - name: Install recovery drill dependencies
+        if: github.event_name == 'schedule' || inputs.run_recovery_drill || inputs.promote
         run: sudo apt-get update && sudo apt-get install --yes age
       - name: Exercise encrypted backup, clean restore and application restart
+        if: github.event_name == 'schedule' || inputs.run_recovery_drill || inputs.promote
         env:
-          FUSION_BACKEND_IMAGE: ${{ env.REGISTRY }}/${{ needs.build-and-push.outputs.image_owner }}/remnawave-fusion-backend:${{ github.sha }}
-          FUSION_FRONTEND_IMAGE: ${{ env.REGISTRY }}/${{ needs.build-and-push.outputs.image_owner }}/remnawave-fusion-frontend:${{ github.sha }}
+          FUSION_BACKEND_IMAGE: ${{ env.REGISTRY }}/${{ needs.build-and-push.outputs.image_owner }}/remnawave-fusion-backend@${{ needs.build-and-push.outputs.backend_digest }}
+          FUSION_FRONTEND_IMAGE: ${{ env.REGISTRY }}/${{ needs.build-and-push.outputs.image_owner }}/remnawave-fusion-frontend@${{ needs.build-and-push.outputs.frontend_digest }}
         run: sudo --preserve-env=FUSION_BACKEND_IMAGE,FUSION_FRONTEND_IMAGE bash scripts/acceptance/compose-backup-restore.sh
 
   publish-stable:
