@@ -15,47 +15,7 @@
         <p>Пара минут на документы — и можно подключаться.</p>
 
         <div class="consent-art" aria-hidden="true">
-          <svg viewBox="0 0 360 250" fill="none" role="presentation">
-            <path
-              class="consent-spark consent-spark-one"
-              d="M53 69v19m-9-9h19"
-            />
-            <path
-              class="consent-spark consent-spark-two"
-              d="M304 56v15m-7-7h15"
-            />
-            <path class="consent-ground" d="M61 218h237" />
-            <path
-              class="consent-character-shadow"
-              d="M112 216c8-12 22-18 39-18h48c18 0 31 6 39 18"
-            />
-            <path
-              class="consent-body"
-              d="M127 199c3-39 18-61 48-61s46 22 49 61l-23 13h-51l-23-13Z"
-            />
-            <path class="consent-neck" d="M160 137v-18h31v18c-8 9-22 9-31 0Z" />
-            <path
-              class="consent-face"
-              d="M146 82c0-25 16-42 36-42s36 17 36 42v22c0 25-16 42-36 42s-36-17-36-42V82Z"
-            />
-            <path
-              class="consent-hair"
-              d="M145 83c-4-27 12-51 38-51 24 0 40 17 39 42-10-4-18-11-24-20-10 12-27 19-53 20Z"
-            />
-            <path
-              class="consent-face-line"
-              d="M160 99h1m41 0h1m-28 18c5 4 11 4 16 0"
-            />
-            <path
-              class="consent-arm"
-              d="M129 164c-17 1-27 12-31 31l-4 18m127-49c15 2 24 12 28 27"
-            />
-            <path
-              class="consent-shield"
-              d="M267 114c17 11 31 12 43 2v37c0 24-17 41-43 53-26-12-43-29-43-53v-37c12 10 26 9 43-2Z"
-            />
-            <path class="consent-shield-check" d="m250 151 12 12 23-25" />
-          </svg>
+          <img class="consent-mascot" :src="consentMascot" alt="" />
         </div>
       </section>
 
@@ -132,6 +92,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import BrandIdentity from '@/components/BrandIdentity.vue'
+import consentMascot from '@/assets/kalitka-mascot-03.webp'
 import { dayWord } from '@/shared/lib/format'
 import '@/assets/auth-fusion.css'
 
@@ -223,84 +184,14 @@ watch(
 
 .consent-art {
   width: min(100%, 360px);
-  height: 230px;
-  margin-top: 18px;
+  margin: 18px auto 0;
 }
 
-.consent-art svg {
+.consent-mascot {
+  display: block;
   width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.consent-spark,
-.consent-face-line,
-.consent-shield-check {
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.consent-spark {
-  stroke: var(--auth-blue);
-  stroke-width: 3;
-}
-
-.consent-ground,
-.consent-character-shadow {
-  stroke: var(--auth-line);
-  stroke-linecap: round;
-  stroke-width: 3;
-}
-
-.consent-character-shadow {
-  opacity: 0.7;
-}
-
-.consent-body {
-  fill: var(--auth-blue);
-  stroke: var(--auth-ink);
-  stroke-width: 4;
-  stroke-linejoin: round;
-}
-
-.consent-neck,
-.consent-face {
-  fill: var(--auth-surface);
-  stroke: var(--auth-ink);
-  stroke-width: 4;
-  stroke-linejoin: round;
-}
-
-.consent-hair {
-  fill: var(--auth-lime);
-  stroke: var(--auth-ink);
-  stroke-width: 4;
-  stroke-linejoin: round;
-}
-
-.consent-face-line {
-  fill: none;
-  stroke: var(--auth-ink);
-  stroke-width: 3;
-}
-
-.consent-arm {
-  fill: none;
-  stroke: var(--auth-ink);
-  stroke-width: 11;
-  stroke-linecap: round;
-}
-
-.consent-shield {
-  fill: var(--auth-lime);
-  stroke: var(--auth-ink);
-  stroke-width: 4;
-  stroke-linejoin: round;
-}
-
-.consent-shield-check {
-  stroke: var(--auth-ink);
-  stroke-width: 6;
+  height: auto;
+  object-fit: contain;
 }
 
 .consent-card {
@@ -416,7 +307,6 @@ watch(
 
   .consent-art {
     width: min(100%, 300px);
-    height: 150px;
     margin: 0 auto;
   }
 
@@ -433,7 +323,7 @@ watch(
   }
 
   .consent-art {
-    height: 116px;
+    width: min(100%, 260px);
   }
 
   .consent-card {
