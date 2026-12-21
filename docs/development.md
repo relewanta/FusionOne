@@ -23,6 +23,20 @@ npm run qa:full
 
 FAST принимает повторные `--file` и опциональный тестовый путь под `tests/unit/` или `tests/vitest/`. STANDARD принимает соответствующие `--unit`. FULL выполняет полный набор Node/Vitest, lint/format, build и browser-free PWA checks.
 
+### Удалённый Vite-режим на существующем VPS
+
+Команда `fusion-dev` переключает существующие домены Caddy между Vite и настроенным опубликованным frontend-образом:
+
+```sh
+fusion-dev on
+fusion-dev status
+fusion-dev off
+```
+
+DEV монтирует текущую frontend-копию в Node-контейнер и обслуживает её через HTTPS с Vite HMR. При первом включении создаются Basic Auth-реквизиты в `$FUSION_DEPLOY_DIR/.fusion-dev-credentials` (по умолчанию `/root/FusionOne`). Храните файл закрытым. Для другой рабочей копии задайте `FUSION_DEV_SOURCE` при вызове `fusion-dev on`.
+
+В DEV API направляется только в Vite Mock API на базе `tests/visual-preview/fixtures.js`; backend и production-БД не используются. Панель DEV Mock API переключает состояние подписки, согласие и onboarding, пустые данные, ошибки и медленные ответы. Там же есть быстрые входы в email, Telegram Mini App, кабинет и админку. Тестовый email — `demo@fusionone.test`, код — `123456`. Оплата открывает локальную mock-страницу, выдачи VPN нет. Кнопка сброса очищает состояние фикстур и локальные demo-сессии. Неподдерживаемые API возвращают mock `404` и не проксируются дальше. `fusion-dev off` возвращает домены на настроенный опубликованный образ без сборки. Команды не перезапускают backend, PostgreSQL или Redis.
+
 ## Backend
 
 Используйте версию Go из `go.mod`/Dockerfile. Для локальной работы на ограниченном хосте ограничьте параллелизм:

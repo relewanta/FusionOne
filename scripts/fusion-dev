@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+script_path="$(readlink -f -- "${BASH_SOURCE[0]}")"
+repo_dir="$(cd -- "$(dirname -- "$script_path")/.." && pwd)"
+deploy_dir="${FUSION_DEPLOY_DIR:-/root/FusionOne}"
+caddy_container="fusionone-caddy-1"
+credentials_env="$deploy_dir/.fusion-dev.env"
+credentials_file="$deploy_dir/.fusion-dev-credentials"
+
+if [[ ! -f "$deploy_dir/.env" ]]; then
+  printf 'Missing deployment environment: %s/.env\n' "$deploy_dir" >&2
+  exit 1
+fi
+
+compose_base=(docker compose --project-name fusionone --project-directory "$deploy_dir" --env-file "$deploy_dir/.env" -f "$repo_dir/docker-compose.yml")
+compose_dev=("${compose_base[@]}" -f "$repo_dir/docker-compose.dev.yml" --profile fusion-dev)
+
+dev_credentials() {
+  if [[ ! -s "$credentials_env" || ! -s "$credentials_file" ]]; then
+    local username='fusion-dev'
+    local password password_hash env_tmp credentials_tmp
+    password="$(openssl rand -hex 24)"
+    password_hash="$(docker exec "$caddy_container" caddy hash-password --plaintext "$password")"
+    env_tmp="$(mktemp "$deploy_dir/.fusion-dev.env.XXXXXX")"
+    credentials_tmp="$(mktemp "$deploy_dir/.fusion-dev-credentials.XXXXXX")"
+    chmod 600 "$env_tmp" "$credentials_tmp"
+    printf 'FUSION_DEV_USERNAME=%s\nFUSION_DEV_PASSWORD_HASH=%s\n' "$username" "$password_hash" > "$env_tmp"
+    printf 'username: %s\npassword: %s\n' "$username" "$password" > "$credentials_tmp"
+    mv -f "$env_tmp" "$credentials_env"
+    mv -f "$credentials_tmp" "$credentials_file"
+  fi
+  export FUSION_DEV_USERNAME="$(sed -n 's/^FUSION_DEV_USERNAME=//p' "$credentials_env")"
+  export FUSION_DEV_PASSWORD_HASH="$(sed -n 's/^FUSION_DEV_PASSWORD_HASH=//p' "$credentials_env")"
+  if [[ -z "$FUSION_DEV_USERNAME" || -z "$FUSION_DEV_PASSWORD_HASH" ]]; then
+    printf 'Invalid DEV credentials in %s\n' "$credentials_env" >&2
+    exit 1
+  fi
+}
+
+mode() {
+  docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$caddy_container" 2>/dev/null \
+    | sed -n 's/^FUSION_DEV_MODE=//p' | tail -n 1
+}
+
+case "${1:-}" in
+  on)
+    dev_credentials
+    "${compose_dev[@]}" up -d --wait --no-deps frontend-dev
+    "${compose_dev[@]}" up -d --no-deps caddy
+    printf 'DEV enabled. Existing domains use Vite HMR; basic-auth credentials: %s\n' "$credentials_file"
+    ;;
+  off)
+    "${compose_base[@]}" up -d --no-deps frontend caddy
+    "${compose_dev[@]}" rm -sf frontend-dev >/dev/null 2>&1 || true
+    printf 'PROD enabled using the configured published frontend image.\n'
+    ;;
+  status)
+    current="$(mode)"
+    if [[ "$current" == 1 ]]; then
+      printf 'DEV (Vite HMR)\n'
+      docker inspect --format 'frontend-dev: {{.State.Status}} ({{if .State.Health}}{{.State.Health.Status}}{{else}}no healthcheck{{end}})' fusionone-frontend-dev-1 2>/dev/null || true
+    elif [[ "$current" == 0 ]]; then
+      image="$(docker inspect --format '{{.Config.Image}}' fusionone-frontend-1 2>/dev/null || printf 'not running')"
+      printf 'PROD (%s)\n' "$image"
+    else
+      printf 'Unknown: Caddy is not running or its mode is not set.\n' >&2
+      exit 1
+    fi
+    ;;
+  *)
+    printf 'Usage: fusion-dev {on|off|status}\n' >&2
+    exit 2
+    ;;
+esac

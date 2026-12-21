@@ -1,6 +1,7 @@
 .env
 .env.*
 !.env.example
+.codex-attachments/
 docker-compose.override.yml
 /.quality-artifacts/
 

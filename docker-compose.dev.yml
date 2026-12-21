@@ -1,0 +1,51 @@
+# Opt-in Vite runtime for the existing Caddy domains. The production frontend
+# container remains available and is not rebuilt or replaced in DEV.
+services:
+  caddy:
+    environment:
+      FRONTEND_UPSTREAM: frontend-dev:5173
+      FUSION_DEV_MODE: "1"
+    depends_on:
+      frontend-dev:
+        condition: service_healthy
+
+  frontend-dev:
+    image: node:24-bookworm-slim
+    restart: unless-stopped
+    working_dir: /workspace/frontend
+    command:
+      - npm
+      - run
+      - dev
+      - --
+      - --host
+      - 0.0.0.0
+      - --port
+      - "5173"
+      - --strictPort
+    environment:
+      FUSION_DEV_HTTPS: "1"
+      FUSION_DEV_MOCK_API: "1"
+      FUSION_DEV_ALLOWED_HOSTS: ${ADMIN_DOMAIN},${USER_DOMAIN},${PUBLIC_DOMAINS}
+    volumes:
+      - ${FUSION_DEV_SOURCE:-/root/remnawave-fusion}/frontend:/workspace/frontend
+    networks:
+      edge: {}
+    mem_limit: 768m
+    memswap_limit: 1g
+    cpus: 0.75
+    pids_limit: 128
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:5173/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
