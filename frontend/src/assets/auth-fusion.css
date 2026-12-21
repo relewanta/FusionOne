@@ -939,3 +939,30 @@ body:has(.auth-fusion:not(.consent-page)) {
     margin-top: 0;
   }
 }
+
+html[data-fusion-theme='light']
+  body:has(.admin-interface-preview .auth-fusion:not(.consent-page)) {
+  background: #efefec;
+}
+
+html[data-fusion-theme='light']
+  .admin-interface-preview
+  .account-ui.auth-fusion:not(.consent-page) {
+  --auth-paper: #efefec;
+  --auth-surface: #fcfcf9;
+  --auth-ink: #17191d;
+  --auth-muted: #555a63;
+  --auth-line: #d3d4d2;
+  --auth-lime: #d4fa3a;
+  color: var(--auth-ink);
+  background: var(--auth-paper);
+  color-scheme: light;
+}
+
+html[data-fusion-theme='light']
+  .admin-interface-preview
+  .auth-fusion:not(.consent-page)
+  .ac-resend
+  .ac-text-button {
+  color: #405400;
+}

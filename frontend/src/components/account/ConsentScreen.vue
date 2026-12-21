@@ -31,7 +31,8 @@
                 :href="link.href"
                 target="_blank"
                 rel="noopener noreferrer"
-                @click.prevent="openDocument(link)"
+                :aria-disabled="preview ? 'true' : undefined"
+                @click.prevent="!preview && openDocument(link)"
                 >{{ link.label }}</a><span
                 v-if="index < links.length - 1"
                 aria-hidden="true"
@@ -100,6 +101,7 @@ const props = defineProps({
   config: { type: Object, default: () => ({}) },
   busy: Boolean,
   error: String,
+  preview: Boolean,
 })
 defineEmits(['accept', 'decline', 'support'])
 const confirmed = ref(false)
