@@ -15,7 +15,7 @@ require (
 	github.com/ogen-go/ogen v1.27.0
 	github.com/redis/go-redis/v9 v9.24.1
 	github.com/stretchr/testify v1.12.1
-	golang.org/x/crypto v0.61.0
+	golang.org/x/crypto v0.62.0
 	golang.org/x/net v0.65.0
 	gopkg.in/telebot.v3 v3.3.8
 )
