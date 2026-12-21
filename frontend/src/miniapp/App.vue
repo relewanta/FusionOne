@@ -1,7 +1,7 @@
 <template>
   <div class="miniapp-root min-h-[100dvh] w-full font-sans flex flex-col">
     <div v-if="isLoading" class="m-page" style="padding-top: 50px">
-      <ContentSkeleton label="Открываем ваш кабинет…" :rows="3" />
+      <AccountLoader label="Открываем ваш кабинет…" />
     </div>
 
     <div
@@ -29,18 +29,16 @@
 
     <template v-else-if="isAuthenticated">
       <RouteProgress />
-      <ContentSkeleton
+      <AccountLoader
         v-if="completingAccess"
         label="Открываем ваш кабинет…"
-        :rows="3"
       />
       <div v-else-if="!loaded && error" class="m-page m-error" role="alert">
         {{ error }}<button @click="load">Повторить</button>
       </div>
-      <ContentSkeleton
+      <AccountLoader
         v-else-if="!loaded"
         label="Открываем ваш кабинет…"
-        :rows="3"
       />
       <div v-else-if="!config" class="m-page m-error" role="alert">
         Не удалось загрузить документы сервиса.<button @click="load">
@@ -105,7 +103,7 @@ import { computed, ref } from 'vue'
 import { closedTestPreview } from './composables/closedTestPreview'
 import { useTrialRefresh } from '@/composables/useTrialRefresh'
 import { userAuthApi } from '@/api'
-import ContentSkeleton from '@/components/feedback/ContentSkeleton.vue'
+import AccountLoader from '@/components/account/AccountLoader.vue'
 import RouteProgress from '@/components/feedback/RouteProgress.vue'
 import AppIcon from './components/AppIcon.vue'
 import { onMounted, onUnmounted } from 'vue'

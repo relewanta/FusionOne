@@ -9,9 +9,7 @@
       </div>
     </header>
 
-    <div v-if="loading" class="flex flex-col gap-3 mt-2" role="status" aria-label="Загрузка списка устройств" aria-busy="true">
-      <div v-for="i in 3" :key="i" aria-hidden="true" class="h-[84px] rounded-[24px] bg-white/[0.025] border border-white/[0.06] skeleton-shimmer"></div>
-    </div>
+    <AccountLoader v-if="loading" label="Загружаем устройства…" />
 
     <div v-else-if="loadError" role="alert" class="m-error m-stack"><p>{{ loadError }}</p><button @click="loadData" class="m-btn-ghost rounded-xl">Повторить</button></div>
 
@@ -98,6 +96,7 @@
 <script setup>
 import R1DevicePanel from '@/features/account/components/R1DevicePanel.vue'
 import DeviceDecreaseDialog from '@/features/account/components/DeviceDecreaseDialog.vue'
+import AccountLoader from '@/components/account/AccountLoader.vue'
 
 import AnimatedNumber from '../components/AnimatedNumber.vue'
 import { useCheckout } from '@/composables/useCheckout'

@@ -1,7 +1,7 @@
 <template>
  <div class="m-page m-stack home-page">
   <h1 class="m-title">Мой доступ</h1>
-  <div v-if="(!loaded&&!error)||(loaded&&showLegacyBypass&&!bypassInitialized)" role="status" aria-label="Загрузка подписки" class="m-card rounded-[22px] h-[260px] skeleton-shimmer"></div>
+  <AccountLoader v-if="(!loaded&&!error)||(loaded&&showLegacyBypass&&!bypassInitialized)" label="Загружаем подписку…" />
   <div v-else-if="!loaded" role="alert" class="m-error m-stack"><h2>Не удалось загрузить подписку</h2><p class="m-note">Проверьте интернет и попробуйте ещё раз.</p><button @click="load" class="m-btn-ghost rounded-xl">Повторить загрузку</button></div>
   <template v-else>
    <p v-if="error" role="status" class="m-error m-note">Показаны последние загруженные данные. <button @click="load" class="underline">Обновить</button></p>
@@ -28,6 +28,7 @@ import { useRouter } from 'vue-router'
 import { userApi } from '@/api'
 import { useMiniappData } from '../composables/useMiniappData'
 import TrialActivation from '@/components/account/TrialActivation.vue'
+import AccountLoader from '@/components/account/AccountLoader.vue'
 import BypassTraffic from '@/components/account/BypassTraffic.vue'
 import AnimatedNumber from '../components/AnimatedNumber.vue'
 import { deviceWord } from '@/shared/lib/format'

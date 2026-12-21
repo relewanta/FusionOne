@@ -29,12 +29,7 @@
         @renew="target = 'subscription'"
       />
       <template v-else>
-        <div
-          v-if="!loaded && !error"
-          class="m-card h-[250px] skeleton-shimmer"
-          role="status"
-          aria-label="Загрузка тарифов"
-        ></div>
+        <AccountLoader v-if="!loaded && !error" label="Загружаем тарифы…" />
         <div v-else-if="!loaded" class="m-error">
           <p>Не удалось загрузить тарифы.</p>
           <button @click="load" class="m-btn-ghost mt-4 w-full">
@@ -148,6 +143,7 @@ const props = defineProps({ embedded: Boolean })
 const emit = defineEmits(['checkout-started'])
 import { useCheckout } from '@/composables/useCheckout'
 import BypassTraffic from '@/components/account/BypassTraffic.vue'
+import AccountLoader from '@/components/account/AccountLoader.vue'
 import AppIcon from '../components/AppIcon.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { userApi } from '@/api'

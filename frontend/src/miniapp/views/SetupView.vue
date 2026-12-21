@@ -1,7 +1,7 @@
 <template>
   <div class="m-page m-stack setup-page">
     <header><h1 class="m-title">Подключение</h1><p class="m-sub">Ваш VPN — в три простых шага.</p></header>
-    <div v-if="!loaded && !error" class="m-card rounded-3xl h-64 skeleton-shimmer" role="status" aria-label="Загрузка"></div>
+    <AccountLoader v-if="!loaded && !error" label="Загружаем данные подключения…" />
     <div v-else-if="!loaded" class="m-error" role="alert"><p>Не удалось загрузить данные.</p><button @click="load" class="m-btn-ghost rounded-xl w-full mt-4">Повторить</button></div>
     <TrialActivation v-else-if="profile?.trial_pending && !hasActiveVPN" :status="profile.trial_status" @refresh="load" @support="router.push('/support')" />
     <section v-else-if="accessPending" class="m-card rounded-3xl p-6"><h2 class="text-lg font-semibold">Доступ подготавливается</h2><p class="m-sub">Подписка оформлена. Подключение ещё не готово. Повторно оплачивать не нужно.</p><button @click="load" class="m-btn-primary w-full rounded-2xl mt-6">Обновить статус</button></section>
@@ -14,6 +14,7 @@ import { onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import TrialActivation from '@/components/account/TrialActivation.vue'
 import ConnectionSetup from '@/components/account/ConnectionSetup.vue'
+import AccountLoader from '@/components/account/AccountLoader.vue'
 import { useMiniappData } from '../composables/useMiniappData'
 const router = useRouter(), route = useRoute()
 const { profile, loaded, error, user, hasActiveVPN, accessPending, vpnApps, load } = useMiniappData()

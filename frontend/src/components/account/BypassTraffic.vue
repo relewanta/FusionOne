@@ -32,12 +32,11 @@
         Повторить
       </button>
     </p>
-    <div
+    <AccountLoader
       v-if="!initialized"
-      class="bypass-placeholder skeleton-shimmer"
-      role="status"
-      aria-label="Загрузка трафика"
-    ></div>
+      class="bypass-placeholder"
+      label="Загружаем bypass-трафик…"
+    />
     <p
       v-else-if="view && !view.enabled && !view.purchased_bytes"
       class="bypass-note"
@@ -178,6 +177,7 @@
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { userApi } from '@/api'
 import AnimatedNumber from '@/miniapp/components/AnimatedNumber.vue'
+import AccountLoader from '@/components/account/AccountLoader.vue'
 import AnimatedDisclosure from '@/miniapp/components/AnimatedDisclosure.vue'
 import BottomSheet from '@/miniapp/components/BottomSheet.vue'
 import AppIcon from '@/miniapp/components/AppIcon.vue'

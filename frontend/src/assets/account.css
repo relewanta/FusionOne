@@ -689,14 +689,6 @@
   color: #9da8bd;
   font-size: 13px;
 }
-.ac-skeleton {
-  height: 180px;
-  border: 1px solid var(--ac-line);
-  border-radius: 20px;
-  background: linear-gradient(110deg, var(--ac-surface), #191e28, var(--ac-surface));
-  background-size: 200% 100%;
-  animation: ac-shimmer 1.7s infinite;
-}
 .ac-segment {
   display: flex;
   gap: 5px;
@@ -1199,11 +1191,6 @@
 @keyframes ac-spin {
   to {
     transform: rotate(360deg);
-  }
-}
-@keyframes ac-shimmer {
-  to {
-    background-position: -200% 0;
   }
 }
 @media (min-width: 1500px) {

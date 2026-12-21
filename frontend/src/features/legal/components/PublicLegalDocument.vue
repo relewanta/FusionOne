@@ -21,7 +21,7 @@
         >
       </nav>
       <main class="help-content" aria-live="polite">
-        <ContentSkeleton v-if="loading" label="Загружаем документ…" :rows="6" />
+        <AccountLoader v-if="loading" label="Загружаем документ…" />
         <div v-else-if="error" class="help-notice" role="alert">
           {{ error }} <button type="button" @click="load">Повторить</button>
         </div>
@@ -62,7 +62,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppIcon from '@/miniapp/components/AppIcon.vue'
-import ContentSkeleton from '@/components/feedback/ContentSkeleton.vue'
+import AccountLoader from '@/components/account/AccountLoader.vue'
 import SiteLink from '@/components/SiteLink.vue'
 import { renderLegalDocument } from '../renderLegalDocument'
 import { legalDocumentTitle, validLegalDocument } from '../model/publicDocument'

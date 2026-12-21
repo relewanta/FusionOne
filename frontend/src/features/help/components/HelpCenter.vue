@@ -41,10 +41,9 @@
         </div>
       </nav>
       <main class="help-content">
-        <ContentSkeleton
+        <AccountLoader
           v-if="loading && (slug || !catalog)"
           label="Загружаем инструкции…"
-          :rows="3"
         />
         <div v-if="error" class="help-notice" role="alert">
           {{ error }} <button type="button" @click="reload">Повторить</button>
@@ -190,7 +189,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppIcon from '@/miniapp/components/AppIcon.vue'
-import ContentSkeleton from '@/components/feedback/ContentSkeleton.vue'
+import AccountLoader from '@/components/account/AccountLoader.vue'
 import SiteLink from '@/components/SiteLink.vue'
 import BrandIdentity from '@/components/BrandIdentity.vue'
 import { useSiteUrls } from '@/composables/useSiteUrls'

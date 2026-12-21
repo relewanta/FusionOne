@@ -1,5 +1,5 @@
 <template>
-  <ContentSkeleton v-if="loading" :label="title || 'Загружаем данные…'" :rows="3" />
+  <AccountLoader v-if="loading" :label="title || 'Загружаем данные…'" />
   <div v-else
     :role="error ? 'alert' : 'status'"
     class="ad-state"
@@ -25,7 +25,7 @@
   </div>
 </template>
 <script setup>
-import ContentSkeleton from "@/components/feedback/ContentSkeleton.vue";
+import AccountLoader from "@/components/account/AccountLoader.vue";
 import AdminIcon from "./AdminIcon.vue";
 defineProps({
   title: String,
