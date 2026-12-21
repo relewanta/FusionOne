@@ -470,15 +470,6 @@ const definitions = [
     component: () => import('@/components/admin/AdminSettings.vue'),
   },
   {
-    id: 'interface-preview',
-    fullName: 'Предпросмотр интерфейса',
-    description: 'Экраны входа и онбординга',
-    icon: 'eye',
-    group: 'system',
-    roles: ['admin'],
-    component: () => import('@/components/admin/AdminInterfacePreview.vue'),
-  },
-  {
     id: 'team',
     fullName: 'Команда',
     description: 'Сотрудники и права доступа',

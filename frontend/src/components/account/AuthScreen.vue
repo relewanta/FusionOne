@@ -48,11 +48,7 @@
           v-else
           class="ac-button ac-secondary auth-choice auth-telegram"
           type="button"
-          :disabled="!preview"
-          :aria-disabled="preview ? 'true' : undefined"
-          :title="
-            preview ? 'Внешний переход отключён в предпросмотре' : undefined
-          "
+          disabled
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path
@@ -131,9 +127,6 @@
           <p id="auth-error" v-show="error" class="ac-error" role="alert">
             {{ error }}
           </p>
-          <p v-if="previewStatus" class="ac-note" role="status">
-            {{ previewStatus }}
-          </p>
           <button
             class="ac-button ac-primary ac-full"
             type="submit"
@@ -175,11 +168,6 @@ import BrandIdentity from '@/components/BrandIdentity.vue'
 import AppIcon from '@/miniapp/components/AppIcon.vue'
 import '@/assets/account.css'
 import '@/assets/auth-fusion.css'
-const props = defineProps({
-  register: Boolean,
-  preview: Boolean,
-  previewStep: { type: String, default: 'welcome' },
-})
 const route = useRoute(),
   router = useRouter()
 const { isLoggedIn, sendCode, verifyCode } = useUserAuth()
@@ -193,7 +181,6 @@ const step = ref('welcome'),
 const emailInput = ref(null),
   codeInput = ref(null)
 const telegramLoginUrl = ref('')
-const previewStatus = ref('')
 let timer,
   deadline = 0,
   alive = true
@@ -216,7 +203,6 @@ const back = async () => {
 const openEmail = async () => {
   step.value = 'email'
   error.value = ''
-  previewStatus.value = ''
   await nextTick()
   emailInput.value?.focus()
 }
@@ -230,13 +216,6 @@ const send = async (resend = false) => {
   if (busy.value || (resend && remaining.value > 0)) return
   const target = resend ? sentEmail.value : email.value.trim()
   if (!target) return
-  if (props.preview) {
-    sentEmail.value = target
-    code.value = ''
-    previewStatus.value = 'Демо: код не отправлялся.'
-    step.value = 'code'
-    return
-  }
   busy.value = true
   error.value = ''
   try {
@@ -258,10 +237,6 @@ const send = async (resend = false) => {
 }
 const verify = async () => {
   if (busy.value || !/^\d{6}$/.test(code.value)) return
-  if (props.preview) {
-    previewStatus.value = 'Предпросмотр: авторизация не выполняется.'
-    return
-  }
   busy.value = true
   error.value = ''
   try {
@@ -282,12 +257,6 @@ const verify = async () => {
   }
 }
 onMounted(() => {
-  if (props.preview) {
-    email.value = 'demo@example.test'
-    sentEmail.value = 'demo@example.test'
-    step.value = props.previewStep
-    return
-  }
   document.title = `Вход · ${branding.name}`
   if (isLoggedIn.value)
     router.replace({
