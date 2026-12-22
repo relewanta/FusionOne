@@ -329,7 +329,7 @@ func TestSalesSQLAllKindsChannelsAndPreparedCreateRecheck(t *testing.T) {
 			c := AttemptCommand{id(9520), d.ID, d.OwnerID, "fixture", "fixture", d.Quote.Hash()}
 			_, err = j.Claim(context.Background(), c)
 			require.NoError(t, err)
-			_, err = s.Change(owner, SalesChange{id(9521), kind, "paused", "owner_pause", 1})
+			_, err = s.Change(owner, SalesChange{id(9521), "all", "paused", "owner_pause", 1})
 			require.NoError(t, err)
 			require.ErrorIs(t, j.admitCreate(context.Background(), c), ErrSalesPaused, "prepared is not an irrevocable transport admission")
 			require.NoError(t, j.abortUnsent(context.Background(), c))
