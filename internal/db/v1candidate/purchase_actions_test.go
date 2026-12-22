@@ -4,6 +4,7 @@ import (
 	"context"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
+	orderdto "remnawave-fusion/internal/contracts/order"
 	"remnawave-fusion/internal/domain/actor"
 	"remnawave-fusion/internal/domain/orderdraft"
 	"strings"
@@ -82,6 +83,49 @@ func TestPurchaseActionsSQLOptionsOwnedAndNoImplicitPSP(t *testing.T) {
 	require.False(t, options.PaymentsAvailable)
 	_, err = quotes.Options(orderReadOwner(userB), c.OwnerID)
 	require.ErrorIs(t, err, actor.ErrForbidden)
+}
+
+func TestPurchasePreviewAvailableWithoutPaymentPolicyAndCreatesNoOrder(t *testing.T) {
+	db, d, c, _, a := periodFixture(t)
+	d.policy.Limits = orderdraft.Limits{}
+	reads, err := NewOrderReads(a, d)
+	require.NoError(t, err)
+	quotes, err := NewPurchaseQuotes(reads)
+	require.NoError(t, err)
+	ctx := orderReadOwner(c.OwnerID)
+	options, err := quotes.Options(ctx, c.OwnerID)
+	require.NoError(t, err)
+	require.EqualValues(t, 10, options.MaximumDevices)
+	require.False(t, options.PaymentsAvailable)
+	require.Equal(t, "payment_integration_not_configured", options.PaymentsUnavailableReason)
+	preview, err := quotes.Preview(ctx, c.OwnerID, orderdto.Request{
+		SchemaVersion: 1,
+		OwnerRef:      c.OwnerID,
+		Kind:          "ordinary_period",
+		ProductRef:    c.OfferID,
+		Quantity:      5,
+		Currency:      "RUB",
+		Revision:      options.Conditions.Revision,
+	}, "")
+	require.NoError(t, err)
+	require.Equal(t, c.OwnerID, preview.OwnerRef)
+	require.EqualValues(t, 5, preview.Quantity)
+	require.Greater(t, preview.AmountMinor, int64(0))
+	var count int
+	require.NoError(t, db.QueryRow(`SELECT count(*) FROM orders WHERE user_id=$1`, c.OwnerID).Scan(&count))
+	require.Zero(t, count)
+	_, err = quotes.Select(ctx, c.OwnerID, "web", orderdto.Request{
+		SchemaVersion: 1,
+		OwnerRef:      c.OwnerID,
+		Kind:          "ordinary_period",
+		ProductRef:    c.OfferID,
+		Quantity:      5,
+		Currency:      "RUB",
+		Revision:      options.Conditions.Revision,
+	}, "")
+	require.ErrorIs(t, err, orderdraft.ErrCapabilityRequired)
+	require.NoError(t, db.QueryRow(`SELECT count(*) FROM orders WHERE user_id=$1`, c.OwnerID).Scan(&count))
+	require.Zero(t, count)
 }
 
 func TestPurchaseActionsSQLBypassBalanceUsesCommittedGrantLedger(t *testing.T) {

@@ -44,6 +44,19 @@ function fixture(overrides = {}) {
         calls.push(s)
         return quote()
       },
+      preview: async (selection, grant) => {
+        calls.push({ preview: selection, grant })
+        return {
+          schema_version: 1,
+          owner_ref: owner,
+          kind: selection.kind,
+          product_ref: selection.product_ref,
+          quantity: selection.quantity,
+          amount_minor: 307,
+          currency: 'RUB',
+          revision: 1,
+        }
+      },
       open: async () => {
         calls.push('open')
         return quote({
@@ -72,6 +85,39 @@ test('same server selection, exact kopecks; Web/Mini use one controller', async 
     ownedOrder(quote({ amount_minor: 9007199254740992 }), owner),
   )
   assert.throws(() => ownedOrder(quote(), 'another-owner'))
+})
+test('preliminary estimate works while invoice creation stays unavailable', async () => {
+  let opened = 0
+  const f = fixture({
+    options: async () => ({ ...options(), payments_available: false }),
+    preview: async (selection) => ({
+      schema_version: 1,
+      owner_ref: owner,
+      kind: selection.kind,
+      product_ref: selection.product_ref,
+      quantity: selection.quantity,
+      amount_minor: 307,
+      currency: 'RUB',
+      revision: 1,
+    }),
+    open: async () => {
+      opened++
+      return quote()
+    },
+  })
+  await f.c.load()
+  assert.equal(
+    await f.c.estimate({
+      kind: 'ordinary_period',
+      product_ref: id,
+      quantity: 5,
+    }),
+    true,
+  )
+  assert.equal(f.state.preview.amount_minor, 307)
+  assert.equal(f.state.order, null)
+  assert.equal(await f.c.pay(), false)
+  assert.equal(opened, 0)
 })
 test('unknown/creating/paid/scheduled never opens second invoice', async () => {
   for (const status of [
@@ -318,7 +364,7 @@ test('owner ten-device cap counts base and already purchased extra places', () =
   options.maximum_devices = 5
   options.conditions.current.devices = 3
   assert.equal(purchaseQuantityMaximum(options, 'device_extension'), 2)
-  assert.equal(purchaseQuantityMaximum({}, 'ordinary_period'), 0)
+  assert.equal(purchaseQuantityMaximum({}, 'ordinary_period'), 10)
 })
 
 test('per-tariff included-device count may be below the former global default', () => {
@@ -330,7 +376,7 @@ test('per-tariff included-device count may be below the former global default', 
   assert.equal(purchaseQuantityMaximum(options, 'device_extension'), 1)
   assert.equal(
     purchaseQuantityMaximum({ maximum_devices: 0 }, 'ordinary_period'),
-    0,
+    10,
   )
 })
 

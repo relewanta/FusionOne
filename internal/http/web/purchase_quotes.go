@@ -67,6 +67,37 @@ func (h *Handler) HandleR1Quote(w http.ResponseWriter, r *http.Request) {
 	httputil.RespondJSON(w, 201, quote)
 }
 
+func (h *Handler) HandleR1Preview(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store, private")
+	owner, err := h.resolveUserID(r.Context(), middleware.GetUserClaims(r.Context()))
+	if err != nil {
+		respondOrderError(w, 401, "session_unavailable")
+		return
+	}
+	if h.r1Quotes == nil {
+		orderReadError(w, errors.New("r1_not_bound"))
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 4096)
+	raw, err := io.ReadAll(r.Body)
+	if err != nil {
+		orderReadError(w, orderdraft.ErrInvalid)
+		return
+	}
+	selection, err := orderdto.DecodeRequest(raw, orderdto.Context{Owner: owner.String()})
+	if err != nil {
+		orderReadError(w, err)
+		return
+	}
+	ctx := actor.WithContext(r.Context(), actor.Principal{Kind: actor.User, Channel: actor.HTTP, ID: owner.String()})
+	preview, err := h.r1Quotes.Preview(ctx, owner.String(), selection, r.Header.Get("X-Fusion-Discount-Grant"))
+	if err != nil {
+		orderReadError(w, err)
+		return
+	}
+	httputil.RespondJSON(w, 200, preview)
+}
+
 func (h *Handler) HandleR1PurchaseOptions(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store, private")
 	owner, err := h.resolveUserID(r.Context(), middleware.GetUserClaims(r.Context()))

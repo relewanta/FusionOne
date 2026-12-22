@@ -3,10 +3,13 @@ package v1candidate
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"github.com/google/uuid"
 	orderdto "remnawave-fusion/internal/contracts/order"
 	"remnawave-fusion/internal/domain/actor"
+	"remnawave-fusion/internal/domain/billing"
+	"remnawave-fusion/internal/domain/catalog"
 	"remnawave-fusion/internal/domain/orderdraft"
 )
 
@@ -72,14 +75,29 @@ type PurchaseDiscount struct {
 	Percent int64  `json:"percent"`
 }
 type PurchaseOptions struct {
-	SchemaVersion     int                 `json:"schema_version"`
-	OwnerRef          string              `json:"owner_ref"`
-	Conditions        orderdto.Conditions `json:"conditions"`
-	MaximumDevices    int64               `json:"maximum_devices"`
-	PaymentsAvailable bool                `json:"payments_available"`
-	Offers            []PurchaseOffer     `json:"offers"`
-	Packages          []PurchasePackage   `json:"packages"`
-	Discounts         []PurchaseDiscount  `json:"discounts"`
+	SchemaVersion             int                 `json:"schema_version"`
+	OwnerRef                  string              `json:"owner_ref"`
+	Conditions                orderdto.Conditions `json:"conditions"`
+	MaximumDevices            int64               `json:"maximum_devices"`
+	PaymentsAvailable         bool                `json:"payments_available"`
+	PaymentsUnavailableReason string              `json:"payments_unavailable_reason,omitempty"`
+	Offers                    []PurchaseOffer     `json:"offers"`
+	Packages                  []PurchasePackage   `json:"packages"`
+	Discounts                 []PurchaseDiscount  `json:"discounts"`
+}
+
+// PurchasePreview has no order ID, reservation, payment authority or durable
+// financial state. Payable drafts still require full quote policy and PSP caps.
+type PurchasePreview struct {
+	SchemaVersion   int    `json:"schema_version"`
+	OwnerRef        string `json:"owner_ref"`
+	Kind            string `json:"kind"`
+	ProductRef      string `json:"product_ref"`
+	Quantity        int64  `json:"quantity"`
+	AmountMinor     int64  `json:"amount_minor"`
+	Currency        string `json:"currency"`
+	Revision        int64  `json:"revision"`
+	DiscountPercent int64  `json:"discount_percent,omitempty"`
 }
 
 type BypassBalance struct {
@@ -109,14 +127,29 @@ func (s *PurchaseQuotes) Options(ctx context.Context, owner string) (PurchaseOpt
 		return PurchaseOptions{}, err
 	}
 	d := s.reads.drafts
-	out := PurchaseOptions{SchemaVersion: 1, OwnerRef: owner, Conditions: conditions, MaximumDevices: d.policy.Limits.DeviceMaximum, PaymentsAvailable: s.PaymentsBound(), Offers: []PurchaseOffer{}, Packages: []PurchasePackage{}, Discounts: []PurchaseDiscount{}}
+	maximumDevices := catalog.MaximumDevices
+	if d.policy.Limits.DeviceMaximumKnown && d.policy.Limits.DeviceMaximum < maximumDevices {
+		maximumDevices = d.policy.Limits.DeviceMaximum
+	}
+	out := PurchaseOptions{SchemaVersion: 1, OwnerRef: owner, Conditions: conditions, MaximumDevices: maximumDevices, PaymentsAvailable: s.PaymentsBound(), Offers: []PurchaseOffer{}, Packages: []PurchasePackage{}, Discounts: []PurchaseDiscount{}}
 	limitsKnown := d.policy.Limits.DeviceMaximumKnown && d.policy.Limits.PSPMaximumKnown
-	out.PaymentsAvailable = out.PaymentsAvailable && limitsKnown
-	if out.PaymentsAvailable {
+	if !out.PaymentsAvailable {
+		out.PaymentsUnavailableReason = "payment_integration_not_configured"
+	} else if !limitsKnown {
+		out.PaymentsAvailable = false
+		out.PaymentsUnavailableReason = "payment_limits_not_configured"
+	} else {
 		// Advisory UI state only; create admission still rechecks under its PG fence.
-		err = d.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM sales_policy WHERE scope='all' AND mode='open') AND EXISTS(SELECT 1 FROM security_recovery_state WHERE singleton AND NOT recovery_hold)`).Scan(&out.PaymentsAvailable)
+		var salesOpen, recoveryClear bool
+		err = d.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM sales_policy WHERE scope='all' AND mode='open'), EXISTS(SELECT 1 FROM security_recovery_state WHERE singleton AND NOT recovery_hold)`).Scan(&salesOpen, &recoveryClear)
 		if err != nil {
 			return out, err
+		}
+		out.PaymentsAvailable = salesOpen && recoveryClear
+		if !salesOpen {
+			out.PaymentsUnavailableReason = "sales_closed"
+		} else if !recoveryClear {
+			out.PaymentsUnavailableReason = "recovery_hold"
 		}
 	}
 	reader, err := NewCatalogReader(ctx, d.db)
@@ -183,4 +216,149 @@ func (s *PurchaseQuotes) Options(ctx context.Context, owner string) (PurchaseOpt
 		}
 	}
 	return out, nil
+}
+
+// Preview calculates an interactive estimate without creating an order draft.
+// Payment limits, provider readiness and sales availability remain mandatory in
+// Select/Open, which are the only paths that can create a payable order.
+func (s *PurchaseQuotes) Preview(ctx context.Context, owner string, selection orderdto.Request, grantRef string) (PurchasePreview, error) {
+	if actor.FromContext(ctx).Authorize(actor.Self, owner) != nil {
+		return PurchasePreview{}, actor.ErrForbidden
+	}
+	if err := s.reads.drafts.checkConsent(ctx, owner); err != nil {
+		return PurchasePreview{}, err
+	}
+	raw, err := json.Marshal(selection)
+	if err != nil {
+		return PurchasePreview{}, err
+	}
+	selection, err = orderdto.DecodeRequest(raw, orderdto.Context{Owner: owner})
+	if err != nil || selection.Currency != "RUB" {
+		return PurchasePreview{}, orderdraft.ErrInvalid
+	}
+	conditions, err := s.reads.Conditions(ctx, owner)
+	if err != nil {
+		return PurchasePreview{}, err
+	}
+	if conditions.AccountState != "enabled" || selection.Revision != conditions.Revision {
+		return PurchasePreview{}, orderdraft.ErrAccountChanged
+	}
+	maximum := catalog.MaximumDevices
+	limits := s.reads.drafts.policy.Limits
+	if limits.DeviceMaximumKnown && limits.DeviceMaximum < maximum {
+		maximum = limits.DeviceMaximum
+	}
+	var amount billing.Calculation
+	var currency string
+	var discountPercent int64
+	switch selection.Kind {
+	case "ordinary_period":
+		reader, err := NewCatalogReader(ctx, s.reads.drafts.db)
+		if err != nil {
+			return PurchasePreview{}, err
+		}
+		offer, err := reader.Select(ctx, selection.ProductRef)
+		if err != nil {
+			return PurchasePreview{}, err
+		}
+		if selection.Quantity < int64(offer.IncludedDevices()) || selection.Quantity > maximum {
+			return PurchasePreview{}, orderdraft.ErrInvalid
+		}
+		terms, err := offer.BillingTerms()
+		if err != nil {
+			return PurchasePreview{}, err
+		}
+		// Stored tariff PSP minimum is evaluated only when creating a payable quote.
+		serverTerms := terms.Snapshot()
+		serverTerms.PSPMinimumMinor = 0
+		terms, err = billing.TermsFromServer(serverTerms)
+		if err != nil {
+			return PurchasePreview{}, err
+		}
+		v := offer.Snapshot()
+		extraDevices := selection.Quantity - int64(offer.IncludedDevices())
+		amount, err = billing.Amount(terms, v.BaseMinor, extraDevices, v.DurationDays*86400)
+		if err != nil {
+			return PurchasePreview{}, err
+		}
+		if grantRef != "" {
+			discountPercent, err = s.previewDiscount(ctx, owner, grantRef, selection.ProductRef)
+			if err != nil {
+				return PurchasePreview{}, err
+			}
+			amount, err = billing.AmountDiscounted(terms, v.BaseMinor, extraDevices, v.DurationDays*86400, discountPercent)
+			if err != nil {
+				return PurchasePreview{}, err
+			}
+		}
+		currency = v.Currency
+	case "device_extension":
+		if grantRef != "" {
+			return PurchasePreview{}, orderdraft.ErrInvalid
+		}
+		current, err := s.reads.a.ReadTerms(ctx, owner)
+		if err != nil {
+			return PurchasePreview{}, err
+		}
+		period := current.Current
+		if period == nil || period.ID != selection.ProductRef || period.Period.Source.Kind != "paid" || period.Quote == nil || selection.Quantity < 1 || current.Devices > maximum-selection.Quantity {
+			return PurchasePreview{}, orderdraft.ErrInvalid
+		}
+		saved := period.Quote.Snapshot()
+		offer, err := catalog.RestoreOwned(saved.Terms, saved.TermsHash)
+		if err != nil {
+			return PurchasePreview{}, err
+		}
+		terms, err := offer.BillingTerms()
+		if err != nil {
+			return PurchasePreview{}, err
+		}
+		serverTerms := terms.Snapshot()
+		serverTerms.PSPMinimumMinor = 0
+		terms, err = billing.TermsFromServer(serverTerms)
+		if err != nil {
+			return PurchasePreview{}, err
+		}
+		remaining := period.Period.End.Sub(s.reads.drafts.now())
+		amount, err = billing.AmountForDuration(terms, 0, selection.Quantity, remaining)
+		if err != nil {
+			return PurchasePreview{}, err
+		}
+		currency = saved.Currency
+	default:
+		return PurchasePreview{}, orderdraft.ErrInvalid
+	}
+	if amount.AmountMinor <= 0 || amount.AmountMinor > orderdto.MaxSafeMinor {
+		return PurchasePreview{}, orderdraft.ErrInvalid
+	}
+	return PurchasePreview{SchemaVersion: 1, OwnerRef: owner, Kind: selection.Kind, ProductRef: selection.ProductRef, Quantity: selection.Quantity, AmountMinor: amount.AmountMinor, Currency: currency, Revision: conditions.Revision, DiscountPercent: discountPercent}, nil
+}
+
+func (s *PurchaseQuotes) previewDiscount(ctx context.Context, owner, ref, offerID string) (int64, error) {
+	var percent int64
+	var raw []byte
+	var until sql.NullTime
+	err := s.reads.drafts.db.QueryRowContext(ctx, `SELECT reward,terms,valid_until FROM promo_grants WHERE ref=$1 AND user_id=$2 AND kind='discount' AND state='available'`, ref, owner).Scan(&percent, &raw, &until)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, ErrPromoGrant
+	}
+	if err != nil {
+		return 0, err
+	}
+	if until.Valid && !s.reads.drafts.now().Before(until.Time) {
+		return 0, ErrPromoGrant
+	}
+	var scope promoTerms
+	if strictCatalogJSON(raw, &scope) != nil || percent < 1 || percent > 100 {
+		return 0, ErrPromoGrant
+	}
+	if len(scope.TariffIDs) == 0 {
+		return percent, nil
+	}
+	for _, id := range scope.TariffIDs {
+		if id == offerID {
+			return percent, nil
+		}
+	}
+	return 0, ErrPromoGrant
 }

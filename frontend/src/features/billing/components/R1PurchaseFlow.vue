@@ -109,19 +109,28 @@
           </div>
           <dl class="confirmation-lines">
             <div>
-              <dt>{{ orderKindLabel(state.order) }}</dt>
+              <dt>{{ orderKindLabel(state.order || state.preview) }}</dt>
               <dd>{{ orderProductLabel }}</dd>
             </div>
             <div
               v-if="
-                state.order.kind === 'device_extension' &&
-                state.order.purchased.extra_devices
+                (state.order?.kind === 'device_extension' &&
+                  state.order.purchased.extra_devices) ||
+                (state.preview?.kind === 'device_extension' &&
+                  state.preview.quantity)
               "
             >
               <dt>Добавлено мест</dt>
               <dd>
-                {{ state.order.purchased.extra_devices }}
-                {{ deviceWord(state.order.purchased.extra_devices) }}
+                {{
+                  state.order?.purchased?.extra_devices || state.preview?.quantity
+                }}
+                {{
+                  deviceWord(
+                    state.order?.purchased?.extra_devices ||
+                      state.preview?.quantity,
+                  )
+                }}
               </dd>
             </div>
             <div v-if="quotePeriod">
@@ -131,9 +140,11 @@
           </dl>
           <div class="confirmed-total">
             <span>Итого к оплате</span
-            ><strong>{{ minorMoney(state.order.amount_minor) }}</strong>
+            ><strong>{{
+              minorMoney(state.order?.amount_minor ?? state.preview?.amount_minor)
+            }}</strong>
           </div>
-          <p class="confirmation-footnote">
+          <p v-if="state.options.payments_available" class="confirmation-footnote">
             Оплата откроется на защищённой странице.
           </p>
           <p
@@ -141,8 +152,13 @@
             class="purchase-warning"
             role="status"
           >
-            Сейчас нельзя создать новый счёт. Заказ сохранён, повторно оформлять
-            его не нужно.
+            {{ paymentsUnavailableMessage }}
+            <template v-if="state.preview && !state.order">
+              Предварительный расчёт доступен; заказ и счёт не создавались.
+            </template>
+            <template v-else>
+              Сохранённые заказы остаются доступны для проверки статуса.
+            </template>
           </p>
           <div class="confirmation-actions">
             <button
@@ -160,7 +176,7 @@
                 state.busy ||
                 blocked ||
                 !state.options.payments_available ||
-                !canPay(state.order, state.uncertain)
+                (state.order && !canPay(state.order, state.uncertain))
               "
               @click="createInvoice"
             >
@@ -623,6 +639,14 @@ const resultTitle = computed(() =>
 const orderProductLabel = computed(() => {
   const order = state.order
   const purchased = order?.purchased
+  if (!order && state.preview?.kind === 'ordinary_period') {
+    const term = selectedOffer.value
+    return term
+      ? `${periodLabel(term.duration_days)} · ${state.preview.quantity} ${deviceWord(state.preview.quantity)}`
+      : 'Подписка'
+  }
+  if (!order && state.preview?.kind === 'device_extension')
+    return `Дополнительные места · ${state.preview.quantity} ${deviceWord(state.preview.quantity)}`
   if (!order || !purchased) return 'Условия покупки'
   if (order.kind === 'ordinary_period') {
     const term = purchasedOffer.value
@@ -649,7 +673,23 @@ const quotePeriod = computed(() => {
     ? `${formatDate(start)} — ${formatDate(end)}`
     : state.order?.allocation?.start && state.order?.allocation?.end
       ? `${formatDate(state.order.allocation.start)} — ${formatDate(state.order.allocation.end)}`
+      : state.preview?.kind === 'ordinary_period' && selectedOffer.value
+        ? periodLabel(selectedOffer.value.duration_days)
       : ''
+})
+const paymentsUnavailableMessage = computed(() => {
+  const messages = {
+    payment_integration_not_configured:
+      'Оплата пока не настроена. Администратору нужно подключить платёжную интеграцию.',
+    payment_limits_not_configured:
+      'Оплата временно недоступна: администратору нужно настроить платёжные ограничения.',
+    sales_closed: 'Продажи сейчас закрыты.',
+    recovery_hold: 'Покупки временно приостановлены на время проверки безопасности.',
+  }
+  return (
+    messages[state.options?.payments_unavailable_reason] ||
+    'Оплата сейчас недоступна. Администратор должен проверить настройки платежей.'
+  )
 })
 const dateTime = formatDateTime
 const trafficLabel = (bytes) => {
@@ -667,6 +707,7 @@ function orderKindLabel(order) {
 }
 function chooseKind(value) {
   if (blocked.value) return
+  state.preview = null
   kind.value = value
   product.value = ''
   grant.value = ''
@@ -675,6 +716,10 @@ function chooseKind(value) {
   if (value === 'ordinary_period') selectOffer(state.options.offers[0])
   else if (value === 'bypass_pack')
     product.value = state.options.packages[0]?.id || ''
+  else if (value === 'device_extension') {
+    product.value = state.options.conditions.current?.id || ''
+    quantity.value = 1
+  }
 }
 function selectOffer(offer) {
   if (!offer) return
@@ -690,13 +735,13 @@ async function activatePromo() {
   if (await controller.applyPromo(promoCode.value)) {
     promoCode.value = ''
     promoApplied.value = true
-    grant.value = ''
+    grant.value = state.promoGrantRef || ''
   }
 }
 async function preview() {
   if (!product.value) return
   flowStep.value = 'select'
-  const success = await controller.select(
+  const success = await controller.estimate(
     {
       kind: kind.value,
       product_ref:
@@ -707,16 +752,37 @@ async function preview() {
     },
     kind.value === 'ordinary_period' ? grant.value : '',
   )
-  if (success && state.order?.status === 'draft') flowStep.value = 'confirm'
+  if (success && state.preview) flowStep.value = 'confirm'
 }
 async function createInvoice() {
+  if (!state.options?.payments_available) return
+  if (!state.order && state.preview) {
+    const success = await controller.select(
+      {
+        kind: kind.value,
+        product_ref:
+          kind.value === 'device_extension'
+            ? state.options.conditions.current.id
+            : product.value,
+        quantity: kind.value === 'bypass_pack' ? 1 : quantity.value,
+      },
+      kind.value === 'ordinary_period' ? grant.value : '',
+    )
+    if (!success || state.order?.status !== 'draft') return
+  }
   await controller.pay()
 }
 async function editSelection() {
-  if (await controller.newPurchase()) flowStep.value = 'select'
+  if (state.order) {
+    if (await controller.newPurchase()) flowStep.value = 'select'
+  } else {
+    state.preview = null
+    flowStep.value = 'select'
+  }
 }
 async function startNew() {
   await controller.newPurchase()
+  state.preview = null
   flowStep.value = 'select'
 }
 function resume() {
@@ -765,6 +831,10 @@ watch(
         selectOffer(state.options.offers[0])
       } else if (kind.value === 'bypass_pack')
         product.value = state.options.packages[0]?.id || ''
+      else if (kind.value === 'device_extension') {
+        product.value = state.options.conditions.current?.id || ''
+        quantity.value = 1
+      }
     }
     if (props.initialKind !== 'ordinary_period' && !blocked.value)
       state.order = null

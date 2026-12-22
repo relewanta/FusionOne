@@ -145,6 +145,8 @@ export function createR1Checkout(api, state) {
     Object.assign(state, {
       options: null,
       order: null,
+      preview: null,
+      promoGrantRef: '',
       history: [],
       busy: false,
       error: '',
@@ -185,6 +187,35 @@ export function createR1Checkout(api, state) {
       state.uncertain = false
     }
     return result
+  }
+  async function estimate(selection, grant = '') {
+    return operation(async (v) => {
+      const value = await api.preview(
+        {
+          ...selection,
+          schema_version: 1,
+          owner_ref: owner,
+          currency: 'RUB',
+          revision: Number(state.options?.conditions?.revision),
+        },
+        grant,
+      )
+      if (
+        value?.schema_version !== 1 ||
+        value.owner_ref !== owner ||
+        !['ordinary_period', 'device_extension'].includes(value.kind) ||
+        !Number.isSafeInteger(value.amount_minor) ||
+        value.amount_minor <= 0 ||
+        value.currency !== 'RUB' ||
+        !Number.isSafeInteger(value.revision) ||
+        value.revision < 1
+      )
+        fail()
+      if (current(v)) {
+        state.preview = value
+        state.order = null
+      }
+    }, 'Не удалось рассчитать стоимость. Проверьте выбор и повторите попытку.')
   }
   async function load() {
     return operation(async (v) => {
@@ -272,6 +303,7 @@ export function createR1Checkout(api, state) {
       if (!current(v)) return
       if (options.schema_version !== 1 || options.owner_ref !== owner) fail()
       state.options = options
+      state.promoGrantRef = ''
       state.order = null
     })
   }
@@ -305,16 +337,23 @@ export function createR1Checkout(api, state) {
       )
         fail()
       state.options = options
+      state.promoGrantRef =
+        result.type === 'discount'
+          ? options.discounts?.find((item) => item.percent === result.value)?.ref || ''
+          : ''
     }, 'Не удалось применить промокод. Проверьте код или обновите условия.')
   }
-  return { bind, load, select, refresh, pay, newPurchase, applyPromo }
+  return { bind, load, estimate, select, refresh, pay, newPurchase, applyPromo }
 }
 
 // Server capabilities may restrict the owner launch cap further.
 export function purchaseQuantityMaximum(options, kind) {
   const cap = options?.maximum_devices
-  if (!Number.isSafeInteger(cap) || cap < 1) return 0
-  const maximum = Math.min(10, cap)
+  // Interactive estimate uses the product's hard UI bound even when payment
+  // quote policy is unavailable. The server rechecks configured limits before
+  // a payable draft can be created.
+  const maximum =
+    Number.isSafeInteger(cap) && cap >= 1 ? Math.min(10, cap) : 10
   if (kind !== 'device_extension') return maximum
   const current = options?.conditions?.current?.devices
   if (!Number.isSafeInteger(current) || current < 1) return 0

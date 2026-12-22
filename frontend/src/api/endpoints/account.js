@@ -14,6 +14,10 @@ export const userApi = {
         ...(grant ? { 'X-Fusion-Discount-Grant': grant } : {}),
       },
     }),
+  previewOrder: (selection, grant = '') =>
+    api.post('/user/orders/preview', selection, {
+      headers: grant ? { 'X-Fusion-Discount-Grant': grant } : {},
+    }),
   openOrder: (id, hash) =>
     api.post(`/user/orders/${encodeURIComponent(id)}/pay`, null, {
       headers: { 'If-Match': hash },

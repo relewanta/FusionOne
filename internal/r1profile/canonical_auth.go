@@ -361,6 +361,7 @@ func (s *CanonicalIngress) Handler() http.Handler {
 	routes.HandleFunc("GET /api/user/payments/{id}", s.businessUser(s.paymentStatus))
 	routes.HandleFunc("POST /api/user/subscription/rotate", s.businessUser(s.rotateSubscription))
 	routes.HandleFunc("GET /api/user/order-options", s.businessUser(s.business.HandleR1PurchaseOptions))
+	routes.HandleFunc("POST /api/user/orders/preview", s.businessUser(s.business.HandleR1Preview))
 	routes.HandleFunc("GET /api/user/bypass", s.businessUser(s.business.HandleR1Bypass))
 	routes.HandleFunc("POST /api/user/promo", s.businessUser(s.redeemPromo))
 	routes.HandleFunc("POST /api/user/orders/quote", s.businessUser(s.quoteOrder))
