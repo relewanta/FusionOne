@@ -239,7 +239,7 @@ func TestSalesSQLClosedDefaultsOwnerCASAuditAndRecovery(t *testing.T) {
 	_, err = s.Change(owner, conflict)
 	require.ErrorIs(t, err, ErrSalesRevision)
 	_, err = s.Change(owner, SalesChange{id(9504), "ordinary_period", "open", "owner_resume", 1})
-	require.NoError(t, err)
+	require.ErrorIs(t, err, orderdraft.ErrInvalid, "per-kind controls are no longer writable")
 	_, err = j.Claim(ctx, c)
 	require.NoError(t, err)
 	// Restart/Prepare preserves the persisted mode, no implicit reopen.
@@ -266,13 +266,13 @@ func TestSalesCanOpenUsesCanonicalAdmissionGate(t *testing.T) {
 	require.False(t, open, "new sales policies start closed")
 
 	exec(t, db, `INSERT INTO security_recovery_state(singleton,restore_epoch,recovery_hold,revision) VALUES(true,$1,false,1)`, id(9520))
-	exec(t, db, `UPDATE sales_policy SET mode='open',revision=revision+1 WHERE scope IN ('all','ordinary_period')`)
+	exec(t, db, `UPDATE sales_policy SET mode='open',revision=revision+1 WHERE scope='all'`)
 	open, err = sales.CanOpen(ctx, "ordinary_period")
 	require.NoError(t, err)
 	require.True(t, open)
 	open, err = sales.CanOpen(ctx, "bypass_pack")
 	require.NoError(t, err)
-	require.False(t, open, "the requested sale scope remains independently closed")
+	require.True(t, open, "the one global control admits every purchase kind")
 
 	exec(t, db, `UPDATE security_recovery_state SET recovery_hold=true,revision=revision+1`)
 	open, err = sales.CanOpen(ctx, "ordinary_period")

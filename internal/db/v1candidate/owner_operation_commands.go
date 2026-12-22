@@ -119,7 +119,7 @@ func validOperation(c OwnerOperationCommand) bool {
 		used.Scope = c.Scope
 		used.Mode = c.Mode
 		used.Revision = c.Revision
-		if !salesScope(c.Scope) || (c.Mode != "open" && c.Mode != "paused") || c.Revision < 1 {
+		if c.Scope != "all" || (c.Mode != "open" && c.Mode != "paused") || c.Revision < 1 {
 			return false
 		}
 	default:

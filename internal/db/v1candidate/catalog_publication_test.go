@@ -41,15 +41,12 @@ func TestPublicationDeviceBounds(t *testing.T) {
 	require.ErrorIs(t, err, ErrPaidDeviceSelection)
 }
 
-func TestPublicationSQLZeroTrialBoundRequiresDisabledTrial(t *testing.T) {
-	db, p, authority, owner, _ := publicationFixture(t)
-	authority.safety.TrialDevices = 0
-	command := CatalogPublicationCommand{ID: id(12030), OfferID: id(2), Reason: "disabled_trial", ExpectedRevision: 1}
-	require.NoError(t, p.Publish(owner, command))
+func TestPublicationSQLDoesNotDependOnTrialReadiness(t *testing.T) {
+	db, p, _, owner, _ := publicationFixture(t)
 	exec(t, db, `INSERT INTO benefit_configuration(singleton,revision,legal_version,trial_enabled,trial_days,ordinary_policy) VALUES(true,1,'fixture',true,1,'{}')`)
-	command.ID = id(12031)
-	command.ExpectedRevision = 2
-	require.ErrorIs(t, p.Publish(owner, command), ErrPaidPublication)
+	exec(t, db, `UPDATE trial_budget_policy SET enabled=true WHERE singleton`)
+	command := CatalogPublicationCommand{ID: id(12030), OfferID: id(2), Reason: "trial_not_publication_gate", ExpectedRevision: 1}
+	require.NoError(t, p.Publish(owner, command))
 }
 func TestPublicationSQLRejectZeroSeatAndFractionalDiscountBeforeExposure(t *testing.T) {
 	db, p, _, owner, _ := publicationFixture(t)
@@ -71,7 +68,7 @@ func TestPublicationSQLRejectZeroSeatAndFractionalDiscountBeforeExposure(t *test
 	command.Reason = "different_reason"
 	require.ErrorIs(t, p.Publish(owner, command), ErrResolutionConflict)
 }
-func TestPublicationSQLDiscountAndTrialCapabilitiesCloseBeforePayment(t *testing.T) {
+func TestPublicationSQLDiscountValidationAndTariffPublicationIgnoreQuoteCapabilities(t *testing.T) {
 	db, p, auth, owner, _ := publicationFixture(t)
 	exec(t, db, `UPDATE tariffs SET base_price_minor=1 WHERE id=$1`, id(2))
 	command := DiscountPublicationCommand{ID: id(12010), Code: "LOW99", Reason: "owner_discount", Percent: 99, MaxUses: 5, TariffIDs: []string{id(2)}}
@@ -84,10 +81,8 @@ func TestPublicationSQLDiscountAndTrialCapabilitiesCloseBeforePayment(t *testing
 	require.NoError(t, p.DefineDiscount(owner, command))
 	require.NoError(t, p.DefineDiscount(owner, command))
 	auth.safety.TrialDevices = 20
-	require.ErrorIs(t, p.Publish(owner, CatalogPublicationCommand{id(12011), id(2), "owner_publish", 1}), ErrPaidPublication)
-	auth.safety.TrialDevices = 3
 	auth.safety.MinimumKnown = false
-	require.ErrorIs(t, p.Publish(owner, CatalogPublicationCommand{id(12012), id(2), "owner_publish", 1}), ErrPaidPublication)
+	require.NoError(t, p.Publish(owner, CatalogPublicationCommand{id(12011), id(2), "owner_publish", 1}))
 }
 func TestPublicationSQLOwnerCASAndAuditRollback(t *testing.T) {
 	db, p, _, owner, _ := publicationFixture(t)

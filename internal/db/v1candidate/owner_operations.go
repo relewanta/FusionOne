@@ -217,7 +217,7 @@ func (s *OwnerOperations) Read(ctx context.Context, owner string, limit int) (Op
 	if err != nil {
 		return out, err
 	}
-	rows, err = tx.QueryContext(ctx, `SELECT scope,mode,actor,reason,revision,changed_at FROM sales_policy ORDER BY scope`)
+	rows, err = tx.QueryContext(ctx, `SELECT scope,mode,actor,reason,revision,changed_at FROM sales_policy WHERE scope='all'`)
 	if err != nil {
 		return out, err
 	}

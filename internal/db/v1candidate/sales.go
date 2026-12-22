@@ -130,19 +130,19 @@ func requireSalesOpen(ctx context.Context, tx *sql.Tx, kind string) (int64, int6
 	if err := salesKnownRecovery(ctx, tx); err != nil {
 		return 0, 0, err
 	}
-	var global, specific int64
-	var gm, km string
-	err := tx.QueryRowContext(ctx, `SELECT g.revision,g.mode,k.revision,k.mode FROM sales_policy g CROSS JOIN sales_policy k WHERE g.scope='all' AND k.scope=$1`, kind).Scan(&global, &gm, &specific, &km)
+	var global int64
+	var gm string
+	err := tx.QueryRowContext(ctx, `SELECT revision,mode FROM sales_policy WHERE scope='all'`).Scan(&global, &gm)
 	if err == sql.ErrNoRows {
 		return 0, 0, ErrSalesPaused
 	}
 	if err != nil {
 		return 0, 0, err
 	}
-	if gm != "open" || km != "open" {
+	if gm != "open" {
 		return 0, 0, ErrSalesPaused
 	}
-	return global, specific, nil
+	return global, global, nil
 }
 
 // CanOpen reports whether the canonical R1 policy currently admits purchase
@@ -192,7 +192,7 @@ func (s *SalesStore) authorize(ctx context.Context, tx *sql.Tx, now time.Time) (
 }
 func (s *SalesStore) Change(ctx context.Context, c SalesChange) (SalesPolicy, error) {
 	var out SalesPolicy
-	if !validCatalogID(c.ID) || !salesScope(c.Scope) || (c.Mode != "open" && c.Mode != "paused") || !safeEvidenceRef.MatchString(c.Reason) || c.ExpectedRevision < 1 {
+	if !validCatalogID(c.ID) || c.Scope != "all" || (c.Mode != "open" && c.Mode != "paused") || !safeEvidenceRef.MatchString(c.Reason) || c.ExpectedRevision < 1 {
 		return out, orderdraft.ErrInvalid
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -240,8 +240,8 @@ func (s *SalesStore) Change(ctx context.Context, c SalesChange) (SalesPolicy, er
 	if err != nil {
 		return out, err
 	}
-	// The global control changes every admission scope in the same transaction.
-	// Keep individual scopes readable for older clients and existing records.
+	// Legacy per-kind rows are compatibility mirrors only. New admission reads
+	// consult the single global row, and only the global row is owner writable.
 	if c.Scope == "all" {
 		if _, err = tx.ExecContext(ctx, `UPDATE sales_policy SET mode=$1,revision=revision+1,actor=$2,reason=$3,changed_at=$4 WHERE scope IN ('ordinary_period','device_extension','bypass_pack')`, c.Mode, p.ID, c.Reason, now); err != nil {
 			return out, err

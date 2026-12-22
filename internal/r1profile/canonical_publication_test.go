@@ -16,17 +16,11 @@ func TestCanonicalPublicationSQLBeforeExposureRBACAndReplay(t *testing.T) {
 	require.NoError(t, f.f.DB.QueryRow(`SELECT count(*) FROM sales_policy WHERE mode <> 'open'`).Scan(&closedScopes))
 	require.Equal(t, 4, closedScopes, "publication must remain independent of closed global sales")
 	offer := seedCanonicalMonthly(t, f, f.now)
-	policy := businessFixturePolicy()
-	minimum, trial := int64(1), int64(3)
-	policy.Publication = &PublicationConfig{MinimumMinor: &minimum}
 	allocator, err := v1candidate.NewPeriodAllocator(t.Context(), f.startup.db, f.auth.Now, nil, nil)
 	require.NoError(t, err)
 	ingress, err := NewCanonicalIngress(t.Context(), f.startup.db, allocator, f.auth)
 	require.NoError(t, err)
-	policy.Checkout = localCheckoutFixture("http://127.0.0.1:1")
-	require.ErrorIs(t, ingress.bindBusiness(t.Context(), policy), ErrStartup, "cannot publish below the configured merchant minimum")
-	policy.Checkout = nil
-	require.NoError(t, ingress.bindBusiness(t.Context(), policy))
+	require.NoError(t, ingress.bindBusiness(t.Context(), nil), "tariff publication does not require business or checkout settings")
 	f.startup.ingress = ingress.Handler()
 	hash, err := bcrypt.GenerateFromPassword([]byte("fixture-publication"), bcrypt.MinCost)
 	require.NoError(t, err)
@@ -62,11 +56,6 @@ func TestCanonicalPublicationSQLBeforeExposureRBACAndReplay(t *testing.T) {
 	require.NoError(t, f.f.DB.QueryRow(`SELECT count(*) FROM promo_definitions WHERE code='IMPOSSIBLE99'`).Scan(&count))
 	require.Zero(t, count)
 	require.Equal(t, 400, f.request("POST", path, `{"offer":{},"discount":{}}`, owner).Code)
-	trial = 11 // launch cap is ten, never silently clamp trial policy.
-	policy.Publication.TrialDevices = &trial
-	command.ID = uuid.NewString()
-	body, _ = json.Marshal(map[string]any{"offer": command})
-	require.Equal(t, 409, f.request("POST", path, string(body), owner).Code)
 	_, err = f.f.DB.Exec(`UPDATE admin_users SET role='moderator' WHERE login='publisher'`)
 	require.NoError(t, err)
 	require.Equal(t, 403, f.request("POST", path, string(body), owner).Code)

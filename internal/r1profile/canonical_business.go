@@ -90,6 +90,13 @@ func (s *CanonicalIngress) bindBusiness(ctx context.Context, c *BusinessConfig) 
 		// and no draft is admitted by the HTTP ingress in this configuration.
 		c = &BusinessConfig{QuoteTTL: defaultQuoteTTL}
 	}
+	// Catalog administration is independent from checkout configuration.
+	// Construct the owner-only publisher before any quote/readiness gates.
+	var err error
+	s.publisher, err = v1candidate.NewCatalogPublisher(ctx, s.security.DB(), s.c.Now, canonicalPublicationAuthority{})
+	if err != nil {
+		return ErrStartup
+	}
 	// A production checkout must also run receipt reconciliation and provide
 	// the existing signed-reference export recovery path for unknown creates.
 	if c.Checkout != nil && c.Checkout.Live && (c.Checkout.Workers == nil || !c.Checkout.ExportRecovery) {
@@ -274,10 +281,6 @@ func (s *CanonicalIngress) bindBusiness(ctx context.Context, c *BusinessConfig) 
 		return ErrStartup
 	}
 	s.admin, err = s.admin.WithR1Operations(operations)
-	if err != nil {
-		return ErrStartup
-	}
-	s.publisher, err = v1candidate.NewCatalogPublisher(ctx, s.security.DB(), s.c.Now, canonicalPublicationAuthority{config: c.Publication, limits: c.Limits})
 	if err != nil {
 		return ErrStartup
 	}

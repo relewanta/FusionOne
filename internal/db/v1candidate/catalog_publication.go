@@ -67,48 +67,24 @@ func (p *CatalogPublisher) safety(ctx context.Context, tx *sql.Tx) (PublicationS
 	if who.Authorize(actor.Owner, "") != nil || p.authority == nil {
 		return PublicationSafety{}, actor.ErrForbidden
 	}
-	s, err := p.authority.AuthorizePublication(ctx, tx, who, p.now().UTC())
-	if err != nil {
-		return s, err
-	}
-	if s.Currency != "RUB" || !s.MinimumKnown || s.MinimumMinor < 0 || !s.TrialKnown || s.TrialDevices < 0 || !s.Limits.DeviceMaximumKnown || s.Limits.DeviceMaximum < 3 || s.TrialDevices > s.Limits.DeviceMaximum || !s.Limits.PSPMaximumKnown || s.Limits.PSPMaximumMinor <= 0 || s.Limits.DeviceEvidenceRef == "" || s.Limits.PSPEvidenceRef == "" {
-		return s, ErrPaidPublication
-	}
-	if s.TrialDevices == 0 {
-		var disabled bool
-		err = tx.QueryRowContext(ctx, `SELECT NOT EXISTS(SELECT 1 FROM benefit_configuration WHERE trial_enabled) AND NOT EXISTS(SELECT 1 FROM trial_budget_policy WHERE enabled) AND NOT EXISTS(SELECT 1 FROM benefit_trials WHERE state='pending')`).Scan(&disabled)
-		if err != nil || !disabled {
-			return s, ErrPaidPublication
-		}
-	}
-	return s, nil
+	return p.authority.AuthorizePublication(ctx, tx, who, p.now().UTC())
 }
-func validatePaidPublication(t catalog.OwnedTerms, s PublicationSafety, percent int64) error {
+func validatePaidPublication(t catalog.OwnedTerms, _ PublicationSafety, percent int64) error {
 	snap := t.Snapshot()
 	includedDevices := int64(t.IncludedDevices())
-	if snap.SeatRateMinor <= 0 || snap.PSPMinimumMinor < s.MinimumMinor || includedDevices < 1 || includedDevices > s.Limits.DeviceMaximum {
+	if snap.SeatRateMinor <= 0 || snap.PSPMinimumMinor <= 0 || includedDevices < 1 {
 		return ErrPaidPublication
-	}
-	if _, err := orderdraft.Ordinary(t, includedDevices, s.Limits); err != nil {
-		return err
 	}
 	terms, err := t.BillingTerms()
 	if err != nil {
 		return err
 	}
-	// With nonnegative rates/factors and fixed final rounding the amount is
-	// monotone in devices. Check both endpoints, not an arbitrary cap enumeration.
-	for _, devices := range []int64{includedDevices, s.Limits.DeviceMaximum} {
-		amount, err := billing.Amount(terms, snap.BaseMinor, devices-includedDevices, snap.DurationDays*86400)
-		if percent > 0 {
-			amount, err = billing.AmountDiscounted(terms, snap.BaseMinor, devices-includedDevices, snap.DurationDays*86400, percent)
-		}
-		if err != nil {
-			return err
-		}
-		if amount.Decision != "ready" || amount.AmountMinor <= 0 || amount.AmountMinor < s.MinimumMinor || amount.AmountMinor > s.Limits.PSPMaximumMinor {
-			return ErrPaidPublication
-		}
+	amount, err := billing.Amount(terms, snap.BaseMinor, 0, snap.DurationDays*86400)
+	if percent > 0 {
+		amount, err = billing.AmountDiscounted(terms, snap.BaseMinor, 0, snap.DurationDays*86400, percent)
+	}
+	if err != nil || amount.Decision != "ready" || amount.AmountMinor <= 0 {
+		return ErrPaidPublication
 	}
 	return nil
 }
