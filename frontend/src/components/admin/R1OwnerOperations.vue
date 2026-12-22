@@ -1033,7 +1033,6 @@ const props = defineProps({
   visibleSections: { type: Array, default: null },
   compact: Boolean,
   title: String,
-  salesScope: { type: String, default: '' },
   paymentSearchQuery: { type: String, default: undefined },
 })
 const emit = defineEmits(['reload'])

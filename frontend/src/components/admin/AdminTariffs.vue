@@ -22,12 +22,6 @@
         Обходной трафик
       </button>
     </nav>
-    <AdminOperations
-      v-if="tab === 'plans'"
-      embedded
-      section-only="sales"
-      sales-scope="ordinary_period"
-    />
     <TariffCatalog
       v-show="tab === 'plans'"
       v-model:filter="filter"
@@ -47,12 +41,6 @@
       @copy="openModal($event, true)"
       @delete="deleteTarget = $event"
       @publish="publishTariff"
-    />
-    <AdminOperations
-      v-if="tab === 'traffic'"
-      embedded
-      section-only="sales"
-      sales-scope="bypass_pack"
     />
     <AdminBypass
       v-show="tab === 'traffic'"
@@ -417,7 +405,6 @@
   </div>
 </template>
 <script setup>
-import AdminOperations from './AdminOperations.vue'
 import { useTariffCatalog } from '@/features/admin-tariffs/composables/useTariffCatalog'
 import { ref } from 'vue'
 import TariffCatalog from '@/features/admin-tariffs/components/TariffCatalog.vue'

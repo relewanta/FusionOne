@@ -71,6 +71,18 @@
             aria-label="Параметры выбранного раздела"
             class="ad-stack"
           >
+            <section
+              v-if="activeCategory === 'sales'"
+              class="ad-stack settings-category"
+            >
+              <h2>Продажи</h2>
+              <p class="ad-caption">
+                Переключатель показывает фактическое состояние продаж из
+                backend. Изменение применяется через подтверждённую операцию
+                администратора.
+              </p>
+              <AdminOperations embedded section-only="sales" />
+            </section>
             <RegistrationSettings v-if="activeCategory === 'registration'" />
             <IntegrationSetup
               v-else-if="activeCategory === 'integrations'"
@@ -381,6 +393,13 @@ const logoDirty = ref(false),
   reloadOpen = ref(false)
 const categories = [
   {
+    id: 'sales',
+    title: 'Продажи',
+    description: 'Глобальное состояние продаж',
+    icon: 'credit-card',
+    group: 'service',
+  },
+  {
     id: 'payment-settings',
     title: 'Настройки платежей',
     description: 'Комиссии и расходы',
@@ -496,6 +515,7 @@ const usesConfigurationSave = computed(
     activeCategory.value !== 'integrations' &&
     activeCategory.value !== 'payment-settings' &&
     activeCategory.value !== 'security' &&
+    activeCategory.value !== 'sales' &&
     activeCategory.value !== 'maintenance' &&
     (!isMobile.value || mobileSectionOpen.value),
 )

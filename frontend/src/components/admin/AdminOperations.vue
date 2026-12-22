@@ -25,7 +25,6 @@
             : null
       "
       :compact="['payments', 'sales'].includes(sectionOnly)"
-      :sales-scope="salesScope"
       :title="
         sectionOnly === 'payments'
           ? 'Платежи'
@@ -154,7 +153,6 @@ const props = defineProps({
   ownerRefundOnly: { type: Boolean, default: false },
   embedded: { type: Boolean, default: false },
   sectionOnly: { type: String, default: '' },
-  salesScope: { type: String, default: '' },
   paymentSearchQuery: { type: String, default: undefined },
 })
 const data = ref(null),
