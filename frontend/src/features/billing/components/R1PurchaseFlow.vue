@@ -123,7 +123,8 @@
               <dt>Добавлено мест</dt>
               <dd>
                 {{
-                  state.order?.purchased?.extra_devices || state.preview?.quantity
+                  state.order?.purchased?.extra_devices ||
+                  state.preview?.quantity
                 }}
                 {{
                   deviceWord(
@@ -141,10 +142,15 @@
           <div class="confirmed-total">
             <span>Итого к оплате</span
             ><strong>{{
-              minorMoney(state.order?.amount_minor ?? state.preview?.amount_minor)
+              minorMoney(
+                state.order?.amount_minor ?? state.preview?.amount_minor,
+              )
             }}</strong>
           </div>
-          <p v-if="state.options.payments_available" class="confirmation-footnote">
+          <p
+            v-if="state.options.payments_available"
+            class="confirmation-footnote"
+          >
             Оплата откроется на защищённой странице.
           </p>
           <p
@@ -675,7 +681,7 @@ const quotePeriod = computed(() => {
       ? `${formatDate(state.order.allocation.start)} — ${formatDate(state.order.allocation.end)}`
       : state.preview?.kind === 'ordinary_period' && selectedOffer.value
         ? periodLabel(selectedOffer.value.duration_days)
-      : ''
+        : ''
 })
 const paymentsUnavailableMessage = computed(() => {
   const messages = {
@@ -684,7 +690,8 @@ const paymentsUnavailableMessage = computed(() => {
     payment_limits_not_configured:
       'Оплата временно недоступна: администратору нужно настроить платёжные ограничения.',
     sales_closed: 'Продажи сейчас закрыты.',
-    recovery_hold: 'Покупки временно приостановлены на время проверки безопасности.',
+    recovery_hold:
+      'Покупки временно приостановлены на время проверки безопасности.',
   }
   return (
     messages[state.options?.payments_unavailable_reason] ||

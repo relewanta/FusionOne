@@ -339,7 +339,8 @@ export function createR1Checkout(api, state) {
       state.options = options
       state.promoGrantRef =
         result.type === 'discount'
-          ? options.discounts?.find((item) => item.percent === result.value)?.ref || ''
+          ? options.discounts?.find((item) => item.percent === result.value)
+              ?.ref || ''
           : ''
     }, 'Не удалось применить промокод. Проверьте код или обновите условия.')
   }
@@ -352,8 +353,7 @@ export function purchaseQuantityMaximum(options, kind) {
   // Interactive estimate uses the product's hard UI bound even when payment
   // quote policy is unavailable. The server rechecks configured limits before
   // a payable draft can be created.
-  const maximum =
-    Number.isSafeInteger(cap) && cap >= 1 ? Math.min(10, cap) : 10
+  const maximum = Number.isSafeInteger(cap) && cap >= 1 ? Math.min(10, cap) : 10
   if (kind !== 'device_extension') return maximum
   const current = options?.conditions?.current?.devices
   if (!Number.isSafeInteger(current) || current < 1) return 0
