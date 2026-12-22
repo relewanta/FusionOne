@@ -37,11 +37,10 @@ test('active tariff writes explain that publication is a separate action',()=>{
  assert.equal(failure.message.includes('временно недоступен'),false)
 })
 
-test('plain text publication conflicts retain the backend code and explain the safety rejection',()=>{
+test('plain text publication conflicts retain the backend code and explain tariff validation',()=>{
  const failure=normalizeApiError({response:{status:409,data:'paid_offer_not_executable\n'}})
  assert.equal(failure.code,'paid_offer_not_executable')
  assert.equal(failure.status,409)
- assert.match(failure.message,/обязательной проверкой/)
  assert.match(failure.message,/число устройств/)
  assert.equal(failure.message.includes('Request failed with status code'),false)
 })

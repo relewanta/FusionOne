@@ -12,7 +12,6 @@ import (
 
 	"github.com/lib/pq"
 	"remnawave-fusion/internal/domain/actor"
-	"remnawave-fusion/internal/domain/catalog"
 	"remnawave-fusion/internal/domain/orderdraft"
 )
 
