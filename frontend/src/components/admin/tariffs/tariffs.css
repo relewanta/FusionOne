@@ -9,7 +9,7 @@
   --tf-blue: #b6d9f6;
   --tf-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   color: var(--tf-text);
-  font-family: -apple-system, BlinkMacSystemFont, Inter, "Segoe UI", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, Inter, 'Segoe UI', sans-serif;
   font-size: 14px;
   line-height: 1.6;
 }
@@ -182,7 +182,7 @@
   font-weight: 550;
   color: var(--tf-muted);
 }
-.tf-tabs button[aria-pressed="true"] {
+.tf-tabs button[aria-pressed='true'] {
   background: linear-gradient(130deg, #2f4054, #243140);
   box-shadow: inset 0 1px 0 #ffffff15;
   color: #dbeeff;
@@ -211,7 +211,7 @@
   border-radius: 100px;
   color: var(--tf-muted);
 }
-.tf-filters button[aria-pressed="true"] {
+.tf-filters button[aria-pressed='true'] {
   background: #ffffff0c;
   color: #fff;
 }
@@ -264,6 +264,10 @@
 }
 .tf-tariff-row + .tf-tariff-row {
   border-top: 1px solid var(--tf-line);
+}
+.tf-tariff-row > .tf-error {
+  grid-column: 1 / -1;
+  width: 100%;
 }
 .tf-plan-name h2 {
   font-size: 16px;
@@ -441,7 +445,7 @@
 .tf-field input,
 .tf-field select,
 .tf-field textarea,
-.tf-squad-picker input[type="search"] {
+.tf-squad-picker input[type='search'] {
   width: 100%;
   padding: 11px 13px;
   min-height: 45px;
@@ -454,7 +458,7 @@
   outline: none;
   transition: border-color 180ms;
 }
-.tf-field input[aria-invalid="true"] {
+.tf-field input[aria-invalid='true'] {
   border-color: #e59baf66;
 }
 .tf-field input:focus,
@@ -491,7 +495,7 @@
   border-radius: 100px;
   color: var(--tf-muted);
 }
-.tf-period-presets button[aria-pressed="true"] {
+.tf-period-presets button[aria-pressed='true'] {
   border-color: #9ac8ec4d;
   background: #81bdf00c;
   color: #d6ebfc;
@@ -504,7 +508,7 @@
   padding: 15px 16px;
   border: 1px solid var(--tf-line);
   border-radius: 14px;
-  background: rgba(255,255,255,.025);
+  background: rgba(255, 255, 255, 0.025);
   cursor: pointer;
 }
 .tf-switch-row .tf-switch-input {
@@ -519,13 +523,15 @@
   width: 44px;
   height: 26px;
   flex: none;
-  border: 1px solid rgba(255,255,255,.16);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 99px;
   background: #303139;
-  transition: background-color 180ms ease, border-color 180ms ease;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease;
 }
 .tf-switch-control::after {
-  content: "";
+  content: '';
   position: absolute;
   top: 3px;
   left: 3px;
@@ -533,11 +539,13 @@
   height: 18px;
   border-radius: 50%;
   background: #c4c5ce;
-  box-shadow: 0 1px 3px rgba(0,0,0,.32);
-  transition: transform 180ms cubic-bezier(.2,.8,.2,1), background-color 180ms ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.32);
+  transition:
+    transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 180ms ease;
 }
 .tf-switch-input:checked + .tf-switch-control {
-  border-color: rgba(174,177,214,.7);
+  border-color: rgba(174, 177, 214, 0.7);
   background: #777990;
 }
 .tf-switch-input:checked + .tf-switch-control::after {
@@ -548,7 +556,9 @@
   outline: 2px solid var(--admin-kit-accent, #aeb1d6);
   outline-offset: 3px;
 }
-.tf-switch-copy { min-width: 0; }
+.tf-switch-copy {
+  min-width: 0;
+}
 .tf-switch-title {
   display: flex;
   align-items: center;
@@ -598,12 +608,14 @@
   cursor: pointer;
   border: 1px solid var(--tf-line);
   border-radius: 12px;
-  background: rgba(255,255,255,.02);
-  transition: background-color 160ms ease, border-color 160ms ease;
+  background: rgba(255, 255, 255, 0.02);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
 }
 .tf-squad:has(input:checked) {
-  border-color: rgba(174,177,214,.32);
-  background: rgba(174,177,214,.075);
+  border-color: rgba(174, 177, 214, 0.32);
+  background: rgba(174, 177, 214, 0.075);
 }
 .tf-squad:has(input:disabled) {
   cursor: not-allowed;
@@ -614,7 +626,9 @@
   line-height: 1.6;
   color: var(--tf-muted);
 }
-.tf-squad.unavailable { color: #e3c28d; }
+.tf-squad.unavailable {
+  color: #e3c28d;
+}
 .tf-squad-picker {
   display: flex;
   flex-direction: column;

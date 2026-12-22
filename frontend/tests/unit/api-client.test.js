@@ -28,12 +28,12 @@ test('forbidden action is not presented as a temporary service outage',()=>{
  assert.match(failure.message,/Проверьте права/);assert.equal(failure.message.includes('временно'),false)
 })
 
-test('closed sales explain that an active tariff request must be saved as a draft',()=>{
+test('active tariff writes explain that publication is a separate action',()=>{
  const failure=normalizeApiError({response:{status:409,data:{error:'paid_tariff_requires_guarded_publication'}}})
  assert.equal(failure.code,'paid_tariff_requires_guarded_publication')
  assert.equal(failure.status,409)
- assert.match(failure.message,/продажи закрыты/i)
- assert.match(failure.message,/сохранить его как черновик/)
+ assert.match(failure.message,/сохраните его скрытым/i)
+ assert.match(failure.message,/отдельную публикацию/i)
  assert.equal(failure.message.includes('временно недоступен'),false)
 })
 

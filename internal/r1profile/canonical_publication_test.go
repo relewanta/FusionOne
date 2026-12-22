@@ -12,6 +12,9 @@ import (
 
 func TestCanonicalPublicationSQLBeforeExposureRBACAndReplay(t *testing.T) {
 	f := newCanonicalAuthFixture(t)
+	var closedScopes int
+	require.NoError(t, f.f.DB.QueryRow(`SELECT count(*) FROM sales_policy WHERE mode <> 'open'`).Scan(&closedScopes))
+	require.Equal(t, 4, closedScopes, "publication must remain independent of closed global sales")
 	offer := seedCanonicalMonthly(t, f, f.now)
 	policy := businessFixturePolicy()
 	minimum, trial := int64(1), int64(3)
@@ -45,6 +48,9 @@ func TestCanonicalPublicationSQLBeforeExposureRBACAndReplay(t *testing.T) {
 	for range 2 {
 		require.Equal(t, 204, f.request("POST", path, string(body), owner).Code)
 	}
+	var openScopes int
+	require.NoError(t, f.f.DB.QueryRow(`SELECT count(*) FROM sales_policy WHERE mode = 'open'`).Scan(&openScopes))
+	require.Zero(t, openScopes, "publishing a tariff must not open global sales")
 	var count int
 	require.NoError(t, f.f.DB.QueryRow(`SELECT count(*) FROM admin_audit WHERE id=$1`, command.ID).Scan(&count))
 	require.Equal(t, 1, count)

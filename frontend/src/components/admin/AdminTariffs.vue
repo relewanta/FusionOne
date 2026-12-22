@@ -245,11 +245,11 @@
             <section class="tf-form-section">
               <h2>Продажа и порядок</h2>
               <p v-if="editingId && originalWasActive" class="tf-help">
-                Продажи остаются открытыми. Новые условия применятся к новым
+                Тариф останется опубликованным. Новые условия применятся к новым
                 покупкам; созданные счета и оплаченные подписки сохранят свои
                 условия.
               </p>
-              <label class="tf-switch-row"
+              <label v-if="originalWasActive" class="tf-switch-row"
                 ><input
                   type="checkbox"
                   v-model="form.is_active"
@@ -257,13 +257,15 @@
                 /><span
                   ><strong>Доступен для покупки</strong
                   ><small
-                    >Отключение приостанавливает новые продажи. Публикация
-                    тарифа проходит отдельную проверку готовности.</small
+                    >Снимите отметку, чтобы скрыть тариф и остановить новые
+                    покупки. Глобальное состояние продаж не меняется.</small
                   ></span
                 ></label
               >
-              <p v-if="errors.is_active" class="tf-field-error" role="alert">
-                {{ errors.is_active }}
+              <p v-else class="tf-help">
+                Тариф сохранится скрытым. Для публикации используйте кнопку
+                «Опубликовать» в каталоге; глобальное состояние продаж останется
+                без изменений.
               </p>
               <label class="tf-field tf-order"
                 ><span>Порядок в списке</span
