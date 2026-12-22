@@ -31,13 +31,13 @@ func TestCanonicalPublicationSQLBeforeExposureRBACAndReplay(t *testing.T) {
 	body, _ := json.Marshal(map[string]any{"offer": command})
 	path := "/api/admin/catalog/publication"
 	require.Equal(t, 401, f.request("POST", path, string(body)).Code)
-	_, err = f.f.DB.Exec(`UPDATE tariffs SET sale_state='paused',extra_seat_rate=jsonb_set(extra_seat_rate,'{rate_minor}','0') WHERE id=$1`, offer)
+	_, err = f.f.DB.Exec(`UPDATE tariffs SET sale_state='paused',extra_seat_rate=jsonb_set(extra_seat_rate,'{basis_seconds}','0') WHERE id=$1`, offer)
 	require.NoError(t, err)
 	require.Equal(t, 409, f.request("POST", path, string(body), owner).Code)
 	var state string
 	require.NoError(t, f.f.DB.QueryRow(`SELECT sale_state FROM tariffs WHERE id=$1`, offer).Scan(&state))
 	require.Equal(t, "paused", state)
-	_, err = f.f.DB.Exec(`UPDATE tariffs SET extra_seat_rate=jsonb_set(extra_seat_rate,'{rate_minor}','103') WHERE id=$1`, offer)
+	_, err = f.f.DB.Exec(`UPDATE tariffs SET extra_seat_rate=jsonb_set(extra_seat_rate,'{basis_seconds}','2592000') WHERE id=$1`, offer)
 	require.NoError(t, err)
 	for range 2 {
 		require.Equal(t, 204, f.request("POST", path, string(body), owner).Code)
@@ -52,9 +52,9 @@ func TestCanonicalPublicationSQLBeforeExposureRBACAndReplay(t *testing.T) {
 	require.NoError(t, err)
 	discount := v1candidate.DiscountPublicationCommand{ID: uuid.NewString(), Code: "IMPOSSIBLE99", Percent: 99, MaxUses: 1, TariffIDs: []string{offer}, Reason: "fixture_discount"}
 	discountBody, _ := json.Marshal(map[string]any{"discount": discount})
-	require.Equal(t, 409, f.request("POST", path, string(discountBody), owner).Code)
+	require.Equal(t, 204, f.request("POST", path, string(discountBody), owner).Code)
 	require.NoError(t, f.f.DB.QueryRow(`SELECT count(*) FROM promo_definitions WHERE code='IMPOSSIBLE99'`).Scan(&count))
-	require.Zero(t, count)
+	require.Equal(t, 1, count)
 	require.Equal(t, 400, f.request("POST", path, `{"offer":{},"discount":{}}`, owner).Code)
 	_, err = f.f.DB.Exec(`UPDATE admin_users SET role='moderator' WHERE login='publisher'`)
 	require.NoError(t, err)

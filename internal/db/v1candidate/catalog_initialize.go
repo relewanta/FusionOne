@@ -12,7 +12,7 @@ import (
 )
 
 // CatalogInitialization creates a single unpublished initial policy and offer.
-// Publication remains a separate operation with a fresh inbound safety check.
+// Provider caps and inbound readiness are checked when a purchase is prepared.
 type CatalogInitialization struct {
 	ID     string                     `json:"id"`
 	Reason string                     `json:"reason"`
@@ -35,8 +35,7 @@ func (p *CatalogPublisher) Initialize(ctx context.Context, c CatalogInitializati
 	if err != nil {
 		return err
 	}
-	terms, err := offer.Select()
-	if err != nil {
+	if _, err = offer.Select(); err != nil {
 		return err
 	}
 	tx, err := p.db.BeginTx(ctx, nil)
@@ -49,9 +48,6 @@ func (p *CatalogPublisher) Initialize(ctx context.Context, c CatalogInitializati
 	}
 	safety, err := p.safety(ctx, tx)
 	if err != nil {
-		return err
-	}
-	if err = validatePaidPublication(terms, safety, 0); err != nil {
 		return err
 	}
 	packages := make([]orderdraft.BypassPackage, 0, len(c.Bypass))

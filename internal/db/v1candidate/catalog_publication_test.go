@@ -48,41 +48,41 @@ func TestPublicationSQLDoesNotDependOnTrialReadiness(t *testing.T) {
 	command := CatalogPublicationCommand{ID: id(12030), OfferID: id(2), Reason: "trial_not_publication_gate", ExpectedRevision: 1}
 	require.NoError(t, p.Publish(owner, command))
 }
-func TestPublicationSQLRejectZeroSeatAndFractionalDiscountBeforeExposure(t *testing.T) {
+func TestPublicationSQLIgnoresPaymentCapsAndDiscountAmounts(t *testing.T) {
 	db, p, _, owner, _ := publicationFixture(t)
 	command := CatalogPublicationCommand{id(12000), id(2), "owner_publish", 1}
-	exec(t, db, `UPDATE tariffs SET sale_state='paused',extra_seat_rate=jsonb_set(extra_seat_rate,'{rate_minor}','0') WHERE id=$1`, id(2))
-	require.ErrorIs(t, p.Publish(owner, command), ErrPaidPublication)
-	exec(t, db, `UPDATE tariffs SET base_price_minor=1,extra_seat_rate=jsonb_set(extra_seat_rate,'{rate_minor}','103') WHERE id=$1`, id(2))
+	exec(t, db, `UPDATE tariffs SET sale_state='paused',base_price_minor=1,extra_seat_rate=jsonb_set(extra_seat_rate,'{rate_minor}','0') WHERE id=$1`, id(2))
 	seedPromo(t, db, "BAD99", "discount", 99, 2, promoTerms{TariffIDs: []string{id(2)}})
-	require.ErrorIs(t, p.Publish(owner, command), ErrPaidPublication)
+	require.NoError(t, p.Publish(owner, command))
 	var state string
 	var revision int64
 	require.NoError(t, db.QueryRow(`SELECT sale_state,revision FROM tariffs WHERE id=$1`, id(2)).Scan(&state, &revision))
-	require.Equal(t, "paused", state)
-	require.EqualValues(t, 1, revision)
-	exec(t, db, `UPDATE tariffs SET base_price_minor=101 WHERE id=$1`, id(2))
-	exec(t, db, `UPDATE promo_definitions SET reward=20 WHERE code='BAD99'`)
-	require.NoError(t, p.Publish(owner, command))
+	require.Equal(t, "available", state)
+	require.EqualValues(t, 2, revision)
 	require.NoError(t, p.Publish(owner, command))
 	command.Reason = "different_reason"
 	require.ErrorIs(t, p.Publish(owner, command), ErrResolutionConflict)
 }
 func TestPublicationSQLDiscountValidationAndTariffPublicationIgnoreQuoteCapabilities(t *testing.T) {
-	db, p, auth, owner, _ := publicationFixture(t)
+	db, p, _, owner, _ := publicationFixture(t)
 	exec(t, db, `UPDATE tariffs SET base_price_minor=1 WHERE id=$1`, id(2))
 	command := DiscountPublicationCommand{ID: id(12010), Code: "LOW99", Reason: "owner_discount", Percent: 99, MaxUses: 5, TariffIDs: []string{id(2)}}
-	require.ErrorIs(t, p.DefineDiscount(owner, command), ErrPaidPublication)
+	require.NoError(t, p.DefineDiscount(owner, command))
 	var count int
 	require.NoError(t, db.QueryRow(`SELECT count(*) FROM promo_definitions`).Scan(&count))
-	require.Zero(t, count)
+	require.Equal(t, 1, count)
 	exec(t, db, `UPDATE tariffs SET base_price_minor=101 WHERE id=$1`, id(2))
-	command.Percent = 20
-	require.NoError(t, p.DefineDiscount(owner, command))
-	require.NoError(t, p.DefineDiscount(owner, command))
-	auth.safety.TrialDevices = 20
-	auth.safety.MinimumKnown = false
+	second := DiscountPublicationCommand{ID: id(12013), Code: "VALID20", Reason: "owner_discount", Percent: 20, MaxUses: 5, TariffIDs: []string{id(2)}}
+	require.NoError(t, p.DefineDiscount(owner, second))
+	require.NoError(t, p.DefineDiscount(owner, second))
 	require.NoError(t, p.Publish(owner, CatalogPublicationCommand{id(12011), id(2), "owner_publish", 1}))
+}
+
+func TestPublicationSQLDoesNotRequireInboundPolicyEvidence(t *testing.T) {
+	db, p, _, owner, _ := publicationFixture(t)
+	exec(t, db, `DELETE FROM inbound_policy_checks`)
+	command := CatalogPublicationCommand{ID: id(12014), OfferID: id(2), Reason: "catalog_only", ExpectedRevision: 1}
+	require.NoError(t, p.Publish(owner, command))
 }
 func TestPublicationSQLOwnerCASAndAuditRollback(t *testing.T) {
 	db, p, _, owner, _ := publicationFixture(t)

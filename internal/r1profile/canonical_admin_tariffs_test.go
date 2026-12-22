@@ -205,14 +205,18 @@ func TestCanonicalPublishedTariffEditKeepsSalesAndFreezesExistingOrderTerms(t *t
 	require.EqualValues(t, 19900, oldOrder.Snapshot().Terms.BaseMinor)
 	require.EqualValues(t, 3, oldOrder.Snapshot().Terms.IncludedDevices)
 
-	// A change below the configured Platega minimum is rejected atomically.
-	rejected := f.request("PUT", "/api/admin/tariffs/"+offerID, edit("3", 0.5, 5), cookie)
-	require.Equal(t, 409, rejected.Code, rejected.Body.String())
-	require.Contains(t, rejected.Body.String(), "active_tariff_terms_not_executable")
+	// An intrinsically valid tariff edit is saved even below the configured
+	// Platega minimum; purchase admission remains responsible for that limit.
+	updatedBelowMerchantMinimum := f.request("PUT", "/api/admin/tariffs/"+offerID, edit("3", 0.5, 5), cookie)
+	require.Equal(t, 200, updatedBelowMerchantMinimum.Code, updatedBelowMerchantMinimum.Body.String())
 	var price, revision int64
 	var state string
 	require.NoError(t, f.f.DB.QueryRow(`SELECT base_price_minor,revision,sale_state FROM tariffs WHERE id=$1`, offerID).Scan(&price, &revision, &state))
-	require.EqualValues(t, 25000, price)
-	require.EqualValues(t, 3, revision)
+	require.EqualValues(t, 50, price)
+	require.EqualValues(t, 4, revision)
 	require.Equal(t, "available", state)
+	lowTerms, err := reader.Select(t.Context(), offerID)
+	require.NoError(t, err)
+	_, err = orderdraft.Ordinary(lowTerms, 5, policy.Limits)
+	require.Error(t, err, "purchase admission still applies the provider minimum")
 }

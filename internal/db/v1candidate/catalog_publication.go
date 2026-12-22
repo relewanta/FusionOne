@@ -12,7 +12,6 @@ import (
 
 	"github.com/lib/pq"
 	"remnawave-fusion/internal/domain/actor"
-	"remnawave-fusion/internal/domain/billing"
 	"remnawave-fusion/internal/domain/catalog"
 	"remnawave-fusion/internal/domain/orderdraft"
 )
@@ -69,84 +68,23 @@ func (p *CatalogPublisher) safety(ctx context.Context, tx *sql.Tx) (PublicationS
 	}
 	return p.authority.AuthorizePublication(ctx, tx, who, p.now().UTC())
 }
-func validatePaidPublication(t catalog.OwnedTerms, _ PublicationSafety, percent int64) error {
-	snap := t.Snapshot()
-	includedDevices := int64(t.IncludedDevices())
-	if snap.SeatRateMinor <= 0 || snap.PSPMinimumMinor <= 0 || includedDevices < 1 {
-		return ErrPaidPublication
-	}
-	terms, err := t.BillingTerms()
-	if err != nil {
-		return err
-	}
-	amount, err := billing.Amount(terms, snap.BaseMinor, 0, snap.DurationDays*86400)
-	if percent > 0 {
-		amount, err = billing.AmountDiscounted(terms, snap.BaseMinor, 0, snap.DurationDays*86400, percent)
-	}
-	if err != nil || amount.Decision != "ready" || amount.AmountMinor <= 0 {
-		return ErrPaidPublication
-	}
-	return nil
-}
 
-// ValidateLiveOfferUpdate checks proposed terms inside the caller's write
-// transaction. The caller holds the tariff row lock and the shared sales
-// admission fence, so new order snapshots cannot observe a half-applied edit.
+// ValidateLiveOfferUpdate checks only the tariff's own domain terms inside the
+// caller's write transaction. Quote caps, discounts and integration readiness
+// are evaluated while preparing a purchase.
 func (p *CatalogPublisher) ValidateLiveOfferUpdate(ctx context.Context, tx *sql.Tx, offerID string) error {
 	if p == nil || tx == nil || !validCatalogID(offerID) {
 		return ErrPaidPublication
 	}
-	safety, err := p.safety(ctx, tx)
-	if err != nil {
+	if _, err := p.safety(ctx, tx); err != nil {
 		return err
 	}
 	offer, err := readCatalogOffer(tx.QueryRowContext(ctx, catalogSelect+` WHERE t.id=$1 AND t.sale_state='available'`, offerID))
 	if err != nil {
 		return err
 	}
-	terms, err := offer.Select()
-	if err != nil {
-		return err
-	}
-	if err = requireSafePolicy(ctx, tx, terms.Snapshot().PolicyHash, p.now()); err != nil {
-		return err
-	}
-	return p.validateLiveOfferAndDiscounts(ctx, tx, offerID, terms, safety)
-}
-
-func (p *CatalogPublisher) validateLiveOfferAndDiscounts(ctx context.Context, tx *sql.Tx, offerID string, terms catalog.OwnedTerms, safety PublicationSafety) error {
-	if err := validatePaidPublication(terms, safety, 0); err != nil {
-		return errors.Join(ErrPaidPublication, err)
-	}
-	rows, err := tx.QueryContext(ctx, `SELECT reward,terms FROM promo_definitions WHERE kind='discount' AND current_uses<max_uses AND (expires_at IS NULL OR expires_at>$1) AND (grant_valid_until IS NULL OR grant_valid_until>$1) UNION ALL SELECT reward,terms FROM promo_grants g WHERE kind='discount' AND state='available' AND (valid_until IS NULL OR valid_until>$1) AND NOT EXISTS(SELECT 1 FROM promo_reservations r WHERE r.grant_ref=g.ref AND r.state<>'released')`, p.now().UTC())
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var percent int64
-		var raw []byte
-		var scope promoTerms
-		if err = rows.Scan(&percent, &raw); err != nil {
-			return err
-		}
-		if strictCatalogJSON(raw, &scope) != nil {
-			return ErrPaidPublication
-		}
-		eligible := len(scope.TariffIDs) == 0
-		for _, id := range scope.TariffIDs {
-			if id == offerID {
-				eligible = true
-				break
-			}
-		}
-		if eligible {
-			if err = validatePaidPublication(terms, safety, percent); err != nil {
-				return errors.Join(ErrPaidPublication, err)
-			}
-		}
-	}
-	return rows.Err()
+	_, err = offer.Select()
+	return err
 }
 func (p *CatalogPublisher) Publish(ctx context.Context, c CatalogPublicationCommand) error {
 	if !validCatalogID(c.ID) || !validCatalogID(c.OfferID) || c.ExpectedRevision < 1 || !safeEvidenceRef.MatchString(c.Reason) {
@@ -160,8 +98,7 @@ func (p *CatalogPublisher) Publish(ctx context.Context, c CatalogPublicationComm
 	if err = salesWriteLock(ctx, tx); err != nil {
 		return err
 	}
-	safety, err := p.safety(ctx, tx)
-	if err != nil {
+	if _, err = p.safety(ctx, tx); err != nil {
 		return err
 	}
 	var prior []byte
@@ -192,14 +129,7 @@ func (p *CatalogPublisher) Publish(ctx context.Context, c CatalogPublicationComm
 	if err != nil {
 		return err
 	}
-	terms, err := offer.Select()
-	if err != nil {
-		return err
-	}
-	if err = requireSafePolicy(ctx, tx, terms.Snapshot().PolicyHash, p.now()); err != nil {
-		return err
-	}
-	if err = p.validateLiveOfferAndDiscounts(ctx, tx, c.OfferID, terms, safety); err != nil {
+	if _, err = offer.Select(); err != nil {
 		return err
 	}
 	_, err = tx.ExecContext(ctx, `UPDATE tariffs SET sale_state='available',revision=revision+1 WHERE id=$1`, c.OfferID)
@@ -234,8 +164,7 @@ func (p *CatalogPublisher) DefineDiscount(ctx context.Context, c DiscountPublica
 	if err = salesWriteLock(ctx, tx); err != nil {
 		return err
 	}
-	safety, err := p.safety(ctx, tx)
-	if err != nil {
+	if _, err = p.safety(ctx, tx); err != nil {
 		return err
 	}
 	var prior []byte
@@ -262,12 +191,7 @@ func (p *CatalogPublisher) DefineDiscount(ctx context.Context, c DiscountPublica
 			rows.Close()
 			return e
 		}
-		terms, e := offer.Select()
-		if e != nil {
-			rows.Close()
-			return e
-		}
-		if e = validatePaidPublication(terms, safety, c.Percent); e != nil {
+		if _, e := offer.Select(); e != nil {
 			rows.Close()
 			return e
 		}

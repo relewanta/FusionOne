@@ -42,7 +42,7 @@ test('plain text publication conflicts retain the backend code and explain the s
  assert.equal(failure.code,'paid_offer_not_executable')
  assert.equal(failure.status,409)
  assert.match(failure.message,/обязательной проверкой/)
- assert.match(failure.message,/скидок/)
+ assert.match(failure.message,/число устройств/)
  assert.equal(failure.message.includes('Request failed with status code'),false)
 })
 
