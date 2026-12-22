@@ -73,7 +73,7 @@ reject() {
   fi
   grep -F "$expected" "$tmp/rejected.log" || { cat "$tmp/rejected.log" >&2; exit 1; }
 }
-archive_path() { find "$tmp/backups" -name backup.tar.age -type f; }
+archive_path() { find "$tmp/backups" -mindepth 2 -maxdepth 2 -type f -path '*/fusion-full-*/backup.tar.age'; }
 state() {
   db -Atq <<'SQL'
 SELECT md5(row_to_json(a)::text) FROM admin_users a;
