@@ -33,6 +33,8 @@ cat > "$env_file" <<EOF
 USER_DOMAIN=account.example.com
 ADMIN_DOMAIN=admin.example.com
 PUBLIC_DOMAINS=example.com, account.example.com
+CADDY_HTTP_PORT=127.0.0.1:19080
+CADDY_HTTPS_PORT=127.0.0.1:19443
 ADMIN_LOGIN=ci-release-owner
 ADMIN_PASSWORD=${admin_password}
 POSTGRES_PASSWORD=$(secret)
