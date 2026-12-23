@@ -61,7 +61,8 @@ func (q *VPNQueue) Complete(ctx context.Context, s VPNWriteScope, c VPNCompletio
 		return false, err
 	}
 	defer tx.Rollback()
-	if _, err = q.periods.refresh(ctx, tx, s.OwnerID, state, now); err != nil {
+	terms, err := q.periods.refresh(ctx, tx, s.OwnerID, state, now)
+	if err != nil {
 		return false, err
 	}
 	var raw []byte
@@ -132,6 +133,13 @@ func (q *VPNQueue) Complete(ctx context.Context, s VPNWriteScope, c VPNCompletio
 		if err != nil {
 			return false, err
 		}
+		if latest.Mode == "ordinary" && latest.Native.Enabled {
+			for _, renewal := range terms.coveredRenewals {
+				if err = confirmAppliedRenewal(ctx, tx, renewal, now); err != nil {
+					return false, err
+				}
+			}
+		}
 		if latest.Mode == "bypass" {
 			status := "paused"
 			if latest.Native.Enabled {
@@ -185,6 +193,27 @@ func (q *VPNQueue) Complete(ctx context.Context, s VPNWriteScope, c VPNCompletio
 		}
 	}
 	return applied, tx.Commit()
+}
+
+// The ordinary receipt covers the renewal's full interval. Its own period
+// still starts at the old boundary, so future device accounting stays intact.
+func confirmAppliedRenewal(ctx context.Context, tx *sql.Tx, renewal PeriodTerms, now time.Time) error {
+	order := renewal.Period.Source.OrderID
+	result, err := tx.ExecContext(ctx, `UPDATE orders o SET status='fulfilled',allowed_actions=ARRAY['view']
+		FROM fulfillment_jobs j WHERE o.id=$1 AND o.user_id=$2 AND o.status='purchased_scheduled'
+		AND j.order_id=o.id AND j.state='purchased_scheduled'`, order, renewal.OwnerID)
+	if err != nil {
+		return err
+	}
+	count, err := result.RowsAffected()
+	if err != nil || count == 0 {
+		return err
+	}
+	if _, err = tx.ExecContext(ctx, `UPDATE fulfillment_jobs SET state='applied',updated_at=$2
+		WHERE order_id=$1 AND state='purchased_scheduled'`, order, now); err != nil {
+		return err
+	}
+	return queuePaidActivationNotification(ctx, tx, order, renewal.OwnerID, renewal.Period.End)
 }
 
 // activationBoundary requires EVERY known old/new identity, not a caller-picked

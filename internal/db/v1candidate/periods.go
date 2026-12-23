@@ -87,7 +87,10 @@ type EntitlementTerms struct {
 	AccountState            string
 	Devices                 int64
 	Expiry, NextTransition  *time.Time
+	SubscriptionExpiry      *time.Time
 	Generation              int64
+	ordinaryExpiry          *time.Time
+	coveredRenewals         []PeriodTerms
 }
 
 const periodSelect = `SELECT p.id,p.user_id,p.source_kind,p.source_ref,COALESCE(p.source_order::text,''),p.actor,p.reason,p.duration_days,p.policy_snapshot,p.policy_hash,p.base_devices,p.paid_devices,p.starts_at,p.ends_at,p.allocated_starts_at,p.allocated_ends_at,p.allocated_at,p.activation_confirmed_at,p.needs_activation_anchor,p.anchor_version,p.applied_anchor_version,p.revision,p.state,f.amount_minor,f.paid_at,f.received_at FROM access_periods p LEFT JOIN financial_events f ON f.order_id=p.source_order AND f.user_id=p.user_id AND f.kind='paid'`

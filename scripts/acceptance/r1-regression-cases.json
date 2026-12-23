@@ -45,6 +45,10 @@
         "source": "internal/db/v1candidate/renewal_test.go"
       },
       {
+        "test": "TestRenewalSQLSameSettingsExtendNativeAndFulfillOnce",
+        "source": "internal/db/v1candidate/vpn_queue_test.go"
+      },
+      {
         "test": "TestRefundSQLConcurrentConfirmationOneEventAndPartialTotals",
         "source": "internal/db/v1candidate/refunds_test.go"
       },

@@ -308,8 +308,9 @@ func (a *PeriodAllocator) refreshCore(ctx context.Context, tx *sql.Tx, owner, st
 		v.Devices = 0
 		v.Expiry = nil
 	}
-	// Readiness remains on the sourced period. Hash contains the whole target and
-	// account fence, never arbitrary max expiry/devices from different intervals.
+	projectRenewalExpiry(&v, periods)
+	// Keep the current period and its enforcement boundary in the account fence.
+	// The ordinary native projection separately hashes the extended target.
 	var target any
 	if v.Current != nil {
 		p := v.Current
@@ -338,6 +339,35 @@ func (a *PeriodAllocator) refreshCore(ctx context.Context, tx *sql.Tx, owner, st
 		err = a.enqueueVPNDesired(ctx, tx, owner, v, now, originDue)
 	}
 	return v, err
+}
+
+// Consecutive paid renewals extend the purchased term. Remnawave can carry
+// the current settings through those renewals only while routing and device
+// limits match and there is no earlier enforcement boundary.
+func projectRenewalExpiry(terms *EntitlementTerms, periods []PeriodTerms) {
+	terms.ordinaryExpiry = terms.Expiry
+	if terms.Expiry == nil || terms.Current == nil {
+		return
+	}
+	current := terms.Current
+	paidThrough := current.Period.End
+	ordinaryThrough := *terms.Expiry
+	if current.Period.Source.Kind == "paid" && current.AppliedAnchorVersion == current.AnchorVersion {
+		policy := current.Policy.Hash()
+		for _, next := range periods {
+			p := next.Period
+			if next.State == "cancelled" || p.Source.Kind != "paid" || !p.Start.Equal(paidThrough) {
+				continue
+			}
+			paidThrough = p.End
+			if p.Start.Equal(ordinaryThrough) && !p.NeedsAnchor && p.Devices == terms.Devices && next.Policy.Hash() == policy {
+				ordinaryThrough = p.End
+				terms.coveredRenewals = append(terms.coveredRenewals, next)
+			}
+		}
+	}
+	terms.SubscriptionExpiry = &paidThrough
+	terms.ordinaryExpiry = &ordinaryThrough
 }
 
 // queuePaidActivationNotification is called in the same account transaction as

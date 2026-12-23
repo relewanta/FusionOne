@@ -731,8 +731,8 @@ func (s *CanonicalIngress) profile(w http.ResponseWriter, r *http.Request) {
 		unavailable(w)
 		return
 	}
-	if terms.Expiry != nil {
-		view.User.ExpireAt = terms.Expiry.UTC().Format(time.RFC3339)
+	if terms.SubscriptionExpiry != nil {
+		view.User.ExpireAt = terms.SubscriptionExpiry.UTC().Format(time.RFC3339)
 		view.StatusText = "Ожидает применения"
 	}
 	if s.orders != nil && s.subscription != nil {

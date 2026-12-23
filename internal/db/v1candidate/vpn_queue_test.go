@@ -52,6 +52,7 @@ func (d *queueFixtureDriver) VerifyCompletion(s VPNWriteScope, c VPNCompletion) 
 
 type queueFixture struct {
 	a                       *PeriodAllocator
+	drafts                  *DraftStore
 	q                       *VPNQueue
 	driver                  *queueFixtureDriver
 	c                       DraftCommand
@@ -79,7 +80,7 @@ func newQueueFixtureDevices(t *testing.T, allocate bool, devices int64) queueFix
 	driver := &queueFixtureDriver{now: now}
 	q, err := NewVPNQueue(ctx, a, VPNQueuePolicy{Lease: 10 * time.Second, RetryDelay: time.Second}, driver)
 	require.NoError(t, err)
-	f := queueFixture{a: a, q: q, driver: driver, c: c, now: now, ordinary: uuid.NewString(), bypass: uuid.NewString(), epoch: uuid.NewString()}
+	f := queueFixture{a: a, drafts: d, q: q, driver: driver, c: c, now: now, ordinary: uuid.NewString(), bypass: uuid.NewString(), epoch: uuid.NewString()}
 	exec(t, db, `INSERT INTO security_recovery_state(singleton,restore_epoch,recovery_hold,restore_completed_at,revision) VALUES(TRUE,$1,FALSE,$2,1)`, f.epoch, *now)
 	exec(t, db, `INSERT INTO remote_identities(id,user_id,mode,epoch,remote_ref,state) VALUES($1,$2,'ordinary',1,'fixture/ordinary/1','current'),($3,$2,'bypass',1,'fixture/bypass/1','current')`, f.ordinary, c.OwnerID, f.bypass)
 	if allocate {
@@ -130,6 +131,67 @@ func TestVPNQueueSQLAtomicMutationEnqueueAndAllModeActivation(t *testing.T) {
 	_, err = f.q.RunOnce(ctx, f.ordinary)
 	require.ErrorIs(t, err, ErrVPNUnavailable)
 }
+func TestRenewalSQLSameSettingsExtendNativeAndFulfillOnce(t *testing.T) {
+	f := newQueueFixture(t, true)
+	ctx := t.Context()
+	db := f.a.db
+
+	applied, err := f.q.RunOnce(ctx, f.ordinary)
+	require.NoError(t, err)
+	require.True(t, applied)
+	current, err := f.a.ReadTerms(ctx, f.c.OwnerID)
+	require.NoError(t, err)
+	require.Equal(t, "active", current.Current.State)
+	oldExpiry := current.Current.Period.End
+
+	renewal := f.c
+	renewal.ID = id(3030)
+	paidPeriodSource(t, db, f.drafts, renewal, *f.now, 3031)
+	period, err := f.a.AllocatePaid(ctx, renewal.ID, renewal.OwnerID)
+	require.NoError(t, err)
+	require.Equal(t, oldExpiry, period.Period.Start)
+	newExpiry := oldExpiry.Add(time.Duration(period.Period.Days) * 24 * time.Hour)
+	require.Equal(t, newExpiry, period.Period.End)
+
+	checkOrder := func(order, job string) {
+		t.Helper()
+		var status, fulfillment string
+		require.NoError(t, db.QueryRow(`SELECT o.status,j.state FROM orders o JOIN fulfillment_jobs j ON j.order_id=o.id WHERE o.id=$1`, renewal.ID).Scan(&status, &fulfillment))
+		require.Equal(t, order, status)
+		require.Equal(t, job, fulfillment)
+	}
+	checkOrder("purchased_scheduled", "purchased_scheduled")
+	terms, err := f.a.ReadTerms(ctx, renewal.OwnerID)
+	require.NoError(t, err)
+	require.Equal(t, oldExpiry, terms.Current.Period.End)
+	require.Equal(t, newExpiry, *terms.SubscriptionExpiry)
+
+	applied, err = f.q.RunOnce(ctx, f.ordinary)
+	require.NoError(t, err)
+	require.True(t, applied)
+	checkOrder("fulfilled", "applied")
+	var expiry time.Time
+	require.NoError(t, db.QueryRow(`SELECT (applied_proof->'observed'->>'expiry')::timestamptz FROM vpn_projection WHERE identity_id=$1 AND desired_generation=applied_generation`, f.ordinary).Scan(&expiry))
+	require.Equal(t, newExpiry, expiry)
+
+	replayed, err := f.a.AllocatePaid(ctx, renewal.ID, renewal.OwnerID)
+	require.NoError(t, err)
+	require.Equal(t, period.ID, replayed.ID)
+	terms, err = f.a.ReadTerms(ctx, renewal.OwnerID)
+	require.NoError(t, err)
+	require.Equal(t, newExpiry, *terms.SubscriptionExpiry)
+	require.Equal(t, "future", terms.NextPaid.State)
+	checkOrder("fulfilled", "applied")
+	var paid, periods, notices int
+	require.NoError(t, db.QueryRow(`SELECT
+		(SELECT count(*) FROM financial_events WHERE order_id=$1 AND kind='paid'),
+		(SELECT count(*) FROM access_periods WHERE source_order=$1),
+		(SELECT count(*) FROM notification_outbox WHERE event_key='r1-payment:'||$1::text)`, renewal.ID).Scan(&paid, &periods, &notices))
+	require.Equal(t, 1, paid)
+	require.Equal(t, 1, periods)
+	require.Equal(t, 1, notices)
+}
+
 func TestVPNQueueSQLUnknownRestartLeaseGETAndLateGeneration(t *testing.T) {
 	f := newQueueFixture(t, true)
 	// Leave a deterministic retry window for the restart-before-lease assertion;

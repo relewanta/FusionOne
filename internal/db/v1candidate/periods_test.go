@@ -92,6 +92,8 @@ func TestPeriodSQLWholeCurrentNextAndClockTransitions(t *testing.T) {
 	require.EqualValues(t, 4, v.Devices)
 	require.Equal(t, future.ID, v.NextPaid.ID)
 	require.Equal(t, first.Period.End, *v.Expiry)
+	require.Equal(t, first.Period.End, *v.ordinaryExpiry)
+	require.Equal(t, future.Period.End, *v.SubscriptionExpiry)
 	var status, job string
 	require.NoError(t, db.QueryRow(`SELECT o.status,j.state FROM orders o JOIN fulfillment_jobs j ON j.order_id=o.id WHERE o.id=$1`, second.ID).Scan(&status, &job))
 	require.Equal(t, "purchased_scheduled", status)

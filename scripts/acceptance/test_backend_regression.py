@@ -5,7 +5,7 @@ from backend_regression import required_tests, verify
 
 class RegressionReceipts(unittest.TestCase):
     def test_current_manifest_has_unique_selection(self):
-        self.assertEqual(len(required_tests()), 47)
+        self.assertEqual(len(required_tests()), 48)
 
     def test_complete_receipts_allow_subtests(self):
         raw = '\n'.join(json.dumps(e) for e in [

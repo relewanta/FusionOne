@@ -157,9 +157,9 @@ func (a *PeriodAllocator) enqueueVPNDesired(ctx context.Context, tx *sql.Tx, own
 				safetyDue = until
 			}
 			// Without a server-bound counter authority/quota plan bypass stays closed.
-			if i.state == "current" && i.mode == "ordinary" && v.AccountState == "enabled" && !hold && epoch != "" && v.Devices > 0 && v.Expiry != nil && !d.PolicyBlocked {
+			if i.state == "current" && i.mode == "ordinary" && v.AccountState == "enabled" && !hold && epoch != "" && v.Devices > 0 && v.ordinaryExpiry != nil && !d.PolicyBlocked {
 				cap := v.Devices
-				end := nativeExpiry(*v.Expiry, a.millisecondStart)
+				end := nativeExpiry(*v.ordinaryExpiry, a.millisecondStart)
 				d.Native = VPNNativeTarget{Enabled: true, Devices: &cap, Expiry: &end, Squads: p.Policy.Snapshot().SquadUUIDs}
 			}
 		}
