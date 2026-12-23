@@ -28,6 +28,12 @@ test('forbidden action is not presented as a temporary service outage',()=>{
  assert.match(failure.message,/Проверьте права/);assert.equal(failure.message.includes('временно'),false)
 })
 
+test('owner-only operations explain that an owner session is required',()=>{
+ const failure=normalizeApiError({response:{status:403,data:{error:'owner_required'}}})
+ assert.equal(failure.code,'owner_required');assert.equal(failure.status,403)
+ assert.match(failure.message,/только владельцу/)
+})
+
 test('active tariff writes explain that publication is a separate action',()=>{
  const failure=normalizeApiError({response:{status:409,data:{error:'paid_tariff_requires_guarded_publication'}}})
  assert.equal(failure.code,'paid_tariff_requires_guarded_publication')

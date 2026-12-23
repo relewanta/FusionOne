@@ -41,6 +41,14 @@
         Повторить загрузку
       </button>
     </section>
+    <AdminState
+      v-else-if="sectionOnly === 'sales' && data"
+      error
+      title="Не удалось отобразить управление продажами"
+      description="Ответ API /admin/operations не соответствует контракту schema_version: 1. Обновите страницу; если ошибка повторится, передайте владельцу ответ API без cookie и токенов."
+      retry
+      @retry="load"
+    />
     <section v-else class="ad-stack" aria-label="Состояние операций">
       <div v-if="loading && !data" role="status">Загружаем состояние…</div>
       <AdminState

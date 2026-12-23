@@ -41,6 +41,15 @@ export function normalizeApiError(error) {
       code: detail,
       cause: error,
     })
+  if (detail === 'owner_required')
+    return new ApiError(
+      'Раздел доступен только владельцу. Войдите под аккаунтом владельца и обновите страницу.',
+      {
+        status: error?.response?.status,
+        code: detail,
+        cause: error,
+      },
+    )
   const knownMessage =
     detail === 'canonical_operations_unavailable'
       ? 'Состояние продаж пока недоступно: коммерческий профиль не подключён, продажи остаются закрытыми.'

@@ -881,7 +881,9 @@
         class="sales-control-unavailable"
         role="status"
       >
-        Не удалось получить состояние продаж.
+        Backend не вернул глобальную политику продаж `scope=all`; переключатель
+        недоступен. Обновите состояние, а при повторе ошибки проверьте ответ
+        `/admin/operations`.
         <button
           type="button"
           class="ad-button ad-secondary"
@@ -926,8 +928,8 @@
         </div>
       </template>
       <p v-else class="sales-control-unavailable" role="status">
-        Состояние получено. Включать и приостанавливать продажи может только
-        владелец.
+        Backend вернул состояние продаж, но не разрешение `sales_change`.
+        Управлять продажами может только владелец аккаунта.
       </p>
     </section>
 
@@ -1027,7 +1029,10 @@ import R1OwnerOperationCommand from './R1OwnerOperationCommand.vue'
 import R1LaunchSetup from './R1LaunchSetup.vue'
 import AdminIcon from './shared/AdminIcon.vue'
 import AdminTooltip from './shared/AdminTooltip.vue'
-import { initialOwnerOperationSection } from './ownerOperationSections.mjs'
+import {
+  initialOwnerOperationSection,
+  isVisibleOwnerOperationSection,
+} from './ownerOperationSections.mjs'
 import {
   minorMoney,
   operationLabels,
@@ -1066,11 +1071,17 @@ const allowedSections = computed(() =>
     ? props.allowedSections.filter((id) => validSections.includes(id))
     : validSections,
 )
+const visibleSectionIds = computed(() => {
+  const requested = props.visibleSections?.length
+    ? props.visibleSections.filter((id) => allowedSections.value.includes(id))
+    : allowedSections.value
+  return requested.length ? requested : allowedSections.value
+})
 const section = ref(
     initialOwnerOperationSection(
       route.query.ops,
       allowedSections.value,
-      props.visibleSections,
+      visibleSectionIds.value,
     ),
   ),
   command = ref(null),
@@ -1091,7 +1102,10 @@ watch(allowedSections, (allowed) => {
 watch(
   () => route.query.ops,
   (value) => {
-    if (allowedSections.value.includes(value) && value !== section.value)
+    if (
+      isVisibleOwnerOperationSection(value, visibleSectionIds.value) &&
+      value !== section.value
+    )
       section.value = value
   },
 )
@@ -1250,12 +1264,7 @@ const sections = computed(() =>
     { id: 'history', label: 'История' },
     { id: 'maintenance', label: 'Обслуживание' },
     { id: 'setup', label: 'Первый запуск' },
-  ].filter((item) =>
-    (props.visibleSections?.length
-      ? props.visibleSections
-      : allowedSections.value
-    ).includes(item.id),
-  ),
+  ].filter((item) => visibleSectionIds.value.includes(item.id)),
 )
 const sectionReturnLabels = {
   payments: 'К списку платежей',
