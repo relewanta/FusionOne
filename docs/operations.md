@@ -16,6 +16,28 @@ docker compose logs --tail=100 r1-init bot frontend caddy
 
 `r1-init` проверяет/устанавливает поддерживаемую схему и создаёт первого владельца. При неизвестной схеме или drift процесс должен остановиться для диагностики. После входа в административную панель смените bootstrap пароль, настройте MFA, сохраните recovery-коды вне VPS, очистите `ADMIN_PASSWORD` из `.env` и снова примените Compose. Держите продажи и trial закрытыми.
 
+## Доступ к GHCR
+
+Для приватных образов создайте GitHub personal access token (classic). В GitHub откройте Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token (classic). Укажите название и срок действия, выберите разрешение `read:packages` и создайте токен. Аккаунту нужны права чтения обоих пакетов `remnawave-fusion-backend` и `remnawave-fusion-frontend`. Если организация требует SSO, авторизуйте токен для неё. [Документация GitHub Container registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)
+
+На VPS войдите под тем пользователем, который запускает `docker compose`, и введите токен в приглашении Docker:
+
+```sh
+docker login ghcr.io --username GITHUB_USERNAME
+```
+
+Замените `GITHUB_USERNAME` на имя аккаунта GitHub. Проверьте скачивание обоих образов, заданных в текущем `.env`. Команда скачивает образы без перезапуска контейнеров:
+
+```sh
+docker compose pull bot frontend
+```
+
+Если в `.env` закреплены digest образов, Compose проверит именно эти digest. Для новой версии используйте пару digest из успешного release workflow.
+
+До истечения срока создайте новый PAT classic с теми же правами, повторите `docker login` и `docker compose pull bot frontend`. После успешной проверки отзовите старый токен в настройках GitHub. Docker сохраняет авторизацию в настроенном credential store или конфигурации пользователя. Не добавляйте токен в `.env`, Git, логи или историю команд.
+
+При `unauthorized` проверьте срок действия и отзыв токена, затем повторите вход под тем же пользователем ОС, который запускает Compose. При `denied` проверьте `read:packages`, доступ аккаунта к каждому из двух пакетов и авторизацию SSO, если она требуется. Проверьте имена образов и digest в `.env` и наличие этих версий в GHCR. Если используется `sudo docker compose`, авторизацию нужно выполнить для пользователя root.
+
 ## Состояние и мониторинг
 
 ```sh
