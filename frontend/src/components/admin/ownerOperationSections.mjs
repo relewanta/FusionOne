@@ -13,3 +13,9 @@ export function initialOwnerOperationSection(
     ? routeSection
     : sections[0] || allowed[0] || 'overview'
 }
+
+export function isVisibleOwnerOperationSection(routeSection, visibleSections) {
+  return (
+    Array.isArray(visibleSections) && visibleSections.includes(routeSection)
+  )
+}
