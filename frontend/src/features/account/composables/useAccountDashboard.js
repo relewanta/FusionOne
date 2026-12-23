@@ -1,6 +1,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useTrialPreparation } from '@/composables/useTrialPreparation'
 import { useTrialRefresh } from '@/composables/useTrialRefresh'
+import { orderTariffsByAdmin } from '@/features/billing/model/tariffOrder'
 import { userApi, webApi } from '@/api'
 import { useBranding } from '@/composables/useBranding'
 import { useToast } from '@/composables/useToast'
@@ -45,9 +46,7 @@ export function useAccountDashboard() {
   )
   const loadError = computed(() => Boolean(resource.error.value))
   const activeTariffs = computed(() =>
-    [...(config.value?.tariffs || [])].sort(
-      (a, b) => a.duration_days - b.duration_days,
-    ),
+    orderTariffsByAdmin(config.value?.tariffs),
   )
   const vpnApps = computed(() => config.value?.vpn_apps || [])
   // A landing offer only seeds the selection. loadData below validates it

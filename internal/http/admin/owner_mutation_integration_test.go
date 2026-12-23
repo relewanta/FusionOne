@@ -69,6 +69,7 @@ func TestOwnerMutationSQLAtomicAuditAndPreconditions(t *testing.T) {
 				revision = nativeOwnerRevision(t, h, ctx, resource, id, tariffRecord(p).Revision)
 				current = adminTariffInput{Tariff: p}
 				p.Price = 333
+				p.SortOrder = 20
 				next = adminTariffInput{Tariff: p, ExpectedRevision: revision}
 			case "gb_package":
 				p := bypassPackageFixture()
@@ -110,6 +111,11 @@ func TestOwnerMutationSQLAtomicAuditAndPreconditions(t *testing.T) {
 			// The SAME original revision still succeeds only if the failed write rolled back.
 			w = ownerRequest(t, h, ctx, resource, "PUT", id, "", next)
 			require.Equal(t, 200, w.Code, w.Body.String())
+			if resource == "tariff" {
+				saved, err := h.repo.Tariff.GetByID(ctx, uuid.MustParse(id))
+				require.NoError(t, err)
+				require.Equal(t, 20, saved.SortOrder)
+			}
 			require.Equal(t, 409, ownerRequest(t, h, ctx, resource, "PUT", id, "", next).Code)
 			var n int
 			var content string

@@ -51,6 +51,8 @@ func catalogDB(t *testing.T) (*sql.DB, *CatalogReader) {
 	require.NoError(t, e)
 	_, e = db.Exec(`INSERT INTO tariffs VALUES($1,$2,1,101,3,'{"rate_minor":103,"basis_seconds":86400,"psp_minimum_minor":1,"rounding_policy":"half_up"}','RUB','available',1),($3,$2,2,202,3,'{"rate_minor":207,"basis_seconds":172800,"psp_minimum_minor":1,"rounding_policy":"floor"}','RUB','available',1)`, id(2), id(1), id(3))
 	require.NoError(t, e)
+	_, e = db.Exec(`INSERT INTO tariff_editor_fields(tariff_id,display_name,sort_order) VALUES($1,'Longer',20),($2,'Shorter',10)`, id(2), id(3))
+	require.NoError(t, e)
 	return db, reader
 }
 func TestCatalogSQLVisibilityAndSharedPolicy(t *testing.T) {
@@ -59,6 +61,8 @@ func TestCatalogSQLVisibilityAndSharedPolicy(t *testing.T) {
 	offers, e := r.Available(ctx)
 	require.NoError(t, e)
 	require.Len(t, offers, 2)
+	require.Equal(t, id(3), offers[0].Snapshot().OfferID, "admin order takes precedence over duration")
+	require.Equal(t, id(2), offers[1].Snapshot().OfferID)
 	require.Equal(t, 3, offers[0].Snapshot().Policy.IncludedDevices)
 	require.Equal(t, offers[0].Snapshot().PolicyHash, offers[1].Snapshot().PolicyHash)
 	for _, state := range []string{"draft", "paused", "retired"} {
