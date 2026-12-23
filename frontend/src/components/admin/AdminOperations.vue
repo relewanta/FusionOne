@@ -13,9 +13,11 @@
       :allowed-sections="
         sectionOnly === 'maintenance'
           ? ['maintenance', 'issues']
-          : sectionOnly
-            ? [...new Set([sectionOnly, 'maintenance'])]
-            : null
+          : sectionOnly === 'sales'
+            ? ['sales']
+            : sectionOnly
+              ? [sectionOnly, 'maintenance']
+              : null
       "
       :visible-sections="
         sectionOnly === 'maintenance' && route.query.ops === 'issues'

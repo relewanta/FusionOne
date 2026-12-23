@@ -906,10 +906,6 @@
                 ? 'Продажи открыты'
                 : 'Продажи приостановлены'
             }}</span>
-            <AdminTooltip label="Что произойдёт?">
-              Остановит новые покупки после подтверждения. Уже приобретённые
-              услуги продолжат работать.
-            </AdminTooltip>
           </div>
           <button
             type="button"
@@ -921,16 +917,29 @@
                 ? 'Приостановить продажи'
                 : 'Восстановить продажи'
             "
-            @click="openSales(policy)"
+            :disabled="salesBusy || loading || Boolean(error)"
+            @click="changeSales(policy)"
           >
             <span class="sales-inline-track" aria-hidden="true"><span /></span>
           </button>
         </div>
       </template>
       <p v-else class="sales-control-unavailable" role="status">
-        Backend вернул состояние продаж, но не разрешение `sales_change`.
-        Управлять продажами может только владелец аккаунта.
+        Управление продажами недоступно для этой сессии.
       </p>
+      <p v-if="salesError" class="banner error" role="alert">
+        {{ salesError }}
+      </p>
+      <p v-else-if="salesBusy" role="status">Сохраняем состояние продаж…</p>
+      <button
+        v-if="error"
+        type="button"
+        class="ad-button ad-secondary"
+        :disabled="loading"
+        @click="$emit('reload')"
+      >
+        Обновить состояние
+      </button>
     </section>
 
     <section
@@ -1024,7 +1033,7 @@
 <script setup>
 import { computed, ref, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { adminUsersApi } from '@/api'
+import api, { adminUsersApi } from '@/api'
 import R1OwnerOperationCommand from './R1OwnerOperationCommand.vue'
 import R1LaunchSetup from './R1LaunchSetup.vue'
 import AdminIcon from './shared/AdminIcon.vue'
@@ -1676,11 +1685,40 @@ async function prepareRevokeAction(row) {
   await nextTick()
   command.value?.prepareRevokeAction?.(row)
 }
-async function openSales(policy) {
-  commandReturnSection.value = section.value
-  section.value = 'maintenance'
-  await nextTick()
-  command.value?.prepareSalesChange?.(policy)
+const salesBusy = ref(false)
+const salesError = ref('')
+
+async function changeSales(policy) {
+  if (salesBusy.value || props.loading || props.error) return
+  const pause = policy.Mode === 'open'
+  if (
+    !window.confirm(
+      pause
+        ? 'Приостановить новые покупки? Действующие подписки продолжат работать.'
+        : 'Открыть продажи для новых покупок?',
+    )
+  )
+    return
+
+  salesBusy.value = true
+  salesError.value = ''
+  try {
+    await api.post('/admin/operations', {
+      command_id: crypto.randomUUID(),
+      action: 'sales_change',
+      scope: policy.Scope,
+      mode: pause ? 'paused' : 'open',
+      revision: String(policy.Revision),
+      reason: pause ? 'owner_pause' : 'owner_resume',
+    })
+  } catch (e) {
+    salesError.value = e.status
+      ? e.message
+      : 'Ответ на изменение не получен. Проверьте обновлённое состояние продаж.'
+  } finally {
+    emit('reload')
+    salesBusy.value = false
+  }
 }
 </script>
 
