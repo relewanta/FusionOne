@@ -11,14 +11,6 @@
       <div>
         <h2>{{ heading }}</h2>
       </div>
-      <button
-        v-if="state.history?.length"
-        class="history-link"
-        type="button"
-        @click="historyOpen = true"
-      >
-        История
-      </button>
     </header>
 
     <div
@@ -452,38 +444,12 @@
         </form>
       </template>
     </template>
-
-    <BottomSheet
-      v-model="historyOpen"
-      title="История покупок"
-      subtitle="Счета и покупки этого аккаунта"
-      :contained="true"
-    >
-      <div v-if="!state.history?.length" class="history-empty">
-        <AppIcon name="receipt" :size="22" />
-        <p>Покупок пока нет</p>
-      </div>
-      <ol v-else class="history-list">
-        <li v-for="item in state.history" :key="item.id">
-          <div>
-            <strong>{{ item.label || orderKindLabel(item) }}</strong><small>{{
-              dateTime(item.created_at)
-            }}</small>
-          </div>
-          <span
-            ><strong>{{ minorMoney(item.amount_minor) }}</strong
-            ><small>{{ orderStatusLabel(item) }}</small></span
-          >
-        </li>
-      </ol>
-    </BottomSheet>
   </section>
 </template>
 
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import AppIcon from '@/miniapp/components/AppIcon.vue'
-import BottomSheet from '@/miniapp/components/BottomSheet.vue'
 import { loadPublicLegalMetadata } from '@/features/legal/composables/publicLegal'
 import {
   purchaseQuantityMaximum,
@@ -524,8 +490,7 @@ const product = ref(''),
   grant = ref(''),
   promoCode = ref(''),
   promoApplied = ref(false),
-  flowStep = ref('select'),
-  historyOpen = ref(false)
+  flowStep = ref('select')
 const maximum = computed(() =>
   purchaseQuantityMaximum(state.options, kind.value),
 )
@@ -896,17 +861,6 @@ watch(
   color: var(--m-muted, #aab2be);
   font-size: 13px;
   line-height: 1.5;
-}
-.history-link {
-  min-height: 40px;
-  padding: 8px 11px;
-  border: 1px solid var(--m-line, #ffffff18);
-  border-radius: 100px;
-  background: var(--m-highlight, #ffffff05);
-  color: var(--m-text, #edf2f7);
-  font: inherit;
-  font-size: 12px;
-  white-space: nowrap;
 }
 .selection-form {
   display: grid;
@@ -1367,54 +1321,6 @@ watch(
   color: var(--m-muted, #aab2be);
 }
 .result-summary strong {
-  white-space: nowrap;
-}
-.history-empty {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  padding: 28px 10px;
-  color: var(--m-muted, #aab2be);
-}
-.history-empty p {
-  margin: 0;
-  font-size: 13px;
-}
-.history-list {
-  display: grid;
-  gap: 0;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-.history-list li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 13px 0;
-  border-bottom: 1px solid var(--m-line, #ffffff16);
-}
-.history-list li > div,
-.history-list li > span {
-  display: grid;
-  gap: 5px;
-  min-width: 0;
-}
-.history-list li > div {
-  flex: 1;
-}
-.history-list li strong {
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-.history-list li small {
-  font-size: 10px;
-  color: var(--m-muted, #aab2be);
-}
-.history-list li > span {
-  text-align: right;
-}
-.history-list li > span > strong {
   white-space: nowrap;
 }
 .spin {
