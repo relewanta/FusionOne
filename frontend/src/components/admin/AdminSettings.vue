@@ -75,12 +75,6 @@
               v-if="activeCategory === 'sales'"
               class="ad-stack settings-category"
             >
-              <h2>Продажи</h2>
-              <p class="ad-caption">
-                Переключатель показывает фактическое состояние продаж из
-                backend. Изменение применяется через подтверждённую операцию
-                администратора.
-              </p>
               <AdminOperations embedded section-only="sales" />
             </section>
             <RegistrationSettings v-if="activeCategory === 'registration'" />

@@ -881,7 +881,15 @@
         class="sales-control-unavailable"
         role="status"
       >
-        Состояние продаж не получено.
+        Не удалось получить состояние продаж.
+        <button
+          type="button"
+          class="ad-button ad-secondary"
+          :disabled="loading"
+          @click="$emit('reload')"
+        >
+          {{ loading ? 'Обновляем…' : 'Повторить загрузку' }}
+        </button>
       </p>
       <template v-else-if="data.actions?.includes('sales_change')">
         <div
@@ -893,8 +901,8 @@
           <div class="sales-inline-label">
             <span>{{
               policy.Mode === 'open'
-                ? 'Приостановить продажи'
-                : 'Восстановить продажи'
+                ? 'Продажи открыты'
+                : 'Продажи приостановлены'
             }}</span>
             <AdminTooltip label="Что произойдёт?">
               Остановит новые покупки после подтверждения. Уже приобретённые
@@ -917,6 +925,10 @@
           </button>
         </div>
       </template>
+      <p v-else class="sales-control-unavailable" role="status">
+        Состояние получено. Включать и приостанавливать продажи может только
+        владелец.
+      </p>
     </section>
 
     <section
@@ -1015,6 +1027,7 @@ import R1OwnerOperationCommand from './R1OwnerOperationCommand.vue'
 import R1LaunchSetup from './R1LaunchSetup.vue'
 import AdminIcon from './shared/AdminIcon.vue'
 import AdminTooltip from './shared/AdminTooltip.vue'
+import { initialOwnerOperationSection } from './ownerOperationSections.mjs'
 import {
   minorMoney,
   operationLabels,
@@ -1054,9 +1067,11 @@ const allowedSections = computed(() =>
     : validSections,
 )
 const section = ref(
-    allowedSections.value.includes(route.query.ops)
-      ? route.query.ops
-      : allowedSections.value[0] || 'overview',
+    initialOwnerOperationSection(
+      route.query.ops,
+      allowedSections.value,
+      props.visibleSections,
+    ),
   ),
   command = ref(null),
   commandReturnSection = ref(''),

@@ -8,6 +8,7 @@ import {
   operationPayload,
   operationLabels,
 } from '../../src/components/admin/ownerOperationsModel.mjs'
+import { initialOwnerOperationSection } from '../../src/components/admin/ownerOperationSections.mjs'
 const script = (name) =>
   read('components/admin/' + name + '.vue')
     .split('<script setup>')[1]
@@ -184,6 +185,21 @@ test('sales settings use the backend global policy and tariffs have no scoped co
   assert.doesNotMatch(
     read('components/admin/R1OwnerOperations.vue'),
     /salesScope/,
+  )
+})
+
+test('embedded sales view ignores a stale hidden maintenance route', () => {
+  assert.equal(
+    initialOwnerOperationSection(
+      'maintenance',
+      ['sales', 'maintenance'],
+      ['sales'],
+    ),
+    'sales',
+  )
+  assert.equal(
+    initialOwnerOperationSection('maintenance', ['sales', 'maintenance'], null),
+    'maintenance',
   )
 })
 
