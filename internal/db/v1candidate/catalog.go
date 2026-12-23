@@ -80,7 +80,7 @@ func readCatalogOffer(row catalogScanner) (catalog.Offer, error) {
 	return catalog.NewOffer(common, o)
 }
 func (r *CatalogReader) Available(ctx context.Context) ([]catalog.OwnedTerms, error) {
-	rows, e := r.db.QueryContext(ctx, catalogSelect+` WHERE t.sale_state='available' ORDER BY t.duration_days,t.id`)
+	rows, e := r.db.QueryContext(ctx, catalogSelect+` JOIN tariff_editor_fields e ON e.tariff_id=t.id WHERE t.sale_state='available' ORDER BY e.sort_order,t.duration_days,t.id`)
 	if e != nil {
 		return nil, e
 	}

@@ -15,6 +15,8 @@
 - Develop only in `/root/FusionOne`, the current `relewanta/FusionOne` repository. The archived FusionOne repository and other legacy checkouts are not development sources.
 - Run heavy builds and FULL QA in GitHub Actions. Use local checks only for targeted, lightweight development feedback.
 - Production runs ready, verified Docker images published by GitHub Actions. Update production only with the official `docker-compose.yml` workflow (`docker compose pull && docker compose up -d`).
+- When working directly on the production VPS, deploy locally from `/root/FusionOne` with the official Docker Compose workflow; SSH is not needed.
+- When the user requests an interface fix with a production update, the task is complete only after the frontend has actually been updated on the VPS and verified. Publishing a Docker image alone does not complete the request.
 - Automatic production backups run through the official Docker Compose backup service.
 - Keep the current production setup and rollback resources available. Do not return to the previous deployment architecture or replace the official Compose workflow.
 

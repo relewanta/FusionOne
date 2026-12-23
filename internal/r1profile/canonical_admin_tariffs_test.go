@@ -63,6 +63,7 @@ func TestCanonicalAdminTariffCRUDUsesCanonicalRowsAndPublicationFence(t *testing
 	require.Equal(t, "1", draft.Revision)
 	require.Equal(t, []string{initialSquad}, draft.SquadUUIDs)
 	require.EqualValues(t, 4, draft.IncludedDevices)
+	require.EqualValues(t, 90, draft.SortOrder)
 	list = f.request("GET", "/api/admin/tariffs", "", cookie)
 	require.Equal(t, 200, list.Code, list.Body.String())
 	require.NoError(t, json.Unmarshal(list.Body.Bytes(), &tariffs))
@@ -79,12 +80,17 @@ func TestCanonicalAdminTariffCRUDUsesCanonicalRowsAndPublicationFence(t *testing
 	require.NoError(t, json.Unmarshal(updated.Body.Bytes(), &draft))
 	require.Equal(t, "2", draft.Revision)
 	require.EqualValues(t, 5, draft.IncludedDevices)
+	require.EqualValues(t, 80, draft.SortOrder)
 	list = f.request("GET", "/api/admin/tariffs", "", cookie)
 	require.Equal(t, 200, list.Code, list.Body.String())
 	require.NoError(t, json.Unmarshal(list.Body.Bytes(), &tariffs))
 	require.Len(t, tariffs, 1)
 	require.Equal(t, "Изменено", tariffs[0].Description)
 	require.EqualValues(t, 600, tariffs[0].Price)
+	require.EqualValues(t, 80, tariffs[0].SortOrder)
+	var savedOrder int64
+	require.NoError(t, f.f.DB.QueryRow(`SELECT sort_order FROM tariff_editor_fields WHERE tariff_id=$1`, draft.ID).Scan(&savedOrder))
+	require.EqualValues(t, 80, savedOrder)
 
 	request := httptest.NewRequest(http.MethodDelete, "/api/admin/tariffs/"+draft.ID, nil)
 	request.Host = "my.example.test"

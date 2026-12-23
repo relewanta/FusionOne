@@ -140,6 +140,42 @@ func seedCanonicalMonthly(t *testing.T, f *canonicalAuthFixture, now time.Time) 
 	return offer
 }
 
+func TestCanonicalPurchaseOptionsFollowTariffEditorOrder(t *testing.T) {
+	f := newCanonicalAuthFixture(t)
+	f.cfg.Business = businessFixturePolicy()
+	started, err := NewStartup(t.Context(), f.cfg)
+	require.NoError(t, err)
+	defer started.close()
+	f.startup = started
+
+	shortID := seedCanonicalMonthly(t, f, f.now)
+	longID := uuid.NewString()
+	var policyID string
+	require.NoError(t, f.f.DB.QueryRow(`SELECT policy_id::text FROM tariffs WHERE id=$1`, shortID).Scan(&policyID))
+	_, err = f.f.DB.Exec(`INSERT INTO tariffs VALUES($1,$2,365,179000,3,'{"rate_minor":5000,"basis_seconds":2592000,"psp_minimum_minor":1,"rounding_policy":"half_up"}','RUB','available',1)`, longID, policyID)
+	require.NoError(t, err)
+	_, err = f.f.DB.Exec(`INSERT INTO tariff_editor_fields(tariff_id,display_name,sort_order) VALUES($1,'Long plan',10)`, longID)
+	require.NoError(t, err)
+
+	cookie, _ := f.mini(t, 56789)
+	w := f.request("GET", "/api/user/order-options", "", cookie)
+	require.Equal(t, 200, w.Code, w.Body.String())
+	var response struct {
+		Offers []struct {
+			ID           string `json:"id"`
+			Name         string `json:"name"`
+			DurationDays int64  `json:"duration_days"`
+			BaseMinor    int64  `json:"base_minor"`
+		} `json:"offers"`
+	}
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &response))
+	require.Len(t, response.Offers, 2)
+	require.Equal(t, []string{longID, shortID}, []string{response.Offers[0].ID, response.Offers[1].ID})
+	require.Equal(t, []string{"Long plan", "На месяц"}, []string{response.Offers[0].Name, response.Offers[1].Name})
+	require.Equal(t, []int64{365, 30}, []int64{response.Offers[0].DurationDays, response.Offers[1].DurationDays})
+	require.Equal(t, []int64{179000, 19900}, []int64{response.Offers[0].BaseMinor, response.Offers[1].BaseMinor})
+}
+
 func TestCanonicalBusinessSQLQuoteOwnershipUnknownLimitsAndRestart(t *testing.T) {
 	f := newCanonicalAuthFixture(t)
 	f.cfg.Business = businessFixturePolicy()

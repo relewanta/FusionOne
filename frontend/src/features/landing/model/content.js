@@ -1,3 +1,5 @@
+import { orderTariffsByAdmin } from '../../billing/model/tariffOrder.js'
+
 export const navigation = [
   { href: '#features', label: 'Возможности' },
   { href: '#pricing', label: 'Тарифы' },
@@ -20,7 +22,7 @@ export function productBrandName(value) {
 // Preserve configured order, and never invent an offer when data is unavailable.
 export function publicOffers(value, status = 'ready') {
   if (status !== 'ready' || !Array.isArray(value)) return []
-  return value.filter(
+  return orderTariffsByAdmin(value).filter(
     (plan) =>
       plan &&
       plan.id &&
