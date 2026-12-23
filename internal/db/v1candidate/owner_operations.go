@@ -14,10 +14,10 @@ import (
 // OwnerOperations reads only canonical local facts. The current-session guard
 // is shared with stop-sales; no provider/Panel call or private payload is read.
 type OwnerOperations struct {
-	reads    *OrderReads
-	sales    *SalesStore
-	ports    OwnerOperationPorts
-	readOnly bool
+	reads     *OrderReads
+	sales     *SalesStore
+	ports     OwnerOperationPorts
+	salesOnly bool
 }
 
 func NewOwnerOperations(reads *OrderReads, sales *SalesStore) (*OwnerOperations, error) {
@@ -27,14 +27,13 @@ func NewOwnerOperations(reads *OrderReads, sales *SalesStore) (*OwnerOperations,
 	return &OwnerOperations{reads: reads, sales: sales}, nil
 }
 
-// NewOwnerOperationsReadOnly binds canonical status reads while the commercial
-// business policy is intentionally absent. It never binds mutation commands or
-// order-detail reads that require business quote policy.
-func NewOwnerOperationsReadOnly(sales *SalesStore) (*OwnerOperations, error) {
+// NewOwnerSalesOperations exposes status reads and the sales command without
+// binding order commands or order-detail reads that need a commercial policy.
+func NewOwnerSalesOperations(sales *SalesStore) (*OwnerOperations, error) {
 	if sales == nil || sales.authority == nil {
 		return nil, orderdraft.ErrInvalid
 	}
-	return &OwnerOperations{sales: sales, readOnly: true}, nil
+	return &OwnerOperations{sales: sales, salesOnly: true}, nil
 }
 
 type OperationOrder struct {

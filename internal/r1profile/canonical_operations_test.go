@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/http/httptest"
 	"strconv"
 	"strings"
 	"sync"
@@ -24,6 +25,50 @@ import (
 type unavailableAttemptEvidence struct{}
 type unavailableRefundEvidence struct{}
 
+func TestClosedCanonicalOwnerSalesCapability(t *testing.T) {
+	f := newCanonicalAuthFixture(t)
+	owner, id := supportStaffSecurityFixture(t, f, "admin")
+	const path = "/api/admin/operations"
+	w := f.request(http.MethodGet, path, "", owner)
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	var view v1candidate.OperationsView
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &view))
+	require.Equal(t, 1, view.SchemaVersion)
+	require.Equal(t, []string{"sales_change"}, view.Actions)
+	require.Len(t, view.Sales, 1)
+	policy := view.Sales[0]
+	require.Equal(t, "all", policy.Scope)
+
+	send := func(mode string, cookie *http.Cookie) *httptest.ResponseRecorder {
+		body, err := json.Marshal(v1candidate.OwnerOperationCommand{
+			ID: uuid.NewString(), Action: "sales_change", Scope: "all",
+			Mode: mode, Revision: policy.Revision, Reason: "fixture_owner_sales",
+		})
+		require.NoError(t, err)
+		return f.request(http.MethodPost, path, string(body), cookie)
+	}
+	setupOnly, _ := staffSecurityFixture(t, f, "admin")
+	require.Equal(t, http.StatusForbidden, f.request(http.MethodGet, path, "", setupOnly).Code)
+	require.Equal(t, http.StatusForbidden, send("paused", setupOnly).Code)
+
+	blocked := send("open", owner)
+	require.Equal(t, http.StatusConflict, blocked.Code, blocked.Body.String())
+	require.Contains(t, blocked.Body.String(), "sales_configuration_unavailable")
+	paused := send("paused", owner)
+	require.Equal(t, http.StatusOK, paused.Code, paused.Body.String())
+	require.Contains(t, paused.Body.String(), "policy_committed")
+	var mode string
+	var revision int64
+	require.NoError(t, f.f.DB.QueryRow(`SELECT mode,revision FROM sales_policy WHERE scope='all'`).Scan(&mode, &revision))
+	require.Equal(t, "paused", mode)
+	require.Equal(t, policy.Revision+1, revision)
+
+	_, err := f.f.DB.Exec(`UPDATE admin_users SET role='moderator' WHERE id=$1`, id)
+	require.NoError(t, err)
+	require.Equal(t, http.StatusForbidden, f.request(http.MethodGet, path, "", owner).Code)
+	require.Equal(t, http.StatusForbidden, send("paused", owner).Code)
+}
+
 func TestClosedCanonicalProfileDoesNotFallBackToLegacyOperations(t *testing.T) {
 	f := newCanonicalAuthFixture(t)
 	cookie, _ := supportStaffSecurityFixture(t, f, "admin")
@@ -32,8 +77,8 @@ func TestClosedCanonicalProfileDoesNotFallBackToLegacyOperations(t *testing.T) {
 	var view v1candidate.OperationsView
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &view))
 	require.Equal(t, 1, view.SchemaVersion)
-	require.Empty(t, view.Actions, "closed profile exposes status reads only")
-	require.Len(t, view.Sales, 4)
+	require.Equal(t, []string{"sales_change"}, view.Actions)
+	require.Len(t, view.Sales, 1)
 	for _, policy := range view.Sales {
 		require.NotEqual(t, "open", policy.Mode)
 	}
@@ -73,14 +118,6 @@ func TestClosedCanonicalProfileDoesNotFallBackToLegacyOperations(t *testing.T) {
 	require.Contains(t, list.Body.String(), `"Закрытый черновик"`)
 	require.Contains(t, list.Body.String(), `"Изменённый черновик"`)
 
-	// A closed profile must not expose operation commands through this reader.
-	command := `{"command_id":"closed_sales_probe","action":"sales_change","reason":"test_closed_policy","scope":"all","mode":"open","revision":1}`
-	mutation := f.request(http.MethodPost, "/api/admin/operations", command, cookie)
-	require.Equal(t, http.StatusServiceUnavailable, mutation.Code, mutation.Body.String())
-	require.Contains(t, mutation.Body.String(), `"error":"canonical_operation_commands_unavailable"`)
-	var open int
-	require.NoError(t, f.f.DB.QueryRow(`SELECT count(*) FROM sales_policy WHERE mode='open'`).Scan(&open))
-	require.Zero(t, open, "read-only closed-profile handler cannot open sales")
 }
 
 func (unavailableAttemptEvidence) ResolveAttemptEvidence(context.Context, v1candidate.AttemptRecord, string) (v1candidate.AttemptResolutionEvidence, error) {

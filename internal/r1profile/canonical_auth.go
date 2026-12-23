@@ -374,9 +374,8 @@ func (s *CanonicalIngress) Handler() http.Handler {
 	routes.HandleFunc("POST /api/admin/mfa/recovery/start", s.admin.HandleOwnerMFARecoveryStart)
 	routes.HandleFunc("POST /api/admin/mfa/recovery/complete", s.admin.HandleOwnerMFARecoveryComplete)
 	routes.HandleFunc("GET /api/admin/me", s.adminMe)
-	// Canonical operations reads remain available with sales closed. The
-	// read-only owner port is bound independently of R1_BUSINESS_POLICY; in a
-	// configured business profile bindBusiness replaces it with the full port.
+	// Sales administration is bound independently of the commercial profile.
+	// Activating sales still requires the configured resume authority.
 	routes.HandleFunc("GET /api/admin/operations", s.businessStaff(s.admin.HandleOperations))
 	routes.HandleFunc("POST /api/admin/operations", s.businessStaff(s.admin.HandleOperations))
 	routes.HandleFunc("GET /api/admin/logs", s.staffRequest(s.admin.HandleFullLogs, true))

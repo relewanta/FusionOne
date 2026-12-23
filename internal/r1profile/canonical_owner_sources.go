@@ -22,23 +22,6 @@ type canonicalOwnerGrantPermit struct {
 	used      uint32
 }
 
-// canonicalReadOnlyOwnerOperations exposes the existing R1 operations view in
-// a closed commercial profile without advertising the command interface.
-type canonicalReadOnlyOwnerOperations struct {
-	reader admin.OwnerOperationsReader
-}
-
-func (o canonicalReadOnlyOwnerOperations) Read(ctx context.Context, owner string, limit int) (v1candidate.OperationsView, error) {
-	view, err := o.reader.Read(ctx, owner, limit)
-	if err != nil {
-		return view, err
-	}
-	// This profile binds only the read interface. Do not advertise action names
-	// that the corresponding POST handler cannot execute.
-	view.Actions = []string{}
-	return view, nil
-}
-
 // Fill the request-local permit only after the current staff session and the
 // recipient's published consent have passed in the source transaction.
 type canonicalOwnerSourceAuthority struct{}
@@ -111,11 +94,11 @@ func (s *CanonicalIngress) bindOwnerSources() error {
 	if err != nil {
 		return err
 	}
-	operations, err := v1candidate.NewOwnerOperationsReadOnly(sales)
+	operations, err := v1candidate.NewOwnerSalesOperations(sales)
 	if err != nil {
 		return err
 	}
-	s.admin, err = s.admin.WithR1Operations(canonicalReadOnlyOwnerOperations{reader: operations})
+	s.admin, err = s.admin.WithR1Operations(operations)
 	return err
 }
 

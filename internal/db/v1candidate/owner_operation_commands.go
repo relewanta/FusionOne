@@ -28,7 +28,7 @@ type OwnerOperationPorts struct {
 }
 
 func (s *OwnerOperations) WithCommands(p OwnerOperationPorts) (*OwnerOperations, error) {
-	if s == nil || s.reads == nil || s.readOnly || (p.Resolver != nil && p.Resolver.journal.drafts != s.reads.drafts) || (p.Refunds != nil && p.Refunds.journal.drafts != s.reads.drafts) || (p.RefundRequestsOnly && p.Refunds == nil) || (p.Credentials != nil && p.Credentials.q.periods != s.reads.a) || (p.Counter != nil && p.Credentials == nil) {
+	if s == nil || s.reads == nil || s.salesOnly || (p.Resolver != nil && p.Resolver.journal.drafts != s.reads.drafts) || (p.Refunds != nil && p.Refunds.journal.drafts != s.reads.drafts) || (p.RefundRequestsOnly && p.Refunds == nil) || (p.Credentials != nil && p.Credentials.q.periods != s.reads.a) || (p.Counter != nil && p.Credentials == nil) {
 		return nil, orderdraft.ErrInvalid
 	}
 	if p.RefundBenefits != nil && p.RefundBenefits.a != s.reads.a {
@@ -74,7 +74,7 @@ type OwnerOperationResult struct {
 }
 
 func (s *OwnerOperations) actions() []string {
-	if s.readOnly {
+	if s.salesOnly {
 		return []string{"sales_change"}
 	}
 	out := []string{"retry_paid", "retry_projection", "sales_change"}

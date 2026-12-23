@@ -227,7 +227,7 @@ func (s *CanonicalIngress) bindBusiness(ctx context.Context, c *BusinessConfig) 
 	s.orders = reads
 	s.quoteConfigured = quoteConfigured
 	if !configured {
-		return nil // Keep the existing read-only canonical owner operations port.
+		return nil // Keep the canonical owner operations port with only sales commands.
 	}
 	sales, err := v1candidate.NewSalesStore(s.security.DB(), s.c.Now, canonicalTestSalesAuthority{policy: c, native: s.nativeFeed && quotes.PaymentsBound(), config: s.c.Config})
 	if err != nil {
