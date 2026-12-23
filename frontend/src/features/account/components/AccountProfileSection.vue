@@ -87,7 +87,6 @@
         :user-id="String(profile.user.id || '')"
         :r1="r1"
         @changed="$emit('refresh')"
-        @orders="$emit('billing')"
       />
     </section>
 

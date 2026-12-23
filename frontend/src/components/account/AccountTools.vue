@@ -1,9 +1,35 @@
 <template>
   <section class="account-tools" aria-label="Платежи и безопасность">
-    <div v-if="r1" class="tools-body r1-history-link">
-      <p>История заказов и их статусы доступны в разделе покупок.</p>
-      <button type="button" @click="$emit('orders')">Открыть покупки</button>
-    </div>
+    <AnimatedDisclosure
+      v-if="r1"
+      v-model="orderHistoryExpanded"
+      card
+      icon="receipt"
+      title="История покупок"
+      subtitle="Счета, покупки и их статусы"
+    >
+      <div class="tools-body">
+        <p v-if="ordersLoading" role="status">Загружаем покупки…</p>
+        <p v-else-if="ordersError" role="alert">
+          {{ ordersError }} <button @click="loadOrders">Повторить</button>
+        </p>
+        <p v-else-if="!orders.length">Покупок пока нет.</p>
+        <ol v-else>
+          <li v-for="order in orders" :key="order.id" class="purchase-order">
+            <div class="payment-line">
+              <strong>{{ order.label || orderKindLabel(order) }}</strong>
+              <span class="payment-status">{{ orderStatusLabel(order) }}</span>
+            </div>
+            <p class="payment-description">
+              <span>{{ dateTime(order.created_at) }}</span>
+              <span class="payment-amount">{{
+                minorMoney(order.amount_minor)
+              }}</span>
+            </p>
+          </li>
+        </ol>
+      </div>
+    </AnimatedDisclosure>
     <AnimatedDisclosure
       v-if="!r1"
       v-model="historyExpanded"
@@ -98,12 +124,19 @@
 import { ref, watch } from 'vue'
 import { userApi } from '@/api'
 import AnimatedDisclosure from '@/miniapp/components/AnimatedDisclosure.vue'
+import {
+  minorMoney,
+  orderStatusLabel,
+} from '@/features/billing/model/r1Checkout'
+import { formatDateTime } from '@/shared/lib/format'
 const props = defineProps({
   userId: { type: String, default: '' },
   r1: Boolean,
 })
 const historyExpanded = ref(false)
+const orderHistoryExpanded = ref(false)
 let historyGeneration = 0
+let orderGeneration = 0
 watch(
   () => props.userId,
   () => {
@@ -112,12 +145,18 @@ watch(
     loaded.value = false
     historyError.value = ''
     loading.value = false
+    orderGeneration++
+    orders.value = []
+    ordersLoaded.value = false
+    ordersError.value = ''
+    ordersLoading.value = false
+    orderHistoryExpanded.value = false
     confirmed.value = false
     rotationMessage.value = ''
     historyExpanded.value = false
   },
 )
-const emit = defineEmits(['changed', 'orders'])
+const emit = defineEmits(['changed'])
 const loading = ref(false),
   historyError = ref(''),
   payments = ref([]),
@@ -125,6 +164,42 @@ const loading = ref(false),
   confirmed = ref(false),
   rotating = ref(false),
   rotationMessage = ref('')
+const orders = ref([]),
+  ordersLoaded = ref(false),
+  ordersLoading = ref(false),
+  ordersError = ref('')
+const dateTime = formatDateTime
+function orderKindLabel(order) {
+  return (
+    {
+      ordinary_period: 'Подписка',
+      device_extension: 'Дополнительное место',
+      bypass_pack: 'Обходной трафик',
+    }[order?.kind] || 'Покупка'
+  )
+}
+async function loadOrders() {
+  if (ordersLoading.value) return
+  const generation = ++orderGeneration
+  const owner = props.userId
+  ordersLoading.value = true
+  ordersError.value = ''
+  try {
+    const { data } = await userApi.getOrders()
+    if (generation !== orderGeneration || owner !== props.userId) return
+    if (!Array.isArray(data)) throw new Error('Не удалось загрузить покупки')
+    orders.value = data
+    ordersLoaded.value = true
+  } catch (e) {
+    if (generation === orderGeneration && owner === props.userId)
+      ordersError.value = e.message
+  } finally {
+    if (generation === orderGeneration) ordersLoading.value = false
+  }
+}
+watch(orderHistoryExpanded, (open) => {
+  if (open && !ordersLoaded.value) loadOrders()
+})
 const money = (v) =>
   new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(Number(v))
 const status = (v) =>
@@ -283,12 +358,14 @@ small {
   border-radius: 0;
   background: transparent;
 }
-.tools-body .payment-item {
+.tools-body .payment-item,
+.tools-body .purchase-order {
   padding: 16px 2px;
   border-bottom: 1px solid var(--m-line, #dfe1e3);
   background: transparent;
 }
-.tools-body .payment-item:last-child {
+.tools-body .payment-item:last-child,
+.tools-body .purchase-order:last-child {
   border-bottom: 0;
 }
 .payment-line strong {
