@@ -22,7 +22,7 @@ test('Axios payment-case response uses its data envelope and never treats failur
  assert.equal(paymentCasePage({data:page}),page)
  assert.throws(()=>paymentCasePage(page),/invalid_payment_cases_response/)
  const component=readFileSync(new URL('../../src/components/admin/R1PaymentCaseNotice.vue',import.meta.url),'utf8')
-	assert.match(component,/paymentCasePage\(await api\.get\(/)
+	assert.match(component,/paymentCasePage\(\s*await api\.get\(/)
 	assert.match(component,/catch\s*\{[\s\S]*?error\.value\s*=\s*'Не удалось загрузить/)
 	assert.match(component,/v-if="!cases\.length && !error"/)
 })
