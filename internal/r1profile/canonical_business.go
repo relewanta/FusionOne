@@ -210,6 +210,7 @@ func (s *CanonicalIngress) bindBusiness(ctx context.Context, c *BusinessConfig) 
 	}
 	h.SetR1Orders(reads)
 	h.SetR1PurchaseQuotes(quotes)
+	h.SetR1PaymentCheck(s.paymentCheck)
 	// The allocator owns one registry. Preserve it when adding checkout to
 	// the ingress during startup.
 	if s.devices == nil {

@@ -8,6 +8,7 @@ import {
   orderStatusLabel,
   minorMoney,
   ownedOrder,
+  isUnresolvedOrder,
   purchaseQuantityMaximum,
 } from '../../src/features/billing/model/r1Checkout.js'
 import { formatDateTime } from '../../src/shared/lib/format.js'
@@ -40,6 +41,10 @@ function fixture(overrides = {}) {
       options: async () => options(),
       history: async () => [],
       read: async () => quote(),
+      check: async (orderID) => {
+        calls.push({ check: orderID })
+        return api.read(orderID)
+      },
       quote: async (s) => {
         calls.push(s)
         return quote()
@@ -150,6 +155,17 @@ test('unknown/creating/paid/scheduled never opens second invoice', async () => {
       assert.equal(await f.c.newPurchase(), false)
   }
 })
+test('locally expired order remains blocking while provider attempt is pending', async () => {
+  const oldOrder = quote({ status: 'expired', attempt_state: 'pending' })
+  const f = fixture({ history: async () => [oldOrder] })
+  await f.c.load()
+  assert.equal(isUnresolvedOrder(f.state.order), true)
+  assert.equal(await f.c.newPurchase(), false)
+  assert.equal(
+    orderStatusLabel(f.state.order),
+    'У провайдера ещё ожидается оплата',
+  )
+})
 test('parallel confirmation single open; pending resume uses existing HTTPS URL', async () => {
   const f = fixture()
   await f.c.load()
@@ -224,6 +240,39 @@ test('lost checkout reply with a saved pending invoice shows its real status', a
   assert.equal(resumeURL(f.state.order), pending.payment_url)
   assert.equal(orderStatusLabel(f.state.order), 'Ожидает оплату')
 })
+test('manual payment refresh performs provider check before showing the saved order state', async () => {
+  let checks = 0
+  const pending = quote({
+    status: 'pending',
+    allowed_actions: ['view', 'resume', 'resolve'],
+    payment_url: 'https://pay.example.test/saved',
+  })
+  const f = fixture({
+    check: async () => {
+      checks++
+      return pending
+    },
+  })
+  await f.c.load()
+  await f.c.select({ kind: 'ordinary_period', product_ref: id, quantity: 3 })
+  assert.equal(await f.c.refresh(), true)
+  assert.equal(checks, 1)
+  assert.equal(f.state.order.status, 'pending')
+})
+test('failed provider check explains that the invoice remains unchanged', async () => {
+  const f = fixture({
+    check: async () => {
+      throw Object.assign(new Error('payment check unavailable'), {
+        code: 'payment_check_unavailable',
+      })
+    },
+  })
+  await f.c.load()
+  await f.c.select({ kind: 'ordinary_period', product_ref: id, quantity: 3 })
+  assert.equal(await f.c.refresh(), false)
+  assert.match(f.state.error, /Счёт не изменён/)
+  assert.match(f.state.error, /Повторите проверку позже/)
+})
 test('verified email prerequisite is actionable and safely requires a fresh draft', async () => {
   let opens = 0
   const f = fixture({
@@ -246,6 +295,21 @@ test('verified email prerequisite is actionable and safely requires a fresh draf
   assert.equal(f.state.order, null)
   assert.equal(opens, 1, 'a fresh quote does not create a provider invoice')
 })
+test('active payment conflict explains that the existing provider invoice must resolve first', async () => {
+  const f = fixture({
+    open: async () => {
+      throw Object.assign(new Error('active purchase requires resolution'), {
+        code: 'active_purchase_requires_resolution',
+      })
+    },
+  })
+  await f.c.load()
+  await f.c.select({ kind: 'ordinary_period', product_ref: id, quantity: 3 })
+  await f.c.pay()
+  assert.match(f.state.error, /провайдер ещё не закрыл/)
+  assert.match(f.state.error, /Новый счёт пока создать нельзя/)
+  assert.equal(f.state.order.status, 'draft')
+})
 test('provider minimum rejection explains why an add-on quote cannot be created', async () => {
   const f = fixture({
     quote: async () => {
@@ -261,6 +325,10 @@ test('provider minimum rejection explains why an add-on quote cannot be created'
 })
 test('order history uses a clear label for unresolved financial states', () => {
   assert.equal(orderStatusLabel(quote({ status: 'pending' })), 'Ожидает оплату')
+  assert.equal(
+    orderStatusLabel(quote({ status: 'expired', attempt_state: 'pending' })),
+    'У провайдера ещё ожидается оплата',
+  )
   assert.equal(
     orderStatusLabel(quote({ status: 'unknown' })),
     'Результат уточняется — не оплачивайте повторно',

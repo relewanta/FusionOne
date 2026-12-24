@@ -8,6 +8,7 @@ const unresolved = new Set([
   'paid',
   'access_pending',
 ])
+const activeAttempts = new Set(['creating', 'unknown', 'pending'])
 const states = new Set([
   'draft',
   ...unresolved,
@@ -42,6 +43,13 @@ export function ownedOrder(value, owner) {
     !Array.isArray(value.allowed_actions)
   )
     fail()
+  if (
+    value.attempt_state !== undefined &&
+    !['creating', 'unknown', 'pending', 'terminal'].includes(
+      value.attempt_state,
+    )
+  )
+    fail()
   for (const interval of [
     value.allocation,
     value.purchased?.quoted_start && {
@@ -66,6 +74,12 @@ export function ownedOrder(value, owner) {
   )
     fail()
   return value
+}
+export function isUnresolvedOrder(order) {
+  return (
+    unresolved.has(order?.status) ||
+    (order?.status === 'expired' && activeAttempts.has(order?.attempt_state))
+  )
 }
 export function canPay(order, uncertain = false) {
   return (
@@ -116,6 +130,13 @@ export function orderMessage(order) {
 }
 
 export function orderStatusLabel(order) {
+  if (order?.status === 'expired' && order?.attempt_state === 'pending')
+    return 'У провайдера ещё ожидается оплата'
+  if (
+    order?.status === 'resolution_required' &&
+    activeAttempts.has(order?.attempt_state)
+  )
+    return 'Не оплачивайте: проверяем счёт у провайдера'
   const labels = {
     draft: 'Черновик',
     creating: 'Создаём счёт',
@@ -167,13 +188,20 @@ export function createR1Checkout(api, state) {
     } catch (err) {
       if (current(version)) {
         state.error =
-          err?.code === 'below_psp_minimum'
-            ? 'Стоимость допместа за оставшийся срок ниже минимальной суммы счёта Platega (1 ₽). Текущие условия подписки не позволяют выставить этот счёт.'
-            : err?.code === 'verified_email_required'
-              ? 'Для счёта Platega нужен подтверждённый email. Привяжите его в Профиле, затем выберите новую покупку. Счёт не создан, списания не было.'
-              : err?.code === 'payment_not_sent'
-                ? 'Этот заказ не отправлялся в Platega. Выберите новую покупку, чтобы безопасно повторить попытку.'
-                : message
+          err?.code === 'active_purchase_requires_resolution'
+            ? 'У вас уже есть счёт, который провайдер ещё не закрыл. Новый счёт пока создать нельзя. Проверьте статус существующего счёта или дождитесь его закрытия.'
+            : err?.code === 'payment_unavailable' ||
+                err?.code === 'payment_check_unavailable'
+              ? 'Не удалось проверить оплату. Счёт не изменён. Повторите проверку позже.'
+              : err?.code === 'payment_check_rate_limited'
+                ? 'Слишком часто проверяем оплату. Подождите немного и повторите.'
+                : err?.code === 'below_psp_minimum'
+                  ? 'Стоимость допместа за оставшийся срок ниже минимальной суммы счёта Platega (1 ₽). Текущие условия подписки не позволяют выставить этот счёт.'
+                  : err?.code === 'verified_email_required'
+                    ? 'Для счёта Platega нужен подтверждённый email. Привяжите его в Профиле, затем выберите новую покупку. Счёт не создан, списания не было.'
+                    : err?.code === 'payment_not_sent'
+                      ? 'Этот заказ не отправлялся в Platega. Выберите новую покупку, чтобы безопасно повторить попытку.'
+                      : message
       }
       return false
     } finally {
@@ -240,13 +268,12 @@ export function createR1Checkout(api, state) {
       const orders = history.map((o) => ownedOrder(o, owner))
       state.options = options
       state.history = orders
-      if (!state.order)
-        state.order = orders.find((o) => unresolved.has(o.status)) || null
+      if (!state.order) state.order = orders.find(isUnresolvedOrder) || null
     })
   }
   async function select(selection, grant = '') {
     return operation(async (v) => {
-      if (state.uncertain || unresolved.has(state.order?.status))
+      if (state.uncertain || isUnresolvedOrder(state.order))
         throw new Error('resolve_existing_order')
       const value = await api.quote(
         {
@@ -264,7 +291,7 @@ export function createR1Checkout(api, state) {
   async function refresh(id = state.order?.id) {
     return operation(async (v) => {
       if (id) {
-        const value = await api.read(id)
+        const value = api.check ? await api.check(id) : await api.read(id)
         if (current(v)) accept(value, v)
       }
     })
@@ -302,7 +329,7 @@ export function createR1Checkout(api, state) {
     })
   }
   async function newPurchase() {
-    if (state.busy || state.uncertain || unresolved.has(state.order?.status))
+    if (state.busy || state.uncertain || isUnresolvedOrder(state.order))
       return false
     return operation(async (v) => {
       const options = await api.options()

@@ -104,6 +104,8 @@ func main() {
 			err = r1profile.UpgradeCanonicalOwnerMFARecoveryACL(ctx, os.Getenv("MIGRATION_DATABASE_URL"), os.Getenv("DATABASE_URL"))
 		case "r1-business-settings-upgrade":
 			err = r1profile.UpgradeCanonicalBusinessSettings(ctx, os.Getenv("MIGRATION_DATABASE_URL"))
+		case "r1-active-payment-attempt-fence-upgrade":
+			err = r1profile.UpgradeCanonicalActivePaymentAttemptFence(ctx, os.Getenv("MIGRATION_DATABASE_URL"), os.Getenv("DATABASE_URL"))
 		case "r1-owner-init":
 			err = r1profile.BootstrapCanonicalOwner(ctx, os.Getenv("MIGRATION_DATABASE_URL"), os.Getenv("ADMIN_LOGIN"), os.Getenv("ADMIN_PASSWORD"))
 		case "r1-restore":

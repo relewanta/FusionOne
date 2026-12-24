@@ -51,6 +51,12 @@ func (s *PurchaseQuotes) Open(ctx context.Context, owner, id, hash string) (orde
 	provider, merchant := s.checkout.provider.Scope()
 	attempt := uuid.NewSHA1(uuid.NameSpaceOID, []byte("r1:first-public-checkout:"+id)).String()
 	_, err = s.checkout.Open(ctx, AttemptCommand{ID: attempt, OrderID: id, OwnerID: owner, SnapshotHash: hash, Provider: provider, Merchant: merchant})
+	if errors.Is(err, ErrActivePurchase) {
+		active, activeErr := s.checkout.journal.ActiveForOwner(ctx, owner)
+		if activeErr == nil && active.SnapshotHash == hash {
+			return s.reads.Read(ctx, owner, active.OrderID)
+		}
+	}
 	if err != nil && !errors.Is(err, ErrAttemptResolution) {
 		return orderdto.ReadView{}, err
 	}

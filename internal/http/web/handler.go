@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -34,6 +35,7 @@ type Handler struct {
 	r1Sessions     service.RestoreOTPSource
 	r1OTP          RestoreOTPPort
 	r1Quotes       *v1candidate.PurchaseQuotes
+	r1PaymentCheck func(context.Context, string, string) error
 	r1Sales        *v1candidate.SalesStore
 	r1Devices      *v1candidate.DeviceAdmissionStore
 	r1Orders       *v1candidate.OrderReads

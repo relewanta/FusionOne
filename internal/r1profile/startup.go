@@ -1008,6 +1008,35 @@ func UpgradeCanonicalBusinessSettings(ctx context.Context, dsn string) error {
 	return nil
 }
 
+func UpgradeCanonicalActivePaymentAttemptFence(ctx context.Context, migrationDSN, runtimeDSN string) error {
+	role, err := postgresRole(runtimeDSN)
+	if err != nil {
+		return ErrStartup
+	}
+	db, err := openPrimary(ctx, migrationDSN)
+	if err != nil {
+		return ErrStartup
+	}
+	defer db.Close()
+	runtimeDB, err := openPrimary(ctx, runtimeDSN)
+	if err != nil {
+		return ErrStartup
+	}
+	defer runtimeDB.Close()
+	var migrationTarget, runtimeTarget string
+	query := `SELECT current_database()||'@'||COALESCE(inet_server_addr()::text,'')||':'||inet_server_port()`
+	if err = db.QueryRowContext(ctx, query).Scan(&migrationTarget); err != nil {
+		return ErrStartup
+	}
+	if err = runtimeDB.QueryRowContext(ctx, query).Scan(&runtimeTarget); err != nil || migrationTarget != runtimeTarget {
+		return ErrStartup
+	}
+	if v1candidate.UpgradeActivePaymentAttemptFence(ctx, db, role) != nil {
+		return ErrStartup
+	}
+	return nil
+}
+
 func UpgradeCanonicalTariffDeviceIndependence(ctx context.Context, migrationDSN, runtimeDSN string) error {
 	role, err := postgresRole(runtimeDSN)
 	if err != nil {

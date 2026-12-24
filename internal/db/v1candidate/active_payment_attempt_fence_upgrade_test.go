@@ -1,0 +1,78 @@
+package v1candidate
+
+import (
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+	"remnawave-fusion/internal/testutil"
+)
+
+func TestActivePaymentAttemptFenceUpgradeIsHeldAndIdempotent(t *testing.T) {
+	f := testutil.R1PaidDevices(t, InstallFresh)
+	ctx := t.Context()
+	var role string
+	require.NoError(t, f.DB.QueryRow(`SELECT current_user`).Scan(&role))
+	sales, err := NewSalesStore(f.DB, time.Now, nil)
+	require.NoError(t, err)
+	_, err = sales.BeginRestore(ctx)
+	require.NoError(t, err)
+	_, err = f.DB.Exec(`DROP INDEX one_active_attempt_per_user`)
+	require.NoError(t, err)
+	catalog, err := catalogHash(ctx, f.DB)
+	require.NoError(t, err)
+	_, err = f.DB.Exec(`UPDATE schema_fingerprint SET source_hash=$1,catalog_hash=$2 WHERE singleton`, preActivePaymentAttemptFenceFingerprint(), catalog)
+	require.NoError(t, err)
+	require.Error(t, VerifyCurrent(ctx, f.DB), "an old schema without the unique fence must not pass runtime verification")
+
+	_, err = f.DB.Exec(`UPDATE sales_policy SET mode='open',revision=revision+1 WHERE scope='all'`)
+	require.NoError(t, err)
+	require.Error(t, UpgradeActivePaymentAttemptFence(ctx, f.DB, role))
+	_, err = f.DB.Exec(`UPDATE sales_policy SET mode='recovery_hold',revision=revision+1 WHERE scope='all'`)
+	require.NoError(t, err)
+
+	require.NoError(t, UpgradeActivePaymentAttemptFence(ctx, f.DB, role))
+	require.NoError(t, UpgradeActivePaymentAttemptFence(ctx, f.DB, role))
+	require.NoError(t, VerifyCurrent(ctx, f.DB))
+	var present bool
+	require.NoError(t, f.DB.QueryRow(`SELECT EXISTS(SELECT 1 FROM pg_indexes WHERE schemaname='public' AND indexname='one_active_attempt_per_user')`).Scan(&present))
+	require.True(t, present)
+}
+
+func TestActivePaymentAttemptFenceUpgradePreservesLegacyDuplicatesForResolution(t *testing.T) {
+	db, drafts, journal, first, _ := attemptFixtureSQL(t)
+	ctx := t.Context()
+	saved, err := drafts.Read(ctx, first.OrderID, userA)
+	require.NoError(t, err)
+	snapshot := saved.Quote.Snapshot()
+	second, err := drafts.CreateOrdinary(ctx, DraftCommand{
+		ID: id(42), OwnerID: userA, OfferID: snapshot.Terms.OfferID,
+		SelectedTermsHash: snapshot.TermsHash, Channel: "web", Devices: snapshot.Devices + 1,
+	})
+	require.NoError(t, err)
+	_, err = journal.Claim(ctx, first)
+	require.NoError(t, err)
+	_, err = db.Exec(`DROP INDEX one_active_attempt_per_user`)
+	require.NoError(t, err)
+	_, err = db.Exec(`INSERT INTO payment_attempts(id,order_id,user_id,provider,merchant,state,recovery_context)
+	 SELECT $1,$2,user_id,provider,merchant,'unknown',jsonb_set(recovery_context,'{order_id}',to_jsonb($2::text),true)
+	 FROM payment_attempts WHERE id=$3`, id(43), second.ID, first.ID)
+	require.NoError(t, err)
+	sales, err := NewSalesStore(db, time.Now, nil)
+	require.NoError(t, err)
+	_, err = sales.BeginRestore(ctx)
+	require.NoError(t, err)
+	catalog, err := catalogHash(ctx, db)
+	require.NoError(t, err)
+	_, err = db.Exec(`UPDATE schema_fingerprint SET source_hash=$1,catalog_hash=$2 WHERE singleton`, preActivePaymentAttemptFenceFingerprint(), catalog)
+	require.NoError(t, err)
+	var role string
+	require.NoError(t, db.QueryRow(`SELECT current_user`).Scan(&role))
+	require.Error(t, UpgradeActivePaymentAttemptFence(ctx, db, role), "the migration must not guess which old provider invoice is safe to keep")
+	var active int
+	require.NoError(t, db.QueryRow(`SELECT count(*) FROM payment_attempts WHERE user_id=$1 AND state IN ('creating','unknown','pending')`, userA).Scan(&active))
+	require.Equal(t, 2, active, "both historical invoices remain intact for explicit resolution")
+	var present bool
+	require.NoError(t, db.QueryRow(`SELECT EXISTS(SELECT 1 FROM pg_indexes WHERE schemaname='public' AND indexname='one_active_attempt_per_user')`).Scan(&present))
+	require.False(t, present, "failed migration must roll back without installing a partial fence")
+}

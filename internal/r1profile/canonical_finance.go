@@ -30,12 +30,6 @@ func (s *CanonicalIngress) bindFinance(ctx context.Context, j *v1candidate.Attem
 	if err != nil {
 		return ErrStartup
 	}
-	if c == nil {
-		return nil
-	}
-	if c.Poll.RunBudget > 15*time.Second {
-		return ErrStartup
-	}
 	timing := func(ctx context.Context, status payment.ExactStatus) (v1candidate.ServerPaidTime, error) {
 		at, ref, err := provider.SimulatedPaidTime(ctx, status)
 		if err != nil {
@@ -46,6 +40,15 @@ func (s *CanonicalIngress) bindFinance(ctx context.Context, j *v1candidate.Attem
 			return v1candidate.ServerPaidTime{}, err
 		}
 		return v1candidate.ServerPaidTime{Provider: "platega", Merchant: merchant, Transaction: transaction, Reference: ref, PaidAt: at, Known: true}, nil
+	}
+	s.paymentCheck = func(ctx context.Context, owner, orderID string) error {
+		return money.CheckOrder(ctx, orderID, owner, provider, timing)
+	}
+	if c == nil {
+		return nil
+	}
+	if c.Poll.RunBudget > 15*time.Second {
+		return ErrStartup
 	}
 	poll, err := v1candidate.VerifiedPaymentPoll(money, provider, timing)
 	if err != nil {

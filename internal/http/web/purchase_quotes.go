@@ -19,6 +19,9 @@ import (
 
 func (h *Handler) SetR1PurchaseQuotes(s *v1candidate.PurchaseQuotes) { h.r1Quotes = s }
 func (h *Handler) SetR1Sales(s *v1candidate.SalesStore)              { h.r1Sales = s }
+func (h *Handler) SetR1PaymentCheck(check func(context.Context, string, string) error) {
+	h.r1PaymentCheck = check
+}
 
 func (h *Handler) PurchaseAvailable(ctx context.Context) (bool, error) {
 	if h == nil || h.r1Sales == nil || h.r1Quotes == nil || !h.r1Quotes.PaymentsBound() {
@@ -189,6 +192,36 @@ func (h *Handler) HandleR1OrderPay(w http.ResponseWriter, r *http.Request) {
 		}
 		status, code := orderPayError(err)
 		respondOrderError(w, status, code)
+		return
+	}
+	httputil.RespondJSON(w, 200, view)
+}
+
+func (h *Handler) HandleR1OrderCheckPayment(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store, private")
+	owner, err := h.resolveUserID(r.Context(), middleware.GetUserClaims(r.Context()))
+	if err != nil {
+		respondOrderError(w, 401, "session_unavailable")
+		return
+	}
+	if h.r1PaymentCheck == nil || h.r1Orders == nil {
+		respondOrderError(w, 503, "payment_check_unavailable")
+		return
+	}
+	if h.state != nil && !h.state.IncrementRateLimitContext(r.Context(), "payment-check:"+owner.String(), 10, time.Minute) {
+		respondOrderError(w, 429, "payment_check_rate_limited")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+	defer cancel()
+	ctx = actor.WithContext(ctx, actor.Principal{Kind: actor.User, Channel: actor.HTTP, ID: owner.String()})
+	if err = h.r1PaymentCheck(ctx, owner.String(), r.PathValue("id")); err != nil {
+		respondOrderError(w, 503, "payment_check_unavailable")
+		return
+	}
+	view, err := h.r1Orders.Read(ctx, owner.String(), r.PathValue("id"))
+	if err != nil {
+		orderReadError(w, err)
 		return
 	}
 	httputil.RespondJSON(w, 200, view)

@@ -7,6 +7,7 @@ export function useR1Checkout(channel, state, api = userApi) {
       options: async () => (await api.getOrderOptions()).data,
       history: async () => (await api.getOrders()).data,
       read: async (id) => (await api.getOrder(id)).data,
+      check: async (id) => (await api.checkOrderPayment(id)).data,
       quote: async (selection, grant) =>
         (await api.quoteOrder(selection, channel(), grant)).data,
       preview: async (selection, grant) =>

@@ -77,6 +77,20 @@ func TestDraftSQLFrozenReplayAndNewSelection(t *testing.T) {
 	require.Zero(t, attempts)
 	require.Zero(t, events)
 }
+
+func TestDraftSQLConcurrentEquivalentSelectionsReuseOneOrder(t *testing.T) {
+	db, _, store, command, _ := draftFixture(t)
+	first, err := store.CreateOrdinary(context.Background(), command)
+	require.NoError(t, err)
+	command.ID = id(21)
+	second, err := store.CreateOrdinary(context.Background(), command)
+	require.NoError(t, err)
+	require.Equal(t, first.ID, second.ID)
+	var count int
+	require.NoError(t, db.QueryRow(`SELECT count(*) FROM orders WHERE user_id=$1`, command.OwnerID).Scan(&count))
+	require.Equal(t, 1, count)
+}
+
 func TestDraftSQLOwnerExpiryAndAccountRevision(t *testing.T) {
 	db, _, store, c, now := draftFixture(t)
 	ctx := context.Background()

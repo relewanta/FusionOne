@@ -128,6 +128,34 @@ func TestAttemptSQLConcurrentAccountAndOrderClaim(t *testing.T) {
 	require.NoError(t, db.QueryRow(`SELECT count(*) FROM payment_attempts WHERE state IN ('creating','unknown','pending')`).Scan(&active))
 	require.Equal(t, 1, active)
 }
+
+func TestActiveAttemptFenceRejectsSecondUnresolvedAttemptAtDatabase(t *testing.T) {
+	db, drafts, journal, first, _ := attemptFixtureSQL(t)
+	ctx := context.Background()
+	saved, err := drafts.Read(ctx, first.OrderID, userA)
+	require.NoError(t, err)
+	snapshot := saved.Quote.Snapshot()
+	second, err := drafts.CreateOrdinary(ctx, DraftCommand{
+		ID: id(21), OwnerID: userA, OfferID: snapshot.Terms.OfferID,
+		SelectedTermsHash: snapshot.TermsHash, Channel: "web", Devices: snapshot.Devices + 1,
+	})
+	require.NoError(t, err)
+	_, err = journal.Claim(ctx, first)
+	require.NoError(t, err)
+	// A fresh request for identical terms resumes the active order rather than
+	// creating another draft that could later race to open a second invoice.
+	reused, err := drafts.CreateOrdinary(ctx, DraftCommand{
+		ID: id(22), OwnerID: userA, OfferID: snapshot.Terms.OfferID,
+		SelectedTermsHash: snapshot.TermsHash, Channel: "web", Devices: snapshot.Devices,
+	})
+	require.NoError(t, err)
+	require.Equal(t, first.OrderID, reused.ID)
+	_, err = db.Exec(`INSERT INTO payment_attempts(id,order_id,user_id,provider,merchant,state,recovery_context)
+	 SELECT $1,$2,user_id,provider,merchant,'creating',jsonb_set(recovery_context,'{order_id}',to_jsonb($2::text),true)
+	 FROM payment_attempts WHERE id=$3`, id(31), second.ID, first.ID)
+	require.Error(t, err)
+}
+
 func TestAttemptSQLUnknownAbandonTTLAndDefiniteRejection(t *testing.T) {
 	db, _, j, c, now := attemptFixtureSQL(t)
 	ctx := context.Background()

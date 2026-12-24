@@ -106,6 +106,52 @@ func (m *MoneyStore) RecordWebhook(ctx context.Context, e payment.AuthenticatedW
 	id, _, err := m.storeObservation(ctx, o)
 	return id, err
 }
+
+// CheckOrder performs an owner-requested authenticated provider lookup for the
+// stable first attempt belonging to an order. It never creates or replaces an
+// invoice. A missing attempt is a successful no-op so draft details remain
+// readable and the caller can still return the canonical order view.
+func (m *MoneyStore) CheckOrder(ctx context.Context, orderID, owner string, provider CheckoutTransport, timing PaidTimeResolver) error {
+	if m == nil || m.journal == nil || !validCatalogID(orderID) || !validCatalogID(owner) || provider == nil {
+		return orderdraft.ErrInvalid
+	}
+	attemptID := uuid.NewSHA1(uuid.NameSpaceOID, []byte("r1:first-public-checkout:"+orderID)).String()
+	a, err := m.journal.Read(ctx, attemptID, owner)
+	if errors.Is(err, orderdraft.ErrUnavailable) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if a.ExternalTx == "" {
+		if a.State == "terminal" {
+			return nil
+		}
+		return ErrAttemptResolution
+	}
+	scope, merchant := provider.Scope()
+	if a.Provider != scope || a.Merchant != merchant {
+		return ErrAttemptScope
+	}
+	status, err := provider.Lookup(ctx, exactAttemptContext(a), a.ExternalTx)
+	if err != nil {
+		return err
+	}
+	expected, actualMerchant, transaction, err := status.Values()
+	if err != nil || expected != exactAttemptContext(a) || actualMerchant != a.Merchant || transaction != a.ExternalTx {
+		return ErrAttemptScope
+	}
+	var paidTime ServerPaidTime
+	if status.State() == "CONFIRMED" && timing != nil {
+		paidTime, err = timing(ctx, status)
+		if err != nil {
+			paidTime = ServerPaidTime{}
+		}
+	}
+	_, err = m.RecordVerified(ctx, status, paidTime)
+	return err
+}
+
 func (m *MoneyStore) markInbox(ctx context.Context, id, state, reason string) error {
 	_, err := m.journal.drafts.db.ExecContext(ctx, `UPDATE payment_inbox SET state=$2,safe_error=$3 WHERE id=$1 AND state<>'processed'`, id, state, reason)
 	return err
@@ -207,6 +253,11 @@ func (m *MoneyStore) RecordVerified(ctx context.Context, status payment.ExactSta
 		if err != nil {
 			return err
 		}
+		var currentCreated time.Time
+		var currentKind string
+		if err = tx.QueryRowContext(ctx, `SELECT created_at,kind FROM orders WHERE user_id=$1 AND id=$2`, e.OwnerID, e.OrderID).Scan(&currentCreated, &currentKind); err != nil {
+			return err
+		}
 		out.JobState = "pending"
 		promoValid, err := consumePromo(ctx, tx, a, out.EventID, paidAt, confirmedAt, now)
 		if err != nil {
@@ -230,6 +281,54 @@ func (m *MoneyStore) RecordVerified(ctx context.Context, status payment.ExactSta
 		if orderState == "refunded" || orderState == "resolution_required" || (a.State == "terminal" && (a.ExternalTx == "" || a.ProviderStatus == "synthetic_canceled")) {
 			out.JobState = "resolution_required"
 		}
+		// A later order represents a newer user intent. A late payment for this
+		// earlier order must not silently apply after that newer order was paid.
+		// Keep the money fact and fulfillment job durable for a refund/review.
+		var newerPaid bool
+		if err = tx.QueryRowContext(ctx, `SELECT EXISTS(
+		 SELECT 1 FROM orders newer
+		 JOIN financial_events paid ON paid.order_id=newer.id AND paid.user_id=newer.user_id AND paid.kind='paid'
+		 WHERE newer.user_id=$1 AND (newer.created_at,newer.id)>($3,$2)
+		 AND COALESCE((SELECT sum(refund.amount_minor) FROM financial_events refund
+		   WHERE refund.order_id=newer.id AND refund.user_id=newer.user_id AND refund.kind='refund'),0)<paid.amount_minor
+		)`, e.OwnerID, e.OrderID, currentCreated).Scan(&newerPaid); err != nil {
+			return err
+		}
+		if newerPaid {
+			out.JobState = "resolution_required"
+		}
+		// If this late payment races a newer open invoice, exact frozen terms
+		// decide whether the older payment fulfills the intent and makes the
+		// newer invoice redundant, or needs review while leaving that invoice
+		// untouched. The account row lock held by journal.locked serializes this
+		// decision against every other payment for the owner.
+		var newerOrder, newerHash, newerKind, newerCurrency string
+		var newerAmount int64
+		if !newerPaid {
+			err = tx.QueryRowContext(ctx, `SELECT o.id,o.snapshot_hash,o.kind,o.amount_minor,o.currency
+			 FROM orders o JOIN payment_attempts p ON p.order_id=o.id AND p.user_id=o.user_id
+			 WHERE o.user_id=$1 AND (o.created_at,o.id)>($3,$2) AND p.state IN ('creating','unknown','pending')
+			 ORDER BY o.created_at,o.id LIMIT 1 FOR UPDATE OF o,p`, e.OwnerID, e.OrderID, currentCreated).
+				Scan(&newerOrder, &newerHash, &newerKind, &newerAmount, &newerCurrency)
+			if err != nil && !errors.Is(err, sql.ErrNoRows) {
+				return err
+			}
+			if err == nil {
+				if newerHash == a.SnapshotHash && newerKind == currentKind && newerAmount == e.AmountMinor && newerCurrency == e.Currency {
+					_, err = tx.ExecContext(ctx, `UPDATE orders SET status='resolution_required',allowed_actions=ARRAY['view'] WHERE id=$1 AND user_id=$2 AND status IN ('creating','unknown','pending')`, newerOrder, e.OwnerID)
+					if err != nil {
+						return err
+					}
+					body, _ := json.Marshal(map[string]string{"order_id": newerOrder, "paid_order_id": e.OrderID, "paid_event_id": out.EventID, "reason": "matching_newer_invoice_no_longer_needed"})
+					audit := uuid.NewSHA1(uuid.NameSpaceOID, []byte("r1:superseded-payment-order:"+newerOrder+":"+out.EventID)).String()
+					if _, err = tx.ExecContext(ctx, `INSERT INTO admin_audit(id,actor,reason,action,safe_diff,occurred_at) VALUES($1,'verified_platega','matching_newer_invoice_no_longer_needed','payment_order_superseded',$2,$3) ON CONFLICT(id) DO NOTHING`, audit, string(body), now); err != nil {
+						return err
+					}
+				} else {
+					out.JobState = "resolution_required"
+				}
+			}
+		}
 		_, err = tx.ExecContext(ctx, `INSERT INTO fulfillment_jobs(order_id,user_id,paid_event_id,state,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$5)`, e.OrderID, e.OwnerID, out.EventID, out.JobState, now)
 		if err != nil {
 			return err
@@ -248,7 +347,20 @@ func (m *MoneyStore) RecordVerified(ctx context.Context, status payment.ExactSta
 		if err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, `UPDATE payment_inbox SET state='processed',safe_error=NULL WHERE id=$1`, inbox)
+		if out.JobState == "resolution_required" {
+			body, _ := json.Marshal(map[string]any{
+				"order_id": e.OrderID, "paid_event_id": out.EventID,
+				"reason":      "payment_requires_refund_or_manual_resolution",
+				"responsible": "billing_support", "due_at": now.Add(24 * time.Hour).UTC(),
+			})
+			audit := uuid.NewSHA1(uuid.NameSpaceOID, []byte("r1:payment-resolution:"+out.EventID)).String()
+			if _, err = tx.ExecContext(ctx, `INSERT INTO admin_audit(id,actor,reason,action,safe_diff,occurred_at) VALUES($1,'verified_platega','payment_requires_refund_or_manual_resolution','payment_resolution_required',$2,$3) ON CONFLICT(id) DO NOTHING`, audit, string(body), now); err != nil {
+				return err
+			}
+			_, err = tx.ExecContext(ctx, `UPDATE payment_inbox SET state='resolution_required',safe_error='payment_requires_refund_or_manual_resolution' WHERE id=$1`, inbox)
+		} else {
+			_, err = tx.ExecContext(ctx, `UPDATE payment_inbox SET state='processed',safe_error=NULL WHERE id=$1`, inbox)
+		}
 		return err
 	})
 	if err != nil {
@@ -309,7 +421,7 @@ func (m *MoneyStore) recordProviderCancellation(ctx context.Context, inbox strin
 		if count, err := result.RowsAffected(); err != nil || count != 1 {
 			return ErrMoneyResolution
 		}
-		orderResult, err := tx.ExecContext(ctx, `UPDATE orders SET status='failed',allowed_actions=ARRAY['view'] WHERE id=$1 AND status='pending'`, a.OrderID)
+		orderResult, err := tx.ExecContext(ctx, `UPDATE orders SET status='cancelled',allowed_actions=ARRAY['view'] WHERE id=$1 AND status IN ('pending','resolution_required')`, a.OrderID)
 		if err != nil {
 			return err
 		}

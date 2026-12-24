@@ -187,7 +187,11 @@ func initializeCanonical(ctx context.Context, adminDSN, migrationDSN, runtimeDSN
 		// Existing migrations enforce their own catalog, ownership and sales fences.
 		if err = v1candidate.VerifyCurrent(ctx, db); err != nil {
 			if err = v1candidate.UpgradeBusinessSettings(ctx, db); err != nil {
-				return errors.New("init_incompatible_schema")
+				// The active-attempt fence is a separate predecessor migration for
+				// installations that already have business settings.
+				if err = v1candidate.UpgradeActivePaymentAttemptFence(ctx, db, "fusion_runtime"); err != nil {
+					return errors.New("init_incompatible_schema")
+				}
 			}
 		}
 	}

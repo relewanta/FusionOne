@@ -75,6 +75,7 @@ type CanonicalIngress struct {
 	legalPublisher        *v1candidate.LegalArchive
 	consentSlots          chan struct{}
 	finance               func(context.Context) error
+	paymentCheck          func(context.Context, string, string) error
 	receipts              http.Handler
 	nativeFeed            bool
 	feed                  *web.Handler
@@ -357,6 +358,7 @@ func (s *CanonicalIngress) Handler() http.Handler {
 	routes.HandleFunc("GET /api/user/conditions", s.businessUser(s.business.HandleR1Conditions))
 	routes.HandleFunc("GET /api/user/orders", s.businessUser(s.business.HandleR1Orders))
 	routes.HandleFunc("GET /api/user/orders/{id}", s.businessUser(s.business.HandleR1Order))
+	routes.HandleFunc("POST /api/user/orders/{id}/check-payment", s.businessUser(s.business.HandleR1OrderCheckPayment))
 	routes.HandleFunc("GET /api/user/payments", s.businessUser(s.paymentHistory))
 	routes.HandleFunc("GET /api/user/payments/{id}", s.businessUser(s.paymentStatus))
 	routes.HandleFunc("POST /api/user/subscription/rotate", s.businessUser(s.rotateSubscription))

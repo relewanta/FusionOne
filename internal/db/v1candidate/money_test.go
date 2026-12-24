@@ -59,6 +59,39 @@ func moneyCounts(t *testing.T, db *sql.DB) (int, int, int) {
 	return events, jobs, rights
 }
 
+func twoOrderPendingInvoiceFixture(t *testing.T, secondDevices int64) (*sql.DB, *MoneyStore, *payment.ExactPlatega, AttemptCommand, AttemptCommand, *checkoutSimulator, *time.Time) {
+	t.Helper()
+	ctx := context.Background()
+	db, checkout, journal, first, sim, _, now := checkoutFixture(t, true)
+	_, err := checkout.Open(ctx, first)
+	require.NoError(t, err)
+	money, err := NewMoneyStore(journal)
+	require.NoError(t, err)
+	provider := checkout.provider.(*payment.ExactPlatega)
+	firstAttempt, err := journal.Read(ctx, first.ID, first.OwnerID)
+	require.NoError(t, err)
+	sim.mode.Store("CANCELED")
+	canceled, err := provider.Lookup(ctx, exactAttemptContext(firstAttempt), firstAttempt.ExternalTx)
+	require.NoError(t, err)
+	_, err = money.RecordVerified(ctx, canceled, ServerPaidTime{})
+	require.NoError(t, err)
+	*now = now.Add(time.Second)
+	saved, err := journal.drafts.Read(ctx, first.OrderID, first.OwnerID)
+	require.NoError(t, err)
+	snapshot := saved.Quote.Snapshot()
+	second, err := journal.drafts.CreateOrdinary(ctx, DraftCommand{
+		ID: id(21), OwnerID: first.OwnerID, OfferID: snapshot.Terms.OfferID,
+		SelectedTermsHash: snapshot.TermsHash, Channel: "web", Devices: secondDevices,
+	})
+	require.NoError(t, err)
+	secondAttempt := AttemptCommand{ID: id(31), OrderID: second.ID, OwnerID: first.OwnerID, Provider: first.Provider, Merchant: first.Merchant, SnapshotHash: second.Quote.Hash()}
+	sim.nextTransaction = id(97)
+	sim.mode.Store("pending")
+	_, err = checkout.Open(ctx, secondAttempt)
+	require.NoError(t, err)
+	return db, money, provider, first, secondAttempt, sim, now
+}
+
 func TestMoneySQLSyntheticCancellationClosesExistingAttempt(t *testing.T) {
 	db, money, provider, command, sim, now, timing := moneyFixture(t)
 	*now = now.Add(time.Hour)
@@ -97,6 +130,108 @@ func TestMoneySQLSyntheticCancellationClosesExistingAttempt(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, result.EventID)
 	require.Equal(t, "resolution_required", result.JobState)
+}
+
+func TestMoneyUserCheckLooksUpSavedInvoiceAndNeverCreatesAnother(t *testing.T) {
+	db, money, provider, command, sim, _, timing := moneyFixture(t)
+	creates := sim.creates.Load()
+	paidTime := func(context.Context, payment.ExactStatus) (ServerPaidTime, error) { return timing, nil }
+	require.NoError(t, money.CheckOrder(t.Context(), command.OrderID, command.OwnerID, provider, paidTime))
+	require.Equal(t, creates, sim.creates.Load())
+	events, jobs, rights := moneyCounts(t, db)
+	require.Equal(t, 1, events)
+	require.Equal(t, 1, jobs)
+	require.Zero(t, rights)
+	// Rechecking the same provider transaction is safe and does not create a
+	// second paid event or fulfillment job.
+	require.NoError(t, money.CheckOrder(t.Context(), command.OrderID, command.OwnerID, provider, paidTime))
+	events, jobs, rights = moneyCounts(t, db)
+	require.Equal(t, 1, events)
+	require.Equal(t, 1, jobs)
+	require.Zero(t, rights)
+}
+
+func TestLateMatchingPaymentWinsOnceAndLeavesNewInvoiceForResolution(t *testing.T) {
+	db, money, provider, oldOrder, newOrder, sim, now := twoOrderPendingInvoiceFixture(t, 4)
+	ctx := context.Background()
+	oldAttempt, err := money.journal.Read(ctx, oldOrder.ID, oldOrder.OwnerID)
+	require.NoError(t, err)
+	newAttempt, err := money.journal.Read(ctx, newOrder.ID, newOrder.OwnerID)
+	require.NoError(t, err)
+	sim.mode.Store("confirmed")
+	oldPaid, err := provider.Lookup(ctx, exactAttemptContext(oldAttempt), oldAttempt.ExternalTx)
+	require.NoError(t, err)
+	oldTiming := ServerPaidTime{Provider: "platega", Merchant: oldOrder.Merchant, Transaction: oldAttempt.ExternalTx, Reference: "fixture_late_old_payment", PaidAt: now.Add(time.Second), Known: true}
+	result, err := money.RecordVerified(ctx, oldPaid, oldTiming)
+	require.NoError(t, err)
+	require.Equal(t, "pending", result.JobState)
+	var status string
+	require.NoError(t, db.QueryRow(`SELECT status FROM orders WHERE id=$1`, newOrder.OrderID).Scan(&status))
+	require.Equal(t, "resolution_required", status)
+
+	newPaid, err := provider.Lookup(ctx, exactAttemptContext(newAttempt), newAttempt.ExternalTx)
+	require.NoError(t, err)
+	newTiming := ServerPaidTime{Provider: "platega", Merchant: newOrder.Merchant, Transaction: newAttempt.ExternalTx, Reference: "fixture_late_new_payment", PaidAt: now.Add(2 * time.Second), Known: true}
+	result, err = money.RecordVerified(ctx, newPaid, newTiming)
+	require.NoError(t, err)
+	require.Equal(t, "resolution_required", result.JobState)
+	var pending, review, paidEvents int
+	require.NoError(t, db.QueryRow(`SELECT count(*) FILTER(WHERE state='pending'),count(*) FILTER(WHERE state='resolution_required') FROM fulfillment_jobs`).Scan(&pending, &review))
+	require.NoError(t, db.QueryRow(`SELECT count(*) FROM financial_events WHERE kind='paid'`).Scan(&paidEvents))
+	require.Equal(t, 1, pending, "the matching logical purchase gets one fulfillment")
+	require.Equal(t, 1, review, "the duplicate payment stays available for refund/review")
+	require.Equal(t, 2, paidEvents)
+	var cases int
+	require.NoError(t, db.QueryRow(`SELECT count(*) FROM payment_inbox WHERE state='resolution_required'`).Scan(&cases))
+	require.Equal(t, 1, cases)
+}
+
+func TestLatePaymentWithDifferentNewerPurchaseIsReviewAndLeavesNewInvoiceAlone(t *testing.T) {
+	db, money, provider, oldOrder, newOrder, sim, now := twoOrderPendingInvoiceFixture(t, 6)
+	ctx := context.Background()
+	oldAttempt, err := money.journal.Read(ctx, oldOrder.ID, oldOrder.OwnerID)
+	require.NoError(t, err)
+	sim.mode.Store("confirmed")
+	oldPaid, err := provider.Lookup(ctx, exactAttemptContext(oldAttempt), oldAttempt.ExternalTx)
+	require.NoError(t, err)
+	timing := ServerPaidTime{Provider: "platega", Merchant: oldOrder.Merchant, Transaction: oldAttempt.ExternalTx, Reference: "fixture_different_terms_late_payment", PaidAt: now.Add(time.Second), Known: true}
+	result, err := money.RecordVerified(ctx, oldPaid, timing)
+	require.NoError(t, err)
+	require.Equal(t, "resolution_required", result.JobState)
+	var oldStatus, newStatus string
+	require.NoError(t, db.QueryRow(`SELECT status FROM orders WHERE id=$1`, oldOrder.OrderID).Scan(&oldStatus))
+	require.NoError(t, db.QueryRow(`SELECT status FROM orders WHERE id=$1`, newOrder.OrderID).Scan(&newStatus))
+	require.Equal(t, "resolution_required", oldStatus)
+	require.Equal(t, "pending", newStatus, "the newer invoice remains untouched")
+	var state string
+	require.NoError(t, db.QueryRow(`SELECT state FROM fulfillment_jobs WHERE order_id=$1`, oldOrder.OrderID).Scan(&state))
+	require.Equal(t, "resolution_required", state)
+}
+
+func TestOlderPaymentAfterNewerPaidOrderIsNotAppliedTwice(t *testing.T) {
+	db, money, provider, oldOrder, newOrder, sim, now := twoOrderPendingInvoiceFixture(t, 4)
+	ctx := context.Background()
+	oldAttempt, err := money.journal.Read(ctx, oldOrder.ID, oldOrder.OwnerID)
+	require.NoError(t, err)
+	newAttempt, err := money.journal.Read(ctx, newOrder.ID, newOrder.OwnerID)
+	require.NoError(t, err)
+	sim.mode.Store("confirmed")
+	newPaid, err := provider.Lookup(ctx, exactAttemptContext(newAttempt), newAttempt.ExternalTx)
+	require.NoError(t, err)
+	newTiming := ServerPaidTime{Provider: "platega", Merchant: newOrder.Merchant, Transaction: newAttempt.ExternalTx, Reference: "fixture_new_payment_first", PaidAt: now.Add(time.Second), Known: true}
+	result, err := money.RecordVerified(ctx, newPaid, newTiming)
+	require.NoError(t, err)
+	require.Equal(t, "pending", result.JobState)
+	oldPaid, err := provider.Lookup(ctx, exactAttemptContext(oldAttempt), oldAttempt.ExternalTx)
+	require.NoError(t, err)
+	oldTiming := ServerPaidTime{Provider: "platega", Merchant: oldOrder.Merchant, Transaction: oldAttempt.ExternalTx, Reference: "fixture_old_payment_after_new", PaidAt: now.Add(2 * time.Second), Known: true}
+	result, err = money.RecordVerified(ctx, oldPaid, oldTiming)
+	require.NoError(t, err)
+	require.Equal(t, "resolution_required", result.JobState)
+	var pending, review int
+	require.NoError(t, db.QueryRow(`SELECT count(*) FILTER(WHERE state='pending'),count(*) FILTER(WHERE state='resolution_required') FROM fulfillment_jobs`).Scan(&pending, &review))
+	require.Equal(t, 1, pending)
+	require.Equal(t, 1, review)
 }
 
 func TestMoneySQLProviderCancellationReleasesRetryAndAcceptsLateConfirmation(t *testing.T) {

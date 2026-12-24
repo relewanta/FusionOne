@@ -7,6 +7,8 @@ export const userApi = {
   getOrderOptions: () => api.get('/user/order-options'),
   getOrders: () => api.get('/user/orders'),
   getOrder: (id) => api.get(`/user/orders/${encodeURIComponent(id)}`),
+  checkOrderPayment: (id) =>
+    api.post(`/user/orders/${encodeURIComponent(id)}/check-payment`),
   quoteOrder: (selection, channel, grant = '') =>
     api.post('/user/orders/quote', selection, {
       headers: {

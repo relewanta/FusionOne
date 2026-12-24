@@ -43,6 +43,9 @@ func TestCanonicalPaymentCasesSQLOwnerOnlySafeDetails(t *testing.T) {
 			Transaction string `json:"transaction_id"`
 			Amount      int64  `json:"amount_minor"`
 			Currency    string `json:"currency"`
+			AssignedTo  string `json:"assigned_to"`
+			DueAt       string `json:"due_at"`
+			Overdue     bool   `json:"overdue"`
 		} `json:"items"`
 	}
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))
@@ -54,11 +57,18 @@ func TestCanonicalPaymentCasesSQLOwnerOnlySafeDetails(t *testing.T) {
 	require.NotEmpty(t, v.Transaction)
 	require.Positive(t, v.Amount)
 	require.Equal(t, "RUB", v.Currency)
+	require.Equal(t, "billing_support", v.AssignedTo)
+	require.NotEmpty(t, v.DueAt)
+	require.False(t, v.Overdue)
 	_, err = f.f.DB.Exec(`INSERT INTO payment_inbox(id,provider,merchant,external_tx,status,amount_minor,currency,payload,origin,source_hash,received_at,state,safe_error) SELECT gen_random_uuid(),a.provider,a.merchant,a.external_tx,'DISPUTED',o.amount_minor,o.currency,'','webhook',repeat(md5(g.n::text),2),date_trunc('second',clock_timestamp()),'resolution_required','provider_case_requires_review' FROM payment_attempts a JOIN orders o ON o.id=a.order_id CROSS JOIN generate_series(1,100) g(n) WHERE a.user_id=$1 AND a.external_tx IS NOT NULL`, f.f.Owner)
 	require.NoError(t, err)
 	type page struct {
 		Items []struct {
-			ID string `json:"id"`
+			ID         string `json:"id"`
+			Status     string `json:"status"`
+			Reason     string `json:"reason"`
+			AssignedTo string `json:"assigned_to"`
+			Overdue    bool   `json:"overdue"`
 		} `json:"items"`
 		Next string `json:"next_cursor"`
 	}
@@ -79,6 +89,24 @@ func TestCanonicalPaymentCasesSQLOwnerOnlySafeDetails(t *testing.T) {
 		seen[v.ID] = true
 	}
 	require.False(t, seen[secondPage.Items[0].ID], "cursor must not repeat observations across equal timestamps")
+	_, err = f.f.DB.Exec(`INSERT INTO payment_attempts(id,order_id,user_id,provider,merchant,state,created_at,recovery_context)
+	 SELECT $1,id,user_id,'platega','unknown_attempt_fixture','unknown',clock_timestamp()-interval '25 hours',
+	 jsonb_build_object('version',1,'order_id',id::text,'owner_id',user_id::text) FROM orders WHERE id=$2`, uuid.NewString(), f.f.Order)
+	require.NoError(t, err)
+	escalated := f.request("GET", path+"?cursor="+firstPage.Next, "", cookie)
+	require.Equal(t, 200, escalated.Code)
+	require.NoError(t, json.Unmarshal(escalated.Body.Bytes(), &secondPage))
+	require.Len(t, secondPage.Items, 2)
+	var foundUnknown bool
+	for _, item := range secondPage.Items {
+		if item.Status == "unknown" {
+			foundUnknown = true
+			require.Equal(t, "payment_attempt_requires_resolution", item.Reason)
+			require.Equal(t, "billing_support", item.AssignedTo)
+			require.True(t, item.Overdue)
+		}
+	}
+	require.True(t, foundUnknown, "unresolved attempts without provider IDs must reach the support queue after the SLA")
 	require.Equal(t, 400, f.request("GET", path+"?cursor=invalid", "", cookie).Code)
 	_, err = f.f.DB.Exec(`UPDATE admin_users SET role='moderator' WHERE login='cases-owner'`)
 	require.NoError(t, err)

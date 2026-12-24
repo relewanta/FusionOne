@@ -43,6 +43,9 @@ func UpgradeBusinessSettings(ctx context.Context, db *sql.DB) error {
 	if _, err := tx.ExecContext(ctx, businessSettingsSQL); err != nil {
 		return err
 	}
+	if _, err := tx.ExecContext(ctx, activePaymentAttemptFenceSQL); err != nil {
+		return err
+	}
 	actual, err = catalogHash(ctx, tx)
 	if err != nil {
 		return err

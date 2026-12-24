@@ -42,7 +42,27 @@ func (s *CanonicalIngress) paymentCases(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
-	rows, err := tx.QueryContext(r.Context(), `SELECT i.id,i.status,i.origin,COALESCE(i.safe_error,''),i.received_at,i.binding->'refund_observation',COALESCE(a.user_id::text,''),COALESCE(a.order_id::text,''),i.external_tx,i.amount_minor,i.currency FROM payment_inbox i LEFT JOIN payment_attempts a ON a.provider=i.provider AND a.merchant=i.merchant AND a.external_tx=i.external_tx WHERE i.state='resolution_required' AND ($1::timestamptz IS NULL OR (i.received_at,i.id)<($1::timestamptz,$2::uuid)) ORDER BY i.received_at DESC,i.id DESC LIMIT 101`, before, beforeID)
+	rows, err := tx.QueryContext(r.Context(), `SELECT cases.id,cases.status,cases.origin,cases.reason,cases.received_at,cases.refund,cases.user_id,cases.order_id,cases.transaction_id,cases.amount_minor,cases.currency,cases.assigned_to,cases.due_at,cases.overdue
+	 FROM (
+	 SELECT i.id,i.status,i.origin,COALESCE(i.safe_error,'') AS reason,i.received_at,i.binding->'refund_observation' AS refund,COALESCE(a.user_id::text,'') AS user_id,COALESCE(a.order_id::text,'') AS order_id,i.external_tx AS transaction_id,i.amount_minor,i.currency,
+	 COALESCE(review.assigned_to,'billing_support') AS assigned_to,COALESCE(review.due_at,i.received_at+interval '24 hours') AS due_at,COALESCE(review.due_at<=clock_timestamp(),i.received_at+interval '24 hours'<=clock_timestamp()) AS overdue
+	 FROM payment_inbox i
+	 LEFT JOIN payment_attempts a ON a.provider=i.provider AND a.merchant=i.merchant AND a.external_tx=i.external_tx
+	 LEFT JOIN LATERAL (
+	  SELECT safe_diff->>'responsible' AS assigned_to,(safe_diff->>'due_at')::timestamptz AS due_at
+	  FROM admin_audit WHERE action='payment_resolution_required' AND safe_diff->>'order_id'=a.order_id::text
+	  ORDER BY occurred_at DESC,id DESC LIMIT 1
+	 ) review ON true
+	 WHERE i.state='resolution_required'
+	 UNION ALL
+	 SELECT a.id,'unknown','attempt_timeout','payment_attempt_requires_resolution',a.created_at,NULL::jsonb,a.user_id::text,a.order_id::text,COALESCE(a.external_tx,a.id::text),o.amount_minor,o.currency,
+	 'billing_support',a.created_at+interval '24 hours',true
+	 FROM payment_attempts a JOIN orders o ON o.id=a.order_id AND o.user_id=a.user_id
+	 WHERE a.state IN ('creating','unknown','pending') AND a.created_at<=clock_timestamp()-interval '24 hours'
+	 AND NOT EXISTS(SELECT 1 FROM payment_inbox i WHERE i.state='resolution_required' AND i.provider=a.provider AND i.merchant=a.merchant AND i.external_tx=a.external_tx AND i.external_tx IS NOT NULL)
+	 ) cases
+	 WHERE ($1::timestamptz IS NULL OR (cases.received_at,cases.id)<($1::timestamptz,$2::uuid))
+	 ORDER BY cases.received_at DESC,cases.id DESC LIMIT 101`, before, beforeID)
 	if err != nil {
 		unavailable(w)
 		return
@@ -59,12 +79,15 @@ func (s *CanonicalIngress) paymentCases(w http.ResponseWriter, r *http.Request) 
 		Reason        string          `json:"reason"`
 		ReceivedAt    time.Time       `json:"received_at"`
 		Refund        json.RawMessage `json:"refund,omitempty"`
+		AssignedTo    string          `json:"assigned_to"`
+		DueAt         time.Time       `json:"due_at"`
+		Overdue       bool            `json:"overdue"`
 	}
 	items := []item{}
 	for rows.Next() {
 		var v item
 		var refund []byte
-		if err = rows.Scan(&v.ID, &v.Status, &v.Origin, &v.Reason, &v.ReceivedAt, &refund, &v.UserID, &v.OrderID, &v.TransactionID, &v.AmountMinor, &v.Currency); err != nil {
+		if err = rows.Scan(&v.ID, &v.Status, &v.Origin, &v.Reason, &v.ReceivedAt, &refund, &v.UserID, &v.OrderID, &v.TransactionID, &v.AmountMinor, &v.Currency, &v.AssignedTo, &v.DueAt, &v.Overdue); err != nil {
 			rows.Close()
 			unavailable(w)
 			return

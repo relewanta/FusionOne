@@ -79,6 +79,12 @@ func (j *AttemptJournal) Read(ctx context.Context, id, owner string) (AttemptRec
 	}
 	return scanAttempt(j.drafts.db.QueryRowContext(ctx, attemptSelect+` WHERE id=$1 AND user_id=$2`, id, owner))
 }
+func (j *AttemptJournal) ActiveForOwner(ctx context.Context, owner string) (AttemptRecord, error) {
+	if !validCatalogID(owner) {
+		return AttemptRecord{}, orderdraft.ErrInvalid
+	}
+	return scanAttempt(j.drafts.db.QueryRowContext(ctx, attemptSelect+` WHERE user_id=$1 AND state IN ('creating','unknown','pending')`, owner))
+}
 func sameAttempt(a AttemptRecord, c AttemptCommand) bool { return a.AttemptCommand == c }
 
 // Claim commits the attempt before any external request. One account row lock

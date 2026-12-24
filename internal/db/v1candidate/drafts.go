@@ -134,6 +134,22 @@ func (s *DraftStore) CreateOrdinary(ctx context.Context, c DraftCommand) (Draft,
 	if !errors.Is(err, orderdraft.ErrUnavailable) {
 		return Draft{}, err
 	}
+	// A second device can submit a fresh draft ID while the first device's
+	// invoice is still unresolved. Reuse that immutable order when the selected
+	// purchase is identical; otherwise keep the account fenced until the first
+	// invoice is resolved. The account row lock above serializes this decision
+	// with payment-attempt creation.
+	active, activeErr := readDraft(tx.QueryRowContext(ctx, draftSelect+` WHERE id=(SELECT order_id FROM payment_attempts WHERE user_id=$1 AND state IN ('creating','unknown','pending') LIMIT 1) AND user_id=$1`, c.OwnerID))
+	if activeErr == nil {
+		activeSnapshot := active.Quote.Snapshot()
+		if activeSnapshot.Kind != "ordinary_period" || activeSnapshot.Terms.OfferID != c.OfferID || activeSnapshot.TermsHash != c.SelectedTermsHash || activeSnapshot.Devices != c.Devices || discountGrantRef(activeSnapshot.Discount) != c.GrantRef {
+			return Draft{}, ErrActivePurchase
+		}
+		return active, nil
+	}
+	if !errors.Is(activeErr, orderdraft.ErrUnavailable) {
+		return Draft{}, activeErr
+	}
 	if c.ExpectedAccountRevision > 0 && revision != c.ExpectedAccountRevision {
 		return Draft{}, orderdraft.ErrAccountChanged
 	}
@@ -161,6 +177,38 @@ func (s *DraftStore) CreateOrdinary(ctx context.Context, c DraftCommand) (Draft,
 		return Draft{}, orderdraft.ErrSelectionChanged
 	}
 	if err = requireSafePolicy(ctx, tx, terms.Snapshot().PolicyHash, s.now()); err != nil {
+		return Draft{}, err
+	}
+	// Identical still-valid drafts are the same purchase intent. Reuse the
+	// immutable order before reserving promo capacity or issuing a second order
+	// ID; this makes two-device selection requests converge under the account
+	// row lock above.
+	rows, err := tx.QueryContext(ctx, draftSelect+` WHERE user_id=$1 AND status='draft' AND kind='ordinary_period' AND valid_until>$2 ORDER BY created_at DESC,id DESC`, c.OwnerID, s.now().UTC())
+	if err != nil {
+		return Draft{}, err
+	}
+	for rows.Next() {
+		candidate, readErr := readDraft(rows)
+		if readErr != nil {
+			rows.Close()
+			return Draft{}, readErr
+		}
+		candidateSnapshot := candidate.Quote.Snapshot()
+		if candidate.AccountRevision == revision && candidateSnapshot.TermsHash == c.SelectedTermsHash && candidateSnapshot.Devices == c.Devices && discountGrantRef(candidateSnapshot.Discount) == c.GrantRef {
+			if err = rows.Close(); err != nil {
+				return Draft{}, err
+			}
+			if err = tx.Commit(); err != nil {
+				return Draft{}, err
+			}
+			return candidate, nil
+		}
+	}
+	if err = rows.Err(); err != nil {
+		rows.Close()
+		return Draft{}, err
+	}
+	if err = rows.Close(); err != nil {
 		return Draft{}, err
 	}
 	quote, err := orderdraft.Ordinary(terms, c.Devices, s.policy.Limits)

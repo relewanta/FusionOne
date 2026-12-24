@@ -536,6 +536,7 @@ import {
   minorMoney,
   orderMessage,
   orderStatusLabel,
+  isUnresolvedOrder,
 } from '../model/r1Checkout'
 import { useR1Checkout } from '../composables/useR1Checkout'
 import { resumeOrder } from '../model/orderReturn'
@@ -656,16 +657,7 @@ const minimum = computed(() =>
     : selectedOffer.value?.included_devices || 1,
 )
 const blocked = computed(
-  () =>
-    state.uncertain ||
-    [
-      'creating',
-      'unknown',
-      'pending',
-      'resolution_required',
-      'paid',
-      'access_pending',
-    ].includes(state.order?.status),
+  () => state.uncertain || isUnresolvedOrder(state.order),
 )
 const unresolvedOrder = computed(() => blocked.value && Boolean(state.order))
 const purchaseSteps = computed(() =>
@@ -699,23 +691,42 @@ const quantityHelp = computed(() =>
 const orderIcon = computed(() =>
   ['paid', 'access_pending'].includes(state.order?.status)
     ? 'spinner'
-    : state.order?.status === 'pending'
+    : state.order?.status === 'pending' ||
+        (state.order?.status === 'expired' &&
+          state.order?.attempt_state === 'pending')
       ? 'credit-card'
       : 'clock',
 )
 const orderTitle = computed(() =>
   state.order?.status === 'pending'
     ? 'Счёт готов'
-    : ['paid', 'access_pending'].includes(state.order?.status)
-      ? 'Платёж получен'
-      : 'Проверяем платёж',
+    : state.order?.status === 'expired' &&
+        state.order?.attempt_state === 'pending'
+      ? 'Счёт ещё открыт у провайдера'
+      : state.order?.status === 'resolution_required' &&
+          ['creating', 'unknown', 'pending'].includes(
+            state.order?.attempt_state,
+          )
+        ? 'Не оплачивайте этот счёт'
+        : ['paid', 'access_pending'].includes(state.order?.status)
+          ? 'Платёж получен'
+          : 'Проверяем платёж',
 )
 const orderDescription = computed(() =>
   state.order?.status === 'pending'
     ? 'Оплатите существующий счёт. Повторно оформлять покупку не нужно.'
-    : state.order?.status === 'paid' || state.order?.status === 'access_pending'
-      ? 'Подготавливаем доступ. Повторная оплата не нужна.'
-      : 'Не создавайте новый счёт, пока проверяем результат.',
+    : state.order?.status === 'expired' &&
+        state.order?.attempt_state === 'pending'
+      ? 'Срок счёта в приложении истёк, но провайдер ещё ожидает оплату. Новый счёт пока создать нельзя.'
+      : state.order?.status === 'resolution_required' &&
+          ['creating', 'unknown', 'pending'].includes(
+            state.order?.attempt_state,
+          )
+        ? 'Этот счёт проверяется у провайдера. Не оплачивайте его и не создавайте новый, пока проверка не завершится.'
+        : state.order?.status === 'paid' ||
+            state.order?.status === 'access_pending'
+          ? 'Подготавливаем доступ. Повторная оплата не нужна.'
+          : 'Не создавайте новый счёт, пока проверяем результат.',
 )
 const resultTitle = computed(() =>
   state.order?.status === 'fulfilled'
