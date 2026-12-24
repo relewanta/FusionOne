@@ -2,20 +2,32 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
-const source = readFileSync(new URL('../../src/miniapp/views/DevicesView.vue', import.meta.url), 'utf8')
+const source = readFileSync(
+  new URL(
+    '../../src/features/account/components/R1DevicePanel.vue',
+    import.meta.url,
+  ),
+  'utf8',
+)
 
-test('device capacity has an accessible progress value and announcement', () => {
-  assert.match(source, /role="progressbar" aria-label="Использование лимита устройств"/)
+test('shared device capacity exposes its accessible progress value', () => {
+  assert.match(source, /role="progressbar"/)
+  assert.match(source, /aria-label="Занятые места"/)
   assert.match(source, /:aria-valuemin="0"/)
-  assert.match(source, /:aria-valuemax="Math\.max\(deviceLimit, 1\)"/)
-  assert.match(source, /:aria-valuenow="Math\.min\(devices\.length, Math\.max\(deviceLimit, 1\)\)"/)
-  assert.match(source, /:aria-valuetext="`\$\{devices\.length\} из \$\{deviceLimit\} устройств`"/)
-  assert.match(source, /aria-live="polite"/)
-  assert.match(source, /aria-hidden="true" class="h-1\.5 flex-1/)
+  assert.match(source, /:aria-valuemax="Math\.max\(1, data\.limit\)"/)
+  assert.match(source, /:aria-valuenow="Math\.min\(data\.used, data\.limit\)"/)
+  assert.match(
+    source,
+    /:aria-valuetext="`\$\{data\.used\} из \$\{data\.limit\} устройств`"/,
+  )
+  assert.match(source, /aria-hidden="true"/)
 })
 
-test('device loading state and icon-only unbind action have accessible names', () => {
-  assert.match(source, /import AccountLoader from '@\/components\/account\/AccountLoader\.vue'/)
-  assert.match(source, /<AccountLoader v-if="loading" label="Загружаем устройства…" \/>/)
-  assert.match(source, /:aria-label="'Отвязать ' \+ \(device\.Name \|\| 'устройство ' \+ \(index \+ 1\)\)"/)
+test('shared device loading state and unbind control have accessible names', () => {
+  assert.match(source, /aria-label="Загружаем устройства"/)
+  assert.match(source, /aria-busy="true"/)
+  assert.match(
+    source,
+    /:aria-label="`Удалить \$\{deviceName\(device, index\)\}`"/,
+  )
 })

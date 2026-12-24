@@ -65,10 +65,12 @@
             :aria-valuemin="0"
             :aria-valuemax="Math.max(1, data.limit)"
             :aria-valuenow="Math.min(data.used, data.limit)"
+            :aria-valuetext="`${data.used} из ${data.limit} устройств`"
           >
             <span
               v-for="i in Math.max(1, data.limit)"
               :key="i"
+              aria-hidden="true"
               :class="{ filled: i <= data.used, unavailable: data.limit === 0 }"
             ></span>
           </div>
