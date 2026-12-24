@@ -17,6 +17,20 @@ const protectedInitialPath = (() => {
 })()
 
 export const accountEntryPending = ref(protectedInitialPath)
+let accountEntryCompleted = false
+
+export function beginAccountEntry() {
+  if (!accountEntryCompleted) accountEntryPending.value = true
+}
+
+export function clearAccountEntry() {
+  accountEntryPending.value = false
+}
+
+export function finishAccountEntry() {
+  accountEntryCompleted = true
+  accountEntryPending.value = false
+}
 
 export function requiredAccountStep(profile, config) {
   const user = profile?.user

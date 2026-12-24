@@ -25,6 +25,7 @@
 - The frontend is Vue 3 + Vite with public, account, Telegram Mini App, and admin entry points. Keep the existing stack and module boundaries.
 - Preserve API contracts, authorization, payment behavior, and server-confirmed state. Never invent production data, prices, or user state.
 - Preserve the current visual direction unless a redesign is requested. Reuse existing design tokens and components.
+- The mobile web account is the visual reference for the Telegram Mini App. Shared account pages, navigation, components, styles, typography, and presentation logic must live in shared Vue modules so interface changes reach both platforms automatically. Keep only platform services and unavoidable integration behavior (Telegram SDK, authentication, viewport/safe area, BackButton, haptics, theme synchronization, and external-link opening) in platform-specific code. Do not fork a shared screen or degrade the web account for Mini App compatibility. Verify shared interface changes on both platforms in light and dark themes.
 - Do not change production data or commit/push without explicit authorization.
 
 ## Choose a QA mode

@@ -4,23 +4,23 @@
     :class="{ 'is-embedded': embedded, 'is-miniapp': channel === 'miniapp' }"
     aria-label="Покупка и продление подписки"
   >
-    <header
-      v-if="!(channel === 'miniapp' && embedded)"
-      class="purchase-heading"
-    >
-      <div>
-        <h2>{{ heading }}</h2>
-      </div>
-    </header>
-
     <div
       v-if="!state.options && !state.error"
       class="purchase-loading"
       role="status"
       aria-busy="true"
     >
-      <span class="loading-line"></span><span class="loading-line short"></span
-      ><span class="loading-button"></span>
+      <div class="loading-steps" aria-hidden="true">
+        <span v-for="step in 3" :key="step" class="loading-step"></span>
+      </div>
+      <span class="loading-line short" aria-hidden="true"></span>
+      <span
+        v-for="offer in 3"
+        :key="offer"
+        class="loading-offer"
+        aria-hidden="true"
+      ></span>
+      <span class="loading-button" aria-hidden="true"></span>
       <span class="sr-only">Загружаем доступные варианты</span>
     </div>
 
@@ -29,7 +29,7 @@
     </div>
 
     <button
-      v-if="!state.options"
+      v-if="!state.options && state.error"
       class="purchase-primary"
       type="button"
       :disabled="state.busy"
@@ -95,42 +95,131 @@
       <template
         v-else-if="state.order?.status === 'draft' || flowStep === 'confirm'"
       >
+        <div class="purchase-step-header">
+          <button
+            class="purchase-back"
+            type="button"
+            :disabled="state.busy || blocked"
+            @click="editSelection"
+          >
+            <AppIcon name="arrow-left" :size="18" weight="bold" /> Назад
+          </button>
+          <nav class="purchase-stepper" aria-label="Шаги покупки">
+            <ol>
+              <li
+                v-for="(step, index) in purchaseSteps"
+                :key="step.key"
+                :class="{
+                  'is-current': index === currentStepIndex,
+                  'is-complete': index < currentStepIndex,
+                }"
+                :aria-current="index === currentStepIndex ? 'step' : undefined"
+              >
+                <span aria-hidden="true">{{ index + 1 }}</span>
+                <span class="sr-only">{{ step.label }}</span>
+              </li>
+            </ol>
+          </nav>
+        </div>
         <section class="confirmation-card" aria-labelledby="confirm-title">
           <div class="confirmation-heading">
-            <h3 id="confirm-title">Проверьте заказ</h3>
+            <h3 id="confirm-title">Ваш заказ</h3>
           </div>
           <dl class="confirmation-lines">
             <div>
-              <dt>{{ orderKindLabel(state.order || state.preview) }}</dt>
-              <dd>{{ orderProductLabel }}</dd>
+              <dt>Тариф</dt>
+              <dd>
+                {{
+                  purchasedOffer?.name ||
+                  periodLabel(purchasedOffer?.duration_days || 0)
+                }}
+              </dd>
+            </div>
+            <div v-if="kind === 'ordinary_period'">
+              <dt>Стоимость тарифа</dt>
+              <dd>
+                {{ minorMoney(baseAmountMinor) }}
+              </dd>
             </div>
             <div
               v-if="
-                (state.order?.kind === 'device_extension' &&
-                  state.order.purchased.extra_devices) ||
-                (state.preview?.kind === 'device_extension' &&
-                  state.preview.quantity)
+                kind === 'ordinary_period' &&
+                (state.preview?.quantity || state.order?.purchased?.devices)
               "
             >
-              <dt>Добавлено мест</dt>
+              <dt>Устройства</dt>
               <dd>
-                {{
-                  state.order?.purchased?.extra_devices ||
-                  state.preview?.quantity
-                }}
+                {{ state.order?.purchased?.devices ?? state.preview?.quantity }}
                 {{
                   deviceWord(
-                    state.order?.purchased?.extra_devices ||
-                      state.preview?.quantity,
+                    state.order?.purchased?.devices ?? state.preview?.quantity,
                   )
                 }}
               </dd>
             </div>
-            <div v-if="quotePeriod">
-              <dt>Период</dt>
-              <dd>{{ quotePeriod }}</dd>
+            <div
+              v-if="kind === 'ordinary_period' && extraDevicesAmountMinor > 0"
+            >
+              <dt>Доплата за устройства</dt>
+              <dd>{{ minorMoney(extraDevicesAmountMinor) }}</dd>
             </div>
+            <div v-if="kind === 'ordinary_period' && quoteEndDate">
+              <dt>Новая дата окончания</dt>
+              <dd>{{ quoteEndDate }}</dd>
+            </div>
+            <template v-else-if="kind !== 'ordinary_period'">
+              <div>
+                <dt>{{ orderKindLabel(state.order || state.preview) }}</dt>
+                <dd>{{ orderProductLabel }}</dd>
+              </div>
+              <div v-if="kind === 'device_extension' && quoteEndDate">
+                <dt>Действуют до</dt>
+                <dd>{{ quoteEndDate }}</dd>
+              </div>
+            </template>
           </dl>
+          <details
+            v-if="kind === 'ordinary_period'"
+            class="promo-details"
+            :open="promoApplied"
+          >
+            <summary>
+              <AppIcon name="tag" :size="16" />Есть промокод?<AppIcon
+                class="promo-chevron"
+                name="chevron-down"
+                :size="16"
+              />
+            </summary>
+            <div class="promo-entry">
+              <label for="purchase-promo">Введите промокод</label>
+              <div>
+                <input
+                  id="purchase-promo"
+                  v-model="promoCode"
+                  autocomplete="off"
+                  autocapitalize="characters"
+                  maxlength="64"
+                  :disabled="state.busy || blocked"
+                  placeholder="Промокод"
+                  @keydown.enter.prevent="activatePromo"
+                />
+                <button
+                  type="button"
+                  :disabled="state.busy || blocked || !promoCode.trim()"
+                  @click="activatePromo"
+                >
+                  Применить
+                </button>
+              </div>
+              <p v-if="promoApplied" role="status" class="promo-success">
+                Промокод применён
+                <template v-if="state.preview?.discount_percent">
+                  · скидка {{ state.preview.discount_percent }}%
+                </template>
+                <template v-else> · стоимость пересчитана</template>
+              </p>
+            </div>
+          </details>
           <div class="confirmed-total">
             <span>Итого к оплате</span
             ><strong>{{
@@ -139,12 +228,6 @@
               )
             }}</strong>
           </div>
-          <p
-            v-if="state.options.payments_available"
-            class="confirmation-footnote"
-          >
-            Оплата откроется на защищённой странице.
-          </p>
           <p
             v-if="!state.options.payments_available"
             class="purchase-warning"
@@ -158,15 +241,22 @@
               Сохранённые заказы остаются доступны для проверки статуса.
             </template>
           </p>
-          <div class="confirmation-actions">
-            <button
-              class="purchase-secondary"
-              type="button"
-              :disabled="state.busy || blocked"
-              @click="editSelection"
+          <nav
+            v-if="legalLinks.length"
+            class="purchase-legal"
+            aria-label="Юридические документы"
+          >
+            <a
+              v-for="link in legalLinks"
+              :key="link.kind"
+              :href="link.href"
+              target="_blank"
+              rel="noopener noreferrer"
+              @click="openLegal"
+              >{{ link.label }}</a
             >
-              Изменить выбор
-            </button>
+          </nav>
+          <div class="confirmation-actions">
             <button
               class="purchase-primary"
               type="button"
@@ -223,45 +313,45 @@
       </template>
 
       <template v-else>
-        <form class="selection-form" @submit.prevent="preview">
-          <fieldset
-            v-if="availableKinds.length > 1"
-            class="product-types"
+        <div class="purchase-step-header">
+          <button
+            v-if="flowStep === 'devices' && kind === 'ordinary_period'"
+            class="purchase-back"
+            type="button"
             :disabled="state.busy || blocked"
+            @click="flowStep = 'tariff'"
           >
-            <legend>Что вам нужно?</legend>
-            <button
-              v-if="state.options.offers.length"
-              type="button"
-              :aria-pressed="kind === 'ordinary_period'"
-              @click="chooseKind('ordinary_period')"
-            >
-              <AppIcon name="calendar" :size="18" />Подписка
-            </button>
-            <button
-              v-if="state.options.conditions.current?.source_kind === 'paid'"
-              type="button"
-              :aria-pressed="kind === 'device_extension'"
-              @click="chooseKind('device_extension')"
-            >
-              <AppIcon name="devices" :size="18" />Место для устройства
-            </button>
-            <button
-              v-if="state.options.packages.length"
-              type="button"
-              :aria-pressed="kind === 'bypass_pack'"
-              @click="chooseKind('bypass_pack')"
-            >
-              <AppIcon name="shield" :size="18" />Обходной трафик
-            </button>
-          </fieldset>
-
+            <AppIcon name="arrow-left" :size="18" weight="bold" /> Назад
+          </button>
+          <nav class="purchase-stepper" aria-label="Шаги покупки">
+            <ol>
+              <li
+                v-for="(step, index) in purchaseSteps"
+                :key="step.key"
+                :class="{
+                  'is-current': index === currentStepIndex,
+                  'is-complete': index < currentStepIndex,
+                }"
+                :aria-current="index === currentStepIndex ? 'step' : undefined"
+              >
+                <span aria-hidden="true">{{ index + 1 }}</span>
+                <span class="sr-only">{{ step.label }}</span>
+              </li>
+            </ol>
+          </nav>
+        </div>
+        <form
+          class="selection-form"
+          @submit.prevent="
+            flowStep === 'tariff' ? advanceFromTariff() : reviewOrder()
+          "
+        >
           <fieldset
-            v-if="kind === 'ordinary_period'"
+            v-if="flowStep === 'tariff' && kind === 'ordinary_period'"
             class="offer-list"
             :disabled="state.busy || blocked"
           >
-            <legend>Срок и устройства</legend>
+            <legend>Срок подписки</legend>
             <label
               v-for="offer in state.options.offers"
               :key="offer.id"
@@ -276,19 +366,14 @@
                 :disabled="state.busy || blocked"
                 @change="selectOffer(offer)"
               />
-              <span class="offer-copy"
-                ><strong>{{
+              <span class="offer-copy">
+                <strong class="offer-duration">{{
                   offer.name || periodLabel(offer.duration_days)
-                }}</strong
-                ><small
-                  >{{ periodLabel(offer.duration_days) }} ·
-                  {{ offer.included_devices }}
-                  {{ deviceWord(offer.included_devices) }}</small
-                ></span
-              >
-              <span class="offer-price">{{
-                minorMoney(offer.base_minor)
-              }}</span>
+                }}</strong>
+              </span>
+              <span class="offer-price">
+                <strong>{{ minorMoney(offer.base_minor) }}</strong>
+              </span>
             </label>
             <p v-if="selectedOffer?.description" class="offer-description">
               {{ selectedOffer.description }}
@@ -296,7 +381,7 @@
           </fieldset>
 
           <fieldset
-            v-if="kind === 'bypass_pack'"
+            v-if="flowStep === 'tariff' && kind === 'bypass_pack'"
             class="offer-list"
             :disabled="state.busy || blocked"
           >
@@ -315,10 +400,9 @@
                 :disabled="state.busy || blocked"
               />
               <span class="offer-copy"
-                ><strong>{{
+                ><strong class="offer-duration">{{
                   pack.name || trafficLabel(pack.bytes || pack.traffic_bytes)
-                }}</strong
-                ><small>Для серверов «Обход»</small></span
+                }}</strong></span
               >
               <span class="offer-price">{{
                 minorMoney(pack.price_minor)
@@ -326,121 +410,115 @@
             </label>
           </fieldset>
 
-          <div v-if="kind !== 'bypass_pack'" class="quantity-row">
-            <span
-              ><strong>{{
-                kind === 'device_extension'
-                  ? 'Дополнительные места'
-                  : 'Устройства'
-              }}</strong
-              ><small>{{ quantityHelp }}</small></span
-            >
-            <div
-              class="quantity-control"
-              :aria-label="`${quantity} ${deviceWord(quantity)}`"
-            >
-              <button
-                type="button"
-                aria-label="Уменьшить число устройств"
-                :disabled="state.busy || blocked || quantity <= minimum"
-                @click="quantity = Math.max(minimum, quantity - 1)"
+          <div
+            v-if="flowStep === 'devices' && kind !== 'bypass_pack'"
+            class="quantity-panel"
+          >
+            <div class="quantity-row">
+              <span
+                ><strong>{{
+                  kind === 'device_extension'
+                    ? 'Дополнительные места'
+                    : 'Устройства'
+                }}</strong
+                ><small>{{ quantityHelp }}</small></span
               >
-                <AppIcon name="minus" :size="17" />
-              </button>
-              <output aria-live="polite">{{ quantity }}</output>
-              <button
-                type="button"
-                aria-label="Увеличить число устройств"
-                :disabled="state.busy || blocked || quantity >= maximum"
-                @click="quantity = Math.min(maximum, quantity + 1)"
+              <div
+                class="quantity-control"
+                :aria-label="`${quantity} ${deviceWord(quantity)}`"
               >
-                <AppIcon name="plus" :size="17" />
-              </button>
-            </div>
-          </div>
-
-          <details class="promo-details">
-            <summary><AppIcon name="tag" :size="16" />Есть промокод?</summary>
-            <div class="promo-entry">
-              <label for="purchase-promo">Промокод</label>
-              <div>
-                <input
-                  id="purchase-promo"
-                  v-model="promoCode"
-                  autocomplete="off"
-                  autocapitalize="characters"
-                  maxlength="64"
-                  :disabled="state.busy || blocked"
-                  placeholder="Введите код"
-                  @keydown.enter.prevent="activatePromo"
-                /><button
+                <button
                   type="button"
-                  :disabled="state.busy || blocked || !promoCode.trim()"
-                  @click="activatePromo"
+                  aria-label="Уменьшить число устройств"
+                  :disabled="state.busy || blocked || quantity <= minimum"
+                  @click="quantity = Math.max(minimum, quantity - 1)"
                 >
-                  Применить
+                  <AppIcon name="minus" :size="17" />
+                </button>
+                <output aria-live="polite">{{ quantity }}</output>
+                <button
+                  type="button"
+                  aria-label="Увеличить число устройств"
+                  :disabled="state.busy || blocked || quantity >= maximum"
+                  @click="quantity = Math.min(maximum, quantity + 1)"
+                >
+                  <AppIcon name="plus" :size="17" />
                 </button>
               </div>
-              <p v-if="promoApplied" role="status" class="promo-success">
-                Промокод применён. Пересчитаем цену перед оплатой.
-              </p>
             </div>
-          </details>
-
-          <label
-            v-if="kind === 'ordinary_period' && state.options.discounts.length"
-            class="grant-select"
-            >Дополнительная скидка<select
-              v-model="grant"
-              :disabled="state.busy || blocked"
-            >
-              <option value="">Без скидки</option>
-              <option
-                v-for="item in state.options.discounts"
-                :key="item.ref"
-                :value="item.ref"
+            <div class="quantity-breakdown">
+              <span
+                ><strong>{{
+                  kind === 'device_extension'
+                    ? (state.options.conditions.current?.devices || 0) +
+                      quantity
+                    : quantity
+                }}</strong>
+                {{
+                  deviceWord(
+                    kind === 'device_extension'
+                      ? (state.options.conditions.current?.devices || 0) +
+                          quantity
+                      : quantity,
+                  )
+                }}
+                всего</span
               >
-                {{ item.percent }}%
-              </option>
-            </select></label
-          >
-
-          <p v-if="kind === 'device_extension'" class="selection-note">
-            Оплата только за оставшуюся часть текущего срока.
-          </p>
-          <p
-            v-else-if="
-              kind === 'ordinary_period' &&
-              selectedOffer &&
-              state.options.conditions.current?.source_kind === 'paid'
-            "
-            class="selection-note"
-          >
-            При продлении новый срок добавится к оставшемуся.
-          </p>
+              <span v-if="kind === 'ordinary_period' && selectedOffer">
+                {{ Math.max(0, quantity - selectedOffer.included_devices) }}
+                доп.
+                {{
+                  deviceWord(
+                    Math.max(0, quantity - selectedOffer.included_devices),
+                  )
+                }}
+              </span>
+            </div>
+            <div class="purchase-estimate" aria-live="polite">
+              <template v-if="estimatePending">
+                <span>Пересчитываем стоимость…</span>
+              </template>
+              <template v-else-if="estimateMatches">
+                <span
+                  >Дополнительные устройства
+                  <strong>{{
+                    minorMoney(state.preview.extra_devices_amount_minor)
+                  }}</strong></span
+                >
+                <span
+                  >Итого
+                  <strong>{{
+                    minorMoney(state.preview.amount_minor)
+                  }}</strong></span
+                >
+                <small v-if="state.preview.discount_percent">
+                  Учтена скидка
+                  {{ state.preview.discount_percent }}%.
+                </small>
+              </template>
+              <span v-else>Стоимость появится после расчёта.</span>
+            </div>
+          </div>
 
           <button
             class="purchase-primary continue-button"
             type="submit"
-            :disabled="state.busy || blocked || !product || maximum < minimum"
+            :disabled="
+              state.busy ||
+              estimatePending ||
+              blocked ||
+              !product ||
+              maximum < minimum
+            "
           >
-            {{ state.busy ? 'Считаем стоимость…' : 'Продолжить' }}
+            {{
+              state.busy
+                ? 'Считаем стоимость…'
+                : flowStep === 'tariff' && kind === 'ordinary_period'
+                  ? 'Дальше: устройства'
+                  : 'К стоимости и сроку'
+            }}
           </button>
-          <nav
-            v-if="legalLinks.length"
-            class="purchase-legal"
-            aria-label="Юридические документы"
-          >
-            <a
-              v-for="link in legalLinks"
-              :key="link.kind"
-              :href="link.href"
-              target="_blank"
-              rel="noopener noreferrer"
-              @click="openLegal"
-              >{{ link.label }}</a
-            >
-          </nav>
         </form>
       </template>
     </template>
@@ -448,7 +526,7 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import AppIcon from '@/miniapp/components/AppIcon.vue'
 import { loadPublicLegalMetadata } from '@/features/legal/composables/publicLegal'
 import {
@@ -478,6 +556,7 @@ const props = defineProps({
 const state = reactive({})
 const controller = useR1Checkout(() => props.channel, state)
 const publicConfig = ref(null)
+const estimatePending = ref(false)
 const kind = ref(
   ['ordinary_period', 'device_extension', 'bypass_pack'].includes(
     props.initialKind,
@@ -490,7 +569,12 @@ const product = ref(''),
   grant = ref(''),
   promoCode = ref(''),
   promoApplied = ref(false),
-  flowStep = ref('select')
+  flowStep = ref(
+    props.initialKind === 'device_extension' ? 'devices' : 'tariff',
+  )
+watch(flowStep, () => {
+  window.scrollTo({ top: 0, behavior: 'instant' })
+})
 const maximum = computed(() =>
   purchaseQuantityMaximum(state.options, kind.value),
 )
@@ -531,12 +615,41 @@ const selectedPackage = computed(
   () =>
     state.options?.packages.find((pack) => pack.id === product.value) || null,
 )
+const estimateMatches = computed(() => {
+  const preview = state.preview
+  if (!preview || !state.options) return false
+  const productRef =
+    kind.value === 'device_extension'
+      ? state.options.conditions.current?.id
+      : product.value
+  return (
+    preview.kind === kind.value &&
+    preview.product_ref === productRef &&
+    preview.quantity === quantity.value &&
+    preview.revision === Number(state.options.conditions.revision)
+  )
+})
 const purchasedOffer = computed(
   () =>
     state.options?.offers.find(
       (offer) => offer.id === state.order?.purchased?.offer_id,
     ) || selectedOffer.value,
 )
+const baseAmountMinor = computed(
+  () =>
+    state.preview?.base_amount_minor ??
+    state.order?.purchased?.base_minor ??
+    purchasedOffer.value?.base_minor ??
+    0,
+)
+const extraDevicesAmountMinor = computed(() => {
+  if (state.preview) return state.preview.extra_devices_amount_minor
+  const total = state.order?.amount_minor,
+    base = state.order?.purchased?.base_minor
+  return Number.isSafeInteger(total) && Number.isSafeInteger(base)
+    ? Math.max(0, total - base)
+    : 0
+})
 const minimum = computed(() =>
   kind.value === 'device_extension'
     ? 1
@@ -555,16 +668,28 @@ const blocked = computed(
     ].includes(state.order?.status),
 )
 const unresolvedOrder = computed(() => blocked.value && Boolean(state.order))
-const heading = computed(() =>
-  flowStep.value === 'confirm'
-    ? 'Проверьте заказ'
+const purchaseSteps = computed(() =>
+  kind.value === 'ordinary_period'
+    ? [
+        { key: 'tariff', label: 'Тариф' },
+        { key: 'devices', label: 'Устройства' },
+        { key: 'confirm', label: 'Оплата' },
+      ]
     : kind.value === 'device_extension'
-      ? 'Добавить место'
-      : kind.value === 'bypass_pack'
-        ? 'Обходной трафик'
-        : state.options?.conditions.current?.source_kind === 'paid'
-          ? 'Продлить подписку'
-          : 'Оформить подписку',
+      ? [
+          { key: 'devices', label: 'Количество' },
+          { key: 'confirm', label: 'Оплата' },
+        ]
+      : [
+          { key: 'tariff', label: 'Пакет' },
+          { key: 'confirm', label: 'Оплата' },
+        ],
+)
+const currentStepIndex = computed(() =>
+  Math.max(
+    0,
+    purchaseSteps.value.findIndex((step) => step.key === flowStep.value),
+  ),
 )
 const quantityHelp = computed(() =>
   kind.value === 'device_extension'
@@ -637,16 +762,13 @@ const orderProductLabel = computed(() => {
   }
   return 'Покупка'
 })
-const quotePeriod = computed(() => {
-  const start = state.order?.purchased?.quoted_start,
-    end = state.order?.purchased?.quoted_end
-  return start && end
-    ? `${formatDate(start)} — ${formatDate(end)}`
-    : state.order?.allocation?.start && state.order?.allocation?.end
-      ? `${formatDate(state.order.allocation.start)} — ${formatDate(state.order.allocation.end)}`
-      : state.preview?.kind === 'ordinary_period' && selectedOffer.value
-        ? periodLabel(selectedOffer.value.duration_days)
-        : ''
+const quoteEndDate = computed(() => {
+  const end =
+    state.order?.allocation?.end ||
+    state.order?.purchased?.quoted_end ||
+    state.preview?.allocation?.end ||
+    state.preview?.quoted_end
+  return end ? formatDate(end) : ''
 })
 const paymentsUnavailableMessage = computed(() => {
   const messages = {
@@ -677,22 +799,6 @@ function orderKindLabel(order) {
     }[order?.kind] || 'Покупка'
   )
 }
-function chooseKind(value) {
-  if (blocked.value) return
-  state.preview = null
-  kind.value = value
-  product.value = ''
-  grant.value = ''
-  promoApplied.value = false
-  promoCode.value = ''
-  if (value === 'ordinary_period') selectOffer(state.options.offers[0])
-  else if (value === 'bypass_pack')
-    product.value = state.options.packages[0]?.id || ''
-  else if (value === 'device_extension') {
-    product.value = state.options.conditions.current?.id || ''
-    quantity.value = 1
-  }
-}
 function selectOffer(offer) {
   if (!offer) return
   quantity.value = Math.min(
@@ -704,24 +810,88 @@ function selectOffer(offer) {
   )
 }
 async function activatePromo() {
+  if (state.order?.status === 'draft') {
+    if (!(await controller.newPurchase())) return
+  }
   if (await controller.applyPromo(promoCode.value)) {
     promoCode.value = ''
     promoApplied.value = true
     grant.value = state.promoGrantRef || ''
+    await controller.estimate(selectionRequest(), grant.value)
+    await reviewOrder()
   }
 }
-async function preview() {
+function selectionRequest() {
+  return {
+    kind: kind.value,
+    product_ref:
+      kind.value === 'device_extension'
+        ? state.options.conditions.current.id
+        : product.value,
+    quantity: kind.value === 'bypass_pack' ? 1 : quantity.value,
+  }
+}
+function advanceFromTariff() {
   if (!product.value) return
-  flowStep.value = 'select'
+  if (kind.value === 'ordinary_period') flowStep.value = 'devices'
+  else reviewOrder()
+}
+let estimateTimer = 0
+let estimateRevision = 0
+watch(
+  [
+    kind,
+    flowStep,
+    product,
+    quantity,
+    grant,
+    () => state.options?.conditions?.revision,
+  ],
+  () => {
+    estimateRevision++
+    const revision = estimateRevision
+    window.clearTimeout(estimateTimer)
+    if (
+      flowStep.value !== 'devices' ||
+      kind.value === 'bypass_pack' ||
+      !state.options ||
+      !product.value ||
+      blocked.value
+    ) {
+      estimatePending.value = false
+      return
+    }
+    state.preview = null
+    estimatePending.value = true
+    estimateTimer = window.setTimeout(async () => {
+      while (state.busy && revision === estimateRevision)
+        await new Promise((resolve) => window.setTimeout(resolve, 40))
+      if (revision !== estimateRevision) return
+      await controller.estimate(
+        selectionRequest(),
+        kind.value === 'ordinary_period' ? grant.value : '',
+      )
+      if (revision === estimateRevision) estimatePending.value = false
+    }, 140)
+  },
+  { flush: 'post' },
+)
+onBeforeUnmount(() => {
+  estimateRevision++
+  window.clearTimeout(estimateTimer)
+})
+async function reviewOrder() {
+  if (!product.value) return
+  if (state.options.payments_available) {
+    const success = await controller.select(
+      selectionRequest(),
+      kind.value === 'ordinary_period' ? grant.value : '',
+    )
+    if (success && state.order?.status === 'draft') flowStep.value = 'confirm'
+    return
+  }
   const success = await controller.estimate(
-    {
-      kind: kind.value,
-      product_ref:
-        kind.value === 'device_extension'
-          ? state.options.conditions.current.id
-          : product.value,
-      quantity: kind.value === 'bypass_pack' ? 1 : quantity.value,
-    },
+    selectionRequest(),
     kind.value === 'ordinary_period' ? grant.value : '',
   )
   if (success && state.preview) flowStep.value = 'confirm'
@@ -746,16 +916,27 @@ async function createInvoice() {
 }
 async function editSelection() {
   if (state.order) {
-    if (await controller.newPurchase()) flowStep.value = 'select'
+    if (await controller.newPurchase()) {
+      state.preview = null
+      flowStep.value =
+        kind.value === 'ordinary_period'
+          ? 'devices'
+          : kind.value === 'device_extension'
+            ? 'devices'
+            : 'tariff'
+    }
   } else {
     state.preview = null
-    flowStep.value = 'select'
+    flowStep.value =
+      kind.value === 'ordinary_period' || kind.value === 'device_extension'
+        ? 'devices'
+        : 'tariff'
   }
 }
 async function startNew() {
   await controller.newPurchase()
   state.preview = null
-  flowStep.value = 'select'
+  flowStep.value = kind.value === 'device_extension' ? 'devices' : 'tariff'
 }
 function resume() {
   const url = resumeURL(state.order)
@@ -771,7 +952,7 @@ function openLegal(event) {
   }
 }
 watch(
-  [() => props.owner, () => props.orderId],
+  [() => props.owner, () => props.orderId, () => props.initialKind],
   async ([owner]) => {
     controller.bind(owner)
     kind.value = [
@@ -781,7 +962,8 @@ watch(
     ].includes(props.initialKind)
       ? props.initialKind
       : 'ordinary_period'
-    flowStep.value = 'select'
+    flowStep.value =
+      props.initialKind === 'device_extension' ? 'devices' : 'tariff'
     product.value = ''
     promoCode.value = ''
     promoApplied.value = false
@@ -798,6 +980,15 @@ watch(
     if (state.options) {
       if (!availableKinds.value.includes(kind.value))
         kind.value = availableKinds.value[0] || 'ordinary_period'
+      if (
+        props.initialKind === 'device_extension' &&
+        !availableKinds.value.includes('device_extension')
+      ) {
+        flowStep.value = 'tariff'
+      } else {
+        flowStep.value =
+          kind.value === 'device_extension' ? 'devices' : 'tariff'
+      }
       if (kind.value === 'ordinary_period') {
         product.value = state.options.offers[0]?.id || ''
         selectOffer(state.options.offers[0])
@@ -1017,8 +1208,7 @@ watch(
   gap: 7px;
   padding: 2px 0 12px;
 }
-.promo-entry label,
-.grant-select {
+.promo-entry label {
   font-size: 12px;
   color: var(--m-muted, #b6bfca);
 }
@@ -1052,8 +1242,7 @@ watch(
 .promo-entry button:disabled {
   opacity: 0.45;
 }
-.promo-success,
-.selection-note {
+.promo-success {
   margin: 0;
   color: var(--m-muted, #aab2be);
   font-size: 12px;
@@ -1061,19 +1250,6 @@ watch(
 }
 .promo-success {
   color: #91d8b4;
-}
-.grant-select {
-  display: grid;
-  gap: 6px;
-}
-.grant-select select {
-  min-height: 44px;
-  padding: 8px 11px;
-  border: 1px solid var(--m-line-strong, #ffffff20);
-  border-radius: 12px;
-  background: var(--m-surface, #1b1d22);
-  color: var(--m-text, #f1f3f6);
-  font: inherit;
 }
 .purchase-primary,
 .purchase-secondary {
@@ -1232,13 +1408,27 @@ watch(
 }
 .purchase-loading {
   display: grid;
-  gap: 9px;
-  padding: 15px;
-  border: 1px solid var(--m-line, #ffffff16);
-  border-radius: 17px;
+  gap: 13px;
+}
+.loading-steps {
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px 8px;
+  margin-bottom: 12px;
+}
+.loading-step {
+  width: 28px;
+  height: 33px;
+  border-radius: 6px;
+  background: var(--m-surface);
+  transform: skewX(-10deg);
+}
+.loading-step + .loading-step {
+  margin-left: -7px;
 }
 .loading-line,
-.loading-button {
+.loading-button,
+.loading-offer {
   height: 12px;
   border-radius: 8px;
   background: linear-gradient(90deg, #ffffff08, #ffffff18, #ffffff08);
@@ -1246,7 +1436,11 @@ watch(
   animation: shimmer 1.4s infinite;
 }
 .loading-line.short {
-  width: 56%;
+  width: 35%;
+}
+.loading-offer {
+  height: 72px;
+  border-radius: 16px;
 }
 .loading-button {
   height: 44px;
@@ -1283,6 +1477,383 @@ watch(
   display: grid;
   grid-template-columns: 1.2fr 1fr;
   gap: 8px;
+}
+.purchase-flow {
+  --purchase-accent: #c5dc63;
+  --purchase-ink: #17191d;
+  --purchase-panel: #252a31;
+  --purchase-shadow: #17191d;
+  --purchase-success: #617b16;
+  font-family: 'Manrope', Inter, system-ui, sans-serif;
+}
+.purchase-back:focus-visible,
+.purchase-primary:focus-visible,
+.purchase-secondary:focus-visible {
+  outline: 3px solid var(--purchase-accent);
+  outline-offset: 3px;
+}
+.purchase-step-header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  min-height: 46px;
+}
+.purchase-step-header .purchase-back {
+  grid-column: 1;
+  grid-row: 1;
+}
+.purchase-stepper {
+  grid-column: 2;
+  grid-row: 1;
+  padding: 4px 8px;
+}
+.purchase-stepper ol {
+  display: flex;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.purchase-stepper li {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 33px;
+  border: 2px solid color-mix(in srgb, var(--purchase-accent) 45%, transparent);
+  border-radius: 6px;
+  background: var(--m-bg, #101216);
+  color: color-mix(in srgb, var(--purchase-accent) 45%, var(--m-bg, #101216));
+  transform: skewX(-10deg);
+}
+.purchase-stepper li + li {
+  margin-left: -7px;
+}
+.purchase-stepper li:nth-child(1) {
+  z-index: 1;
+}
+.purchase-stepper li:nth-child(2) {
+  z-index: 2;
+}
+.purchase-stepper li:nth-child(3) {
+  z-index: 1;
+}
+.purchase-stepper li > span:not(.sr-only) {
+  font-size: 13px;
+  font-weight: 750;
+  transform: skewX(10deg);
+}
+.purchase-stepper li.is-current {
+  z-index: 4;
+  border-color: var(--purchase-accent);
+  color: var(--purchase-accent);
+}
+.purchase-back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--m-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.purchase-back svg {
+  color: var(--purchase-accent);
+}
+.offer-list {
+  gap: 8px;
+}
+.offer-list legend {
+  margin-bottom: 0;
+  font-size: 12px;
+  font-weight: 750;
+}
+.offer-option {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 76px;
+  padding: 11px 13px;
+  border: 1.5px solid var(--m-line-strong);
+  border-radius: 14px;
+  background: var(--m-surface);
+  box-shadow: 0 2px 0
+    color-mix(in srgb, var(--purchase-shadow) 40%, transparent);
+}
+.offer-option.is-selected {
+  border-color: var(--purchase-ink);
+  background: color-mix(in srgb, var(--purchase-accent) 9%, var(--m-surface));
+}
+.offer-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.offer-option:has(input:focus-visible) {
+  outline: 2px solid var(--purchase-accent);
+  outline-offset: 2px;
+}
+.offer-check {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border: 1.5px solid var(--m-line-strong);
+  border-radius: 6px;
+  color: transparent;
+}
+.offer-option.is-selected .offer-check {
+  border-color: var(--purchase-accent);
+  background: var(--purchase-accent);
+  color: var(--purchase-ink);
+}
+.offer-copy {
+  gap: 2px;
+}
+.offer-duration {
+  font-family: 'Russo One', 'Manrope', Inter, sans-serif;
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.offer-name,
+.offer-included {
+  color: var(--m-muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+.offer-included::before {
+  color: var(--purchase-accent);
+  content: '✓ ';
+  font-weight: 800;
+}
+.offer-price {
+  display: grid;
+  gap: 1px;
+  justify-items: end;
+}
+.offer-price strong {
+  font-family: 'Russo One', 'Manrope', Inter, sans-serif;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+}
+.offer-price small {
+  color: var(--m-muted);
+  font-size: 10px;
+}
+.offer-description {
+  margin: 0;
+  font-size: 11px;
+}
+.quantity-panel {
+  padding: 12px 13px;
+  border: 1px solid var(--m-line-strong);
+  border-radius: 14px;
+  background: var(--m-surface);
+}
+.quantity-intro {
+  margin: 0;
+  color: var(--m-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.quantity-panel .quantity-row {
+  min-height: 48px;
+  margin: 4px 0 0;
+  border-bottom: 0;
+}
+.quantity-row strong {
+  font-size: 13px;
+  font-weight: 750;
+}
+.quantity-row small {
+  font-size: 11px;
+}
+.quantity-control {
+  gap: 6px;
+}
+.quantity-control button {
+  width: 36px;
+  height: 36px;
+  border-color: var(--m-line-strong);
+  border-radius: 10px;
+  background: var(--m-highlight);
+}
+.quantity-control button:enabled:hover {
+  border-color: var(--purchase-accent);
+  background: color-mix(in srgb, var(--purchase-accent) 14%, var(--m-surface));
+}
+.quantity-control output {
+  min-width: 25px;
+  font-family: 'Russo One', 'Manrope', Inter, sans-serif;
+  font-size: 18px;
+}
+.quantity-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--m-line);
+  color: var(--m-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.quantity-breakdown strong {
+  color: var(--m-text);
+}
+.quantity-breakdown small {
+  flex-basis: 100%;
+  font-size: 10px;
+}
+.purchase-estimate {
+  display: grid;
+  gap: 5px;
+  padding-top: 9px;
+  border-top: 1px solid var(--m-line);
+  color: var(--m-muted);
+  font-size: 11px;
+}
+.purchase-estimate > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.purchase-estimate strong {
+  color: var(--m-text);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.purchase-estimate small {
+  color: var(--purchase-success);
+  font-size: 10px;
+}
+.purchase-primary {
+  min-height: 46px;
+  padding: 10px 15px;
+  border: 2px solid var(--purchase-ink);
+  border-radius: 11px;
+  background: var(--purchase-accent);
+  color: var(--purchase-ink);
+  box-shadow: 0 3px 0 var(--purchase-shadow);
+  font-size: 14px;
+  font-weight: 800;
+}
+.purchase-primary:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--purchase-shadow);
+}
+.purchase-secondary {
+  min-height: 44px;
+  padding: 9px 13px;
+  border: 1.5px solid var(--m-line-strong);
+  border-radius: 11px;
+  background: var(--m-surface);
+  color: var(--m-text);
+  font-size: 13px;
+  font-weight: 750;
+}
+.confirmation-card {
+  gap: 12px;
+  padding: 15px;
+  border-radius: 16px;
+}
+.confirmation-heading h3,
+.order-result h3 {
+  font-family: 'Russo One', 'Manrope', Inter, sans-serif;
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+.confirmation-lines > div {
+  padding: 7px 0;
+}
+.confirmation-lines dt,
+.confirmation-lines dd {
+  font-size: 11px;
+}
+.confirmed-total {
+  padding-top: 0;
+}
+.confirmed-total strong {
+  color: var(--m-text);
+  font-family: 'Russo One', 'Manrope', Inter, sans-serif;
+  font-size: 23px;
+  font-weight: 400;
+}
+.promo-details summary {
+  min-height: 36px;
+  color: var(--m-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+.promo-details summary svg,
+.promo-entry button {
+  color: var(--purchase-ink);
+}
+.promo-entry button {
+  background: var(--purchase-accent);
+}
+.promo-success {
+  color: var(--purchase-success);
+}
+.continue-button {
+  min-height: 46px;
+  margin-top: 0;
+}
+.purchase-flow.is-miniapp {
+  padding: 0 12px 18px;
+}
+@media (max-width: 560px) {
+  .purchase-stepper li small {
+    font-size: 10px;
+  }
+  .offer-option {
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 10px;
+  }
+  .offer-duration {
+    font-size: 17px;
+  }
+  .offer-price strong {
+    font-size: 21px;
+  }
+  .purchase-flow.is-miniapp {
+    padding-inline: 12px;
+  }
+  .confirmation-actions {
+    grid-template-columns: 1fr 1.25fr;
+  }
+}
+@media (max-width: 380px) {
+  .offer-option {
+    grid-template-columns: 19px minmax(0, 1fr) auto;
+    gap: 7px;
+  }
+  .offer-price strong {
+    font-size: 19px;
+  }
+  .confirmation-card {
+    padding: 13px;
+  }
+  .confirmation-actions {
+    grid-template-columns: 1fr;
+  }
+}
+:global(html[data-fusion-theme='dark']) .purchase-flow {
+  --purchase-panel: #1d2229;
+  --purchase-shadow: #08090b;
+  --purchase-success: #b8d95b;
 }
 .order-technical {
   grid-column: 1/-1;
@@ -1350,26 +1921,92 @@ watch(
 @media (prefers-reduced-motion: reduce) {
   .spin,
   .loading-line,
-  .loading-button {
+  .loading-button,
+  .loading-offer {
     animation: none;
+  }
+}
+.purchase-flow {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+.offer-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  min-height: 72px;
+  padding: 11px 13px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: var(--purchase-panel);
+  box-shadow: 4px 4px 0 var(--purchase-shadow);
+}
+.offer-option.is-selected {
+  border-color: var(--purchase-accent);
+  background: var(--purchase-panel);
+}
+.offer-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+.offer-copy {
+  min-width: 0;
+}
+.offer-duration {
+  overflow-wrap: anywhere;
+}
+.offer-price strong {
+  font-size: clamp(19px, 5vw, 25px);
+}
+.promo-details summary {
+  list-style: none;
+}
+.promo-details summary::-webkit-details-marker {
+  display: none;
+}
+.promo-chevron {
+  margin-left: auto;
+  transition: transform 160ms ease;
+}
+.promo-details[open] .promo-chevron {
+  transform: rotate(180deg);
+}
+.confirmation-actions {
+  display: block;
+}
+.confirmation-actions .purchase-primary {
+  width: 100%;
+}
+@media (max-width: 560px) {
+  .purchase-flow.is-miniapp {
+    padding-inline: 8px;
+  }
+  .offer-option {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 10px;
+  }
+  .confirmation-card {
+    min-width: 0;
+    padding: 13px;
+  }
+  .confirmation-lines > div {
+    gap: 8px;
+  }
+  .confirmation-actions {
+    display: block;
   }
 }
 @media (max-width: 380px) {
   .purchase-flow.is-miniapp {
-    padding-inline: 18px;
-  }
-  .offer-option {
-    gap: 8px;
-    padding: 10px;
-  }
-  .offer-price {
-    font-size: 12px;
+    padding-inline: 8px;
   }
   .confirmation-card {
     padding: 14px;
-  }
-  .confirmation-actions {
-    grid-template-columns: 1fr;
   }
   .order-actions {
     grid-template-columns: 1fr;

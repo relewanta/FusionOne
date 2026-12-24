@@ -1,4 +1,5 @@
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, inject, onMounted, onUnmounted } from 'vue'
+import { accountPageReadyKey } from '@/app/accountPageReady'
 import { useTrialPreparation } from '@/composables/useTrialPreparation'
 import { useTrialRefresh } from '@/composables/useTrialRefresh'
 import { orderTariffsByAdmin } from '@/features/billing/model/tariffOrder'
@@ -14,8 +15,10 @@ import { useAccountActions } from './useAccountActions'
 import { useAccountSupport } from './useAccountSupport'
 import { syncNotificationTimezone } from '@/app/notificationTimezone'
 import { recordNotificationAttribution } from '@/app/notificationAttribution'
+import { finishAccountEntry } from '@/app/accountEntry'
 
 export function useAccountDashboard() {
+  const notifyPageReady = inject(accountPageReadyKey, () => {})
   const branding = useBranding()
   const { showToast } = useToast(),
     { logout } = useUserAuth(),
@@ -37,9 +40,11 @@ export function useAccountDashboard() {
     configError,
     loading,
   } = resource
-  provideBypassData(computed(() => profile.value?.user?.id || ''))
+  const bypass = provideBypassData(
+    computed(() => profile.value?.user?.id || ''),
+  )
   const { preparing: trialPreparing, status: trialPreparationStatus } =
-    useTrialPreparation(profile)
+    useTrialPreparation(profile, () => true, bypass)
   useTrialRefresh(
     () => Boolean(profile.value?.trial_pending),
     () => loadData(),
@@ -69,25 +74,39 @@ export function useAccountDashboard() {
       profile.value?.user?.devices_count > currentTariff.value.included_devices,
     ),
   )
-  async function loadData() {
-    if (!(await resource.load())) {
-      if (resource.error.value && resource.error.value.status !== 401)
-        showToast(resource.error.value.message, true)
-      return
-    }
-    recordNotificationAttribution(profile.value.user.id)
-    syncNotificationTimezone(profile.value.user.id)
-    if (resource.partialErrors.value.length)
-      showToast(
-        'Некоторые данные кабинета временно недоступны. Подробности и повторная загрузка доступны в соответствующем разделе.',
-        true,
+  let pendingLoad = null
+  function loadData() {
+    if (pendingLoad) return pendingLoad
+    pendingLoad = runLoad().finally(() => {
+      pendingLoad = null
+    })
+    return pendingLoad
+  }
+  async function runLoad() {
+    try {
+      if (!(await resource.load())) {
+        if (resource.error.value && resource.error.value.status !== 401)
+          showToast(resource.error.value.message, true)
+        return
+      }
+      await bypass.load(profile.value.user.id)
+      recordNotificationAttribution(profile.value.user.id)
+      syncNotificationTimezone(profile.value.user.id)
+      if (resource.partialErrors.value.length)
+        showToast(
+          'Некоторые данные кабинета временно недоступны. Подробности и повторная загрузка доступны в соответствующем разделе.',
+          true,
+        )
+      if (
+        !activeTariffs.value.some((t) => t.id === selectedTariffId.value) &&
+        activeTariffs.value.length
       )
-    if (
-      !activeTariffs.value.some((t) => t.id === selectedTariffId.value) &&
-      activeTariffs.value.length
-    )
-      selectedTariffId.value =
-        currentTariff.value?.id || activeTariffs.value[0].id
+        selectedTariffId.value =
+          currentTariff.value?.id || activeTariffs.value[0].id
+    } finally {
+      finishAccountEntry()
+      notifyPageReady()
+    }
   }
   const actions = useAccountActions({
     profile,

@@ -89,15 +89,17 @@ type PurchaseOptions struct {
 // PurchasePreview has no order ID, reservation, payment authority or durable
 // financial state. Payable drafts still require full quote policy and PSP caps.
 type PurchasePreview struct {
-	SchemaVersion   int    `json:"schema_version"`
-	OwnerRef        string `json:"owner_ref"`
-	Kind            string `json:"kind"`
-	ProductRef      string `json:"product_ref"`
-	Quantity        int64  `json:"quantity"`
-	AmountMinor     int64  `json:"amount_minor"`
-	Currency        string `json:"currency"`
-	Revision        int64  `json:"revision"`
-	DiscountPercent int64  `json:"discount_percent,omitempty"`
+	SchemaVersion           int    `json:"schema_version"`
+	OwnerRef                string `json:"owner_ref"`
+	Kind                    string `json:"kind"`
+	ProductRef              string `json:"product_ref"`
+	Quantity                int64  `json:"quantity"`
+	AmountMinor             int64  `json:"amount_minor"`
+	BaseAmountMinor         int64  `json:"base_amount_minor"`
+	ExtraDevicesAmountMinor int64  `json:"extra_devices_amount_minor"`
+	Currency                string `json:"currency"`
+	Revision                int64  `json:"revision"`
+	DiscountPercent         int64  `json:"discount_percent,omitempty"`
 }
 
 type BypassBalance struct {
@@ -249,6 +251,7 @@ func (s *PurchaseQuotes) Preview(ctx context.Context, owner string, selection or
 		maximum = limits.DeviceMaximum
 	}
 	var amount billing.Calculation
+	var extraDevicesAmount int64
 	var currency string
 	var discountPercent int64
 	switch selection.Kind {
@@ -277,18 +280,38 @@ func (s *PurchaseQuotes) Preview(ctx context.Context, owner string, selection or
 		}
 		v := offer.Snapshot()
 		extraDevices := selection.Quantity - int64(offer.IncludedDevices())
-		amount, err = billing.Amount(terms, v.BaseMinor, extraDevices, v.DurationDays*86400)
+		if grantRef == "" {
+			grantRef, discountPercent, err = s.automaticDiscount(ctx, owner, selection.ProductRef)
+		} else {
+			discountPercent, err = s.previewDiscount(ctx, owner, grantRef, selection.ProductRef)
+		}
 		if err != nil {
 			return PurchasePreview{}, err
 		}
-		if grantRef != "" {
-			discountPercent, err = s.previewDiscount(ctx, owner, grantRef, selection.ProductRef)
-			if err != nil {
-				return PurchasePreview{}, err
-			}
+		if discountPercent > 0 {
 			amount, err = billing.AmountDiscounted(terms, v.BaseMinor, extraDevices, v.DurationDays*86400, discountPercent)
 			if err != nil {
 				return PurchasePreview{}, err
+			}
+		} else {
+			amount, err = billing.Amount(terms, v.BaseMinor, extraDevices, v.DurationDays*86400)
+			if err != nil {
+				return PurchasePreview{}, err
+			}
+		}
+		if extraDevices > 0 {
+			var extra billing.Calculation
+			if discountPercent > 0 {
+				extra, err = billing.AmountDiscounted(terms, 0, extraDevices, v.DurationDays*86400, discountPercent)
+			} else {
+				extra, err = billing.Amount(terms, 0, extraDevices, v.DurationDays*86400)
+			}
+			if err != nil {
+				return PurchasePreview{}, err
+			}
+			extraDevicesAmount = extra.AmountMinor
+			if extraDevicesAmount > amount.AmountMinor {
+				extraDevicesAmount = amount.AmountMinor
 			}
 		}
 		currency = v.Currency
@@ -325,13 +348,53 @@ func (s *PurchaseQuotes) Preview(ctx context.Context, owner string, selection or
 			return PurchasePreview{}, err
 		}
 		currency = saved.Currency
+		extraDevicesAmount = amount.AmountMinor
 	default:
 		return PurchasePreview{}, orderdraft.ErrInvalid
 	}
 	if amount.AmountMinor <= 0 || amount.AmountMinor > orderdto.MaxSafeMinor {
 		return PurchasePreview{}, orderdraft.ErrInvalid
 	}
-	return PurchasePreview{SchemaVersion: 1, OwnerRef: owner, Kind: selection.Kind, ProductRef: selection.ProductRef, Quantity: selection.Quantity, AmountMinor: amount.AmountMinor, Currency: currency, Revision: conditions.Revision, DiscountPercent: discountPercent}, nil
+	baseAmount := amount.AmountMinor - extraDevicesAmount
+	return PurchasePreview{SchemaVersion: 1, OwnerRef: owner, Kind: selection.Kind, ProductRef: selection.ProductRef, Quantity: selection.Quantity, AmountMinor: amount.AmountMinor, BaseAmountMinor: baseAmount, ExtraDevicesAmountMinor: extraDevicesAmount, Currency: currency, Revision: conditions.Revision, DiscountPercent: discountPercent}, nil
+}
+
+func (s *PurchaseQuotes) automaticDiscount(ctx context.Context, owner, offerID string) (string, int64, error) {
+	if s.reads.drafts.promos == nil {
+		return "", 0, nil
+	}
+	rows, err := s.reads.drafts.db.QueryContext(ctx, `SELECT g.ref FROM promo_grants g WHERE g.user_id=$1 AND g.kind='discount' AND g.state='available' AND (g.valid_until IS NULL OR g.valid_until>$2) AND NOT EXISTS(SELECT 1 FROM promo_reservations r WHERE r.grant_ref=g.ref AND r.state='reserved') ORDER BY g.reward DESC,g.ref LIMIT 100`, owner, s.reads.drafts.now())
+	if err != nil {
+		return "", 0, err
+	}
+	refs := make([]string, 0, 8)
+	for rows.Next() {
+		var ref string
+		if err = rows.Scan(&ref); err != nil {
+			rows.Close()
+			return "", 0, err
+		}
+		refs = append(refs, ref)
+	}
+	if err = rows.Err(); err != nil {
+		rows.Close()
+		return "", 0, err
+	}
+	if err = rows.Close(); err != nil {
+		return "", 0, err
+	}
+	var bestRef string
+	var bestPercent int64
+	for _, ref := range refs {
+		percent, err := s.previewDiscount(ctx, owner, ref, offerID)
+		if err != nil {
+			return "", 0, err
+		}
+		if percent > bestPercent {
+			bestRef, bestPercent = ref, percent
+		}
+	}
+	return bestRef, bestPercent, nil
 }
 
 func (s *PurchaseQuotes) previewDiscount(ctx context.Context, owner, ref, offerID string) (int64, error) {

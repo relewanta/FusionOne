@@ -1,25 +1,62 @@
 <template>
-  <div class="fusion-loader" role="status" aria-live="polite">
+  <div
+    class="fusion-loader"
+    :class="{ 'fusion-loader-fullscreen': fullscreen }"
+    role="status"
+    aria-live="polite"
+  >
     <span class="fusion-loader-mark" aria-hidden="true">
-      <span v-for="tile in 4" :key="tile" class="fold-tile" :class="`fold-tile-${tile}`"></span>
+      <span
+        v-for="tile in 4"
+        :key="tile"
+        class="fold-tile"
+        :class="`fold-tile-${tile}`"
+      ></span>
     </span>
-    <span class="fusion-loader-label">{{ label }}</span>
+    <span class="fusion-loader-label">Загрузка…</span>
   </div>
 </template>
 
 <script setup>
-defineProps({ label: { type: String, default: 'Загружаем…' } })
+defineProps({
+  fullscreen: Boolean,
+  label: { type: String, default: 'Загрузка…' },
+})
 </script>
 
-<style scoped>
+<style>
 .fusion-loader {
+  box-sizing: border-box;
   display: flex;
   min-height: 190px;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 17px;
+  gap: 16px;
   color: var(--m-text, #17191d);
+}
+
+.fusion-loader-fullscreen {
+  --m-bg: #efefec;
+  --m-surface: #fff;
+  --m-text: #171717;
+  --m-muted: #515151;
+  position: fixed;
+  z-index: 500;
+  inset: 0;
+  display: flex;
+  height: var(--fusion-viewport-height, 100dvh);
+  min-height: 100vh;
+  min-height: var(--fusion-viewport-height, 100dvh);
+  padding: 0;
+  background: var(--m-bg, var(--ac-bg, #fff));
+}
+
+html[data-fusion-theme='dark'] .fusion-loader-fullscreen {
+  --m-bg: #101216;
+  --m-surface: #191d24;
+  --m-text: #f0f3f8;
+  --m-muted: #b9c3cf;
 }
 
 .fusion-loader-mark {
@@ -40,7 +77,7 @@ defineProps({ label: { type: String, default: 'Загружаем…' } })
   background: var(--m-surface, #fff);
   box-shadow: 0 1.5px 0 var(--m-text, #17191d);
   transform-style: preserve-3d;
-  animation: fusion-fold 1.55s cubic-bezier(.4, 0, .2, 1) infinite;
+  animation: fusion-fold 1.55s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 .fold-tile-1 {
@@ -71,7 +108,8 @@ defineProps({ label: { type: String, default: 'Загружаем…' } })
 }
 
 @keyframes fusion-fold {
-  0%, 100% {
+  0%,
+  100% {
     background: var(--m-surface, #fff);
     transform: rotateX(0deg) rotateY(0deg);
   }

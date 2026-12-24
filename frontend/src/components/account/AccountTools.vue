@@ -77,6 +77,7 @@
               :href="p.pay_url"
               target="_blank"
               rel="noopener noreferrer"
+              @click="openPaymentLink($event, p.pay_url)"
               >Открыть счёт</a
             >
           </li>
@@ -124,6 +125,7 @@
 import { ref, watch } from 'vue'
 import { userApi } from '@/api'
 import AnimatedDisclosure from '@/miniapp/components/AnimatedDisclosure.vue'
+import { openExternal } from '@/miniapp/composables/useTelegram'
 import {
   minorMoney,
   orderStatusLabel,
@@ -157,6 +159,12 @@ watch(
   },
 )
 const emit = defineEmits(['changed'])
+
+function openPaymentLink(event, url) {
+  if (!window.Telegram?.WebApp?.openLink || !url) return
+  event.preventDefault()
+  openExternal(url)
+}
 const loading = ref(false),
   historyError = ref(''),
   payments = ref([]),

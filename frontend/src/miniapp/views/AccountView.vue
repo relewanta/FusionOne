@@ -4,10 +4,8 @@
       <h1 class="m-title">Профиль</h1>
     </header>
 
-    <AccountLoader v-if="!loaded && !error" label="Загружаем профиль…" />
-
     <div
-      v-else-if="!loaded && error"
+      v-if="!loaded && error"
       class="m-card p-6 rounded-[24px] text-center flex flex-col items-center gap-3"
     >
       <div class="m-tile t-rose w-12 h-12 rounded-2xl">
@@ -248,7 +246,6 @@
 
 <script setup>
 import AccountTools from '@/components/account/AccountTools.vue'
-import AccountLoader from '@/components/account/AccountLoader.vue'
 import NotificationPreferences from '@/components/account/NotificationPreferences.vue'
 import AppIcon from '../components/AppIcon.vue'
 import { ref, computed, onMounted, watch } from 'vue'

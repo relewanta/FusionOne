@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  accountEntryPending,
+  beginAccountEntry,
   completeLegacyOnboarding,
+  finishAccountEntry,
   requiredAccountStep,
 } from '../../src/app/accountEntry.js'
 import { createUserRouteGuard } from '../../src/app/userRouteGuard.js'
@@ -14,6 +17,14 @@ test('account entry keeps the documents route until agreements are accepted', ()
     ),
     '/onboarding',
   )
+})
+
+test('one account loader remains for the first entry and ignores later background routes', () => {
+  beginAccountEntry()
+  assert.equal(accountEntryPending.value, true)
+  finishAccountEntry()
+  beginAccountEntry()
+  assert.equal(accountEntryPending.value, false)
 })
 
 test('account entry waits for onboarding in the legacy checkout flow', () => {

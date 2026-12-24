@@ -1,136 +1,146 @@
 <template>
- <R1PurchaseFlow v-if="config?.r1_checkout === true" :owner="user.id || ''" channel="miniapp" :order-id="resumeOrder(route.query.order)" :embedded="props.embedded" />
- <template v-else>
-  <div class="billing-content" :class="{ 'is-embedded': props.embedded }">
-    <header v-if="!props.embedded">
-      <h1 class="m-title">Покупки</h1>
-      <p class="m-sub">Подписка и дополнительный трафик.</p>
-    </header>
-    <div v-if="!props.embedded" class="purchase-tabs" aria-label="Тип покупки">
-      <button
-        :aria-pressed="target === 'subscription'"
-        @click="target = 'subscription'"
+  <R1PurchaseFlow
+    v-if="config?.r1_checkout === true"
+    :owner="user.id || ''"
+    channel="miniapp"
+    :order-id="resumeOrder(route.query.order)"
+    :initial-kind="initialPurchaseKind"
+    :embedded="props.embedded"
+  />
+  <template v-else>
+    <div class="billing-content" :class="{ 'is-embedded': props.embedded }">
+      <header v-if="!props.embedded">
+        <h1 class="m-title">Покупки</h1>
+        <p class="m-sub">Подписка и дополнительный трафик.</p>
+      </header>
+      <div
+        v-if="!props.embedded"
+        class="purchase-tabs"
+        aria-label="Тип покупки"
       >
-        Подписка
-      </button>
-      <button
-        :aria-pressed="target === 'bypass'"
-        :disabled="!hasActiveVPN || !hasBought"
-        @click="target = 'bypass'"
-      >
-        Обходной трафик
-      </button>
-    </div>
-    <div class="billing-scroll" tabindex="0" aria-label="Параметры подписки">
-      <BypassTraffic
-        v-if="target === 'bypass'"
-        :active="hasActiveVPN && hasBought"
-        @checkout-started="emit('checkout-started')"
-        @renew="target = 'subscription'"
-      />
-      <template v-else>
-        <AccountLoader v-if="!loaded && !error" label="Загружаем тарифы…" />
-        <div v-else-if="!loaded" class="m-error">
-          <p>Не удалось загрузить тарифы.</p>
-          <button @click="load" class="m-btn-ghost mt-4 w-full">
-            Повторить
-          </button>
-        </div>
-        <p v-else-if="!options.length" class="m-note">
-          Тарифы пока недоступны. Попробуйте позже.
-        </p>
-        <template v-else>
-          <div class="device-count">
-            <div class="device-copy">
-              <span>Устройства</span
-              ><small
-                >{{ minDevices }} {{ deviceWord(minDevices) }} включено</small
-              >
-            </div>
-            <div class="stepper">
-              <button
-                @click="changeDevices(-1)"
-                :disabled="busy || devices <= minDevices"
-                aria-label="Меньше устройств"
-              >
-                <AppIcon name="minus" :size="17" />
-              </button>
-              <strong><AnimatedNumber :value="devices" /></strong>
-              <button
-                @click="changeDevices(1)"
-                :disabled="busy || devices >= MAX_DEVICES"
-                aria-label="Больше устройств"
-              >
-                <AppIcon name="plus" :size="17" />
-              </button>
-            </div>
-          </div>
-          <p v-if="activeDiscount > 0" class="discount-note">
-            {{ discountSummary }}
-          </p>
-          <SubscriptionPlans
-            v-model="selectedId"
-            :tariffs="tariffs"
-            :devices="devices"
-            :user="user"
-            :disabled="busy"
-            @update:model-value="hapticTap"
-          />
-          <p
-            v-if="activeDiscount > 0 && !selectedDiscount"
-            class="m-note discount-warning"
-          >
-            На выбранный тариф промокод не действует. Цена указана без скидки.
-          </p>
-          <p v-if="selected && devices > minDevices" class="billing-detail">
-            В цене учтены дополнительные устройства:
-            {{ devices - minDevices }} ×
-            {{ money(selected.tariff.extra_device_price) }} ₽ за срок подписки,
-            до скидки.
-          </p>
-          <p v-if="user.scheduled_device_limit > 0" class="billing-detail">
-            Учтено запланированное изменение количества устройств.
-          </p>
-          <p v-if="hasActiveVPN" class="renewal-note">
-            Новый срок добавится к оставшемуся.
-          </p>
-          <PromoCodeField
-            v-model="promo"
-            :disabled="busy"
-            :error="promoError"
-            @apply="applyPromo"
-          />
-        </template>
-      </template>
-    </div>
-    <footer
-      v-if="target === 'subscription' && loaded && selected"
-      class="payment-summary"
-    >
-      <div class="total">
-        <div>
-          <span>К оплате</span
-          ><small
-            >{{ selected.label }} · {{ devices }}
-            {{ deviceWord(devices) }}</small
-          >
-        </div>
-        <strong
-          ><AnimatedNumber :value="money(selected.price) + ' ₽'"
-        /></strong>
+        <button
+          :aria-pressed="target === 'subscription'"
+          @click="target = 'subscription'"
+        >
+          Подписка
+        </button>
+        <button
+          :aria-pressed="target === 'bypass'"
+          :disabled="!hasActiveVPN || !hasBought"
+          @click="target = 'bypass'"
+        >
+          Обходной трафик
+        </button>
       </div>
-      <button
-        @click="pay"
-        :disabled="busy || !loaded"
-        class="m-btn-primary w-full"
+      <div class="billing-scroll" tabindex="0" aria-label="Параметры подписки">
+        <BypassTraffic
+          v-if="target === 'bypass'"
+          :active="hasActiveVPN && hasBought"
+          @checkout-started="emit('checkout-started')"
+          @renew="target = 'subscription'"
+        />
+        <template v-else>
+          <div v-if="!loaded" class="m-error">
+            <p>Не удалось загрузить тарифы.</p>
+            <button @click="load" class="m-btn-ghost mt-4 w-full">
+              Повторить
+            </button>
+          </div>
+          <p v-else-if="!options.length" class="m-note">
+            Тарифы пока недоступны. Попробуйте позже.
+          </p>
+          <template v-else>
+            <div class="device-count">
+              <div class="device-copy">
+                <span>Устройства</span
+                ><small
+                  >{{ minDevices }} {{ deviceWord(minDevices) }} включено</small
+                >
+              </div>
+              <div class="stepper">
+                <button
+                  @click="changeDevices(-1)"
+                  :disabled="busy || devices <= minDevices"
+                  aria-label="Меньше устройств"
+                >
+                  <AppIcon name="minus" :size="17" />
+                </button>
+                <strong><AnimatedNumber :value="devices" /></strong>
+                <button
+                  @click="changeDevices(1)"
+                  :disabled="busy || devices >= MAX_DEVICES"
+                  aria-label="Больше устройств"
+                >
+                  <AppIcon name="plus" :size="17" />
+                </button>
+              </div>
+            </div>
+            <p v-if="activeDiscount > 0" class="discount-note">
+              {{ discountSummary }}
+            </p>
+            <SubscriptionPlans
+              v-model="selectedId"
+              :tariffs="tariffs"
+              :devices="devices"
+              :user="user"
+              :disabled="busy"
+              @update:model-value="hapticTap"
+            />
+            <p
+              v-if="activeDiscount > 0 && !selectedDiscount"
+              class="m-note discount-warning"
+            >
+              На выбранный тариф промокод не действует. Цена указана без скидки.
+            </p>
+            <p v-if="selected && devices > minDevices" class="billing-detail">
+              В цене учтены дополнительные устройства:
+              {{ devices - minDevices }} ×
+              {{ money(selected.tariff.extra_device_price) }} ₽ за срок
+              подписки, до скидки.
+            </p>
+            <p v-if="user.scheduled_device_limit > 0" class="billing-detail">
+              Учтено запланированное изменение количества устройств.
+            </p>
+            <p v-if="hasActiveVPN" class="renewal-note">
+              Новый срок добавится к оставшемуся.
+            </p>
+            <PromoCodeField
+              v-model="promo"
+              :disabled="busy"
+              :error="promoError"
+              @apply="applyPromo"
+            />
+          </template>
+        </template>
+      </div>
+      <footer
+        v-if="target === 'subscription' && loaded && selected"
+        class="payment-summary"
       >
-        <AppIcon v-if="busy" name="spinner" :size="19" class="m-spin" />{{
-          busy ? 'Подождите…' : 'Перейти к оплате'
-        }}
-      </button>
-    </footer>
-  </div>
-</template>
+        <div class="total">
+          <div>
+            <span>К оплате</span
+            ><small
+              >{{ selected.label }} · {{ devices }}
+              {{ deviceWord(devices) }}</small
+            >
+          </div>
+          <strong
+            ><AnimatedNumber :value="money(selected.price) + ' ₽'"
+          /></strong>
+        </div>
+        <button
+          @click="pay"
+          :disabled="busy || !loaded"
+          class="m-btn-primary w-full"
+        >
+          <AppIcon v-if="busy" name="spinner" :size="19" class="m-spin" />{{
+            busy ? 'Подождите…' : 'Перейти к оплате'
+          }}
+        </button>
+      </footer>
+    </div>
+  </template>
 </template>
 <script setup>
 import { resumeOrder } from '@/features/billing/model/orderReturn'
@@ -143,7 +153,6 @@ const props = defineProps({ embedded: Boolean })
 const emit = defineEmits(['checkout-started'])
 import { useCheckout } from '@/composables/useCheckout'
 import BypassTraffic from '@/components/account/BypassTraffic.vue'
-import AccountLoader from '@/components/account/AccountLoader.vue'
 import AppIcon from '../components/AppIcon.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { userApi } from '@/api'
@@ -159,20 +168,38 @@ import {
 } from '@/features/billing/model/pricing'
 const route = useRoute(),
   router = useRouter()
-const target = ref(route.query.target === 'bypass' ? 'bypass' : 'subscription')
+const target = ref(
+  ['bypass', 'devices'].includes(route.query.target)
+    ? route.query.target
+    : 'subscription',
+)
+const initialPurchaseKind = computed(() =>
+  route.query.target === 'devices'
+    ? 'device_extension'
+    : route.query.target === 'bypass'
+      ? 'bypass_pack'
+      : 'ordinary_period',
+)
 const checkout = useCheckout()
 watch(
   () => route.query.target,
   (value) => {
     if (route.path === '/billing')
-      target.value = value === 'bypass' ? 'bypass' : 'subscription'
+      target.value = ['bypass', 'devices'].includes(value)
+        ? value
+        : 'subscription'
   },
 )
 watch(target, (value) => {
   if (route.path === '/billing')
     router.replace({
       path: '/billing',
-      query: value === 'bypass' ? { target: 'bypass' } : {},
+      query:
+        value === 'bypass'
+          ? { target: 'bypass' }
+          : value === 'devices'
+            ? { target: 'devices' }
+            : { target: 'subscription' },
     })
 })
 

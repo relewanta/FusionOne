@@ -36,6 +36,7 @@ pgdata/
 redisdata/
 frontend/.quality-artifacts/
 frontend/coverage/
+frontend/core.*
 
 recovery/
 /resources/legal-drafts/

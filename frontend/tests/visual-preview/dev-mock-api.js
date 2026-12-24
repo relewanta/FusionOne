@@ -1,5 +1,7 @@
 import { apiFixture, fixtureProfile, publicConfig } from './fixtures.js'
 
+const activeDeviceLimit = 5
+
 const scenarioNames = new Set([
   'active',
   'expired',
@@ -177,19 +179,65 @@ function orderID(sequence) {
   return `00000000-0000-4000-8000-${String(sequence).padStart(12, '0')}`
 }
 
-function makeOrder(body, sequence, status = 'draft') {
-  const id = orderID(sequence)
-  const kind = body.kind || 'ordinary_period'
+function previewAmounts(body, state, grantRef = '') {
   const product = publicConfig.tariffs.find(
     (item) => item.id === body.product_ref,
   )
-  const packagePrice = { 'bypass-5': 99, 'bypass-10': 179, 'bypass-25': 349 }
-  const amount =
-    kind === 'bypass_pack'
-      ? packagePrice[body.product_ref] || 99
-      : kind === 'device_extension'
-        ? 50
-        : product?.price || 199
+  const quantity = Math.max(1, Number(body.quantity) || 1)
+  const included = Number(product?.included_devices || 0)
+  const discountPercent =
+    body.kind === 'ordinary_period'
+      ? grantRef
+        ? 20
+        : state === 'active' && product?.id === 'quarter'
+          ? 10
+          : 0
+      : 0
+  let baseAmount = 0
+  let extraAmount = 0
+  if (body.kind === 'ordinary_period') {
+    baseAmount = Math.round(Number(product?.price || 199) * 100)
+    extraAmount =
+      Math.max(0, quantity - included) *
+      Math.round(Number(product?.extra_device_price || 0) * 100)
+    if (discountPercent) {
+      const total = Math.round(
+        ((baseAmount + extraAmount) * (100 - discountPercent)) / 100,
+      )
+      extraAmount = Math.round((extraAmount * (100 - discountPercent)) / 100)
+      baseAmount = total - extraAmount
+    }
+  } else if (body.kind === 'device_extension') {
+    const expiresAt = fixtureProfile(state).user.expire_at
+    const daysLeft = expiresAt
+      ? Math.max(0, (Date.parse(expiresAt) - Date.now()) / 86400000)
+      : 0
+    extraAmount = Math.round(
+      ((Number(product?.extra_device_price || 0) * 100 * daysLeft) /
+        Number(product?.duration_days || 1)) *
+        quantity,
+    )
+  } else if (body.kind === 'bypass_pack') {
+    baseAmount = body.product_ref === 'bypass-10' ? 17900 : 9900
+  }
+  return {
+    amount: baseAmount + extraAmount,
+    baseAmount,
+    extraAmount,
+    discountPercent,
+  }
+}
+
+function makeOrder(
+  body,
+  sequence,
+  status = 'draft',
+  state = 'active',
+  grantRef = '',
+) {
+  const id = orderID(sequence)
+  const kind = body.kind || 'ordinary_period'
+  const quote = previewAmounts(body, state, grantRef)
   return {
     schema_version: 1,
     id,
@@ -197,7 +245,7 @@ function makeOrder(body, sequence, status = 'draft') {
     kind,
     status,
     currency: 'RUB',
-    amount_minor: amount * 100,
+    amount_minor: quote.amount,
     revision: 1,
     purchased: {
       snapshot_hash: 'b'.repeat(64),
@@ -216,6 +264,7 @@ export function mockProfile(mock, scenario) {
   const state =
     scenario === 'expired' || scenario === 'none' ? scenario : 'active'
   const profile = clone(fixtureProfile(state))
+  if (state === 'active') profile.user.devices_count = activeDeviceLimit
   if (scenario === 'consent') {
     profile.user.onboarding_completed = false
     if (!mock.consented) profile.user.agreements_accepted = false
@@ -451,11 +500,57 @@ export function createDevMockApiPlugin() {
           sendJson(response, {
             schema_version: 1,
             owner_ref: 'preview-user-001',
+            maximum_devices: 10,
             payments_available: true,
             conditions: {
               revision: '1',
-              current: state === 'active' ? { id: 'quarter' } : null,
+              current:
+                state === 'active'
+                  ? {
+                      id: 'quarter',
+                      source_kind: 'paid',
+                      devices: activeDeviceLimit,
+                    }
+                  : null,
             },
+            offers: publicConfig.tariffs.map((offer) => ({
+              id: offer.id,
+              name: offer.name,
+              duration_days: offer.duration_days,
+              included_devices: offer.included_devices,
+              base_minor: offer.price * 100,
+              extra_device_price_minor: offer.extra_device_price * 100,
+              description: `Демонстрационный тариф на ${offer.duration_days} дней.`,
+            })),
+            packages: [
+              { id: 'bypass-5', bytes: '5000000000', price_minor: 9900 },
+              { id: 'bypass-10', bytes: '10000000000', price_minor: 17900 },
+            ],
+            discounts: [{ ref: 'preview-discount-10', percent: 10 }],
+          })
+          return
+        }
+        if (method === 'POST' && path === '/api/user/orders/preview') {
+          const body = await readJson(request)
+          const quote = previewAmounts(
+            body,
+            state,
+            request.headers['x-fusion-discount-grant'] || '',
+          )
+          sendJson(response, {
+            schema_version: 1,
+            owner_ref: 'preview-user-001',
+            kind: body.kind,
+            product_ref: body.product_ref,
+            quantity: Number(body.quantity) || 1,
+            amount_minor: quote.amount,
+            base_amount_minor: quote.baseAmount,
+            extra_devices_amount_minor: quote.extraAmount,
+            currency: 'RUB',
+            revision: 1,
+            ...(quote.discountPercent
+              ? { discount_percent: quote.discountPercent }
+              : {}),
           })
           return
         }
@@ -483,7 +578,7 @@ export function createDevMockApiPlugin() {
               : {
                   schema_version: 1,
                   owner_ref: 'preview-user-001',
-                  limit: state === 'none' ? 0 : 5,
+                  limit: state === 'none' ? 0 : activeDeviceLimit,
                   used: devices.length,
                   devices,
                   addon_available: state !== 'none',
@@ -495,7 +590,13 @@ export function createDevMockApiPlugin() {
         }
         if (method === 'POST' && path === '/api/user/orders/quote') {
           const body = await readJson(request)
-          const order = makeOrder(body, mock.nextOrderID++)
+          const order = makeOrder(
+            body,
+            mock.nextOrderID++,
+            'draft',
+            state,
+            request.headers['x-fusion-discount-grant'] || '',
+          )
           mock.orders.push(order)
           sendJson(response, order)
           return
@@ -743,7 +844,7 @@ export function createDevMockApiPlugin() {
             path === '/api/user/devices/cancel'
               ? {
                   can_schedule: true,
-                  current_limit: 5,
+                  current_limit: activeDeviceLimit,
                   fixed_target_limit: 0,
                   period_id: 'preview-period',
                   period_revision: 1,
@@ -767,7 +868,7 @@ export function createDevMockApiPlugin() {
                 ? { enabled: false, revision: 'preview-trial-v1' }
                 : path === '/api/web/config'
                   ? mockWebConfig(scenario)
-                : apiFixture(path, state, url.searchParams)
+                  : apiFixture(path, state, url.searchParams)
           if (value !== undefined) {
             sendJson(response, emptyMode ? emptyFixture(value) : value)
             return

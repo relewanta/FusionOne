@@ -128,6 +128,34 @@ func TestPurchasePreviewAvailableWithoutPaymentPolicyAndCreatesNoOrder(t *testin
 	require.Zero(t, count)
 }
 
+func TestPurchasePreviewUsesAutomaticDiscountAndReturnsCostBreakdown(t *testing.T) {
+	db, d, c, now, a := periodFixture(t)
+	reads, err := NewOrderReads(a, d)
+	require.NoError(t, err)
+	quotes, err := NewPurchaseQuotes(reads)
+	require.NoError(t, err)
+	d.promos = &PromoStore{drafts: d, a: a}
+	exec(t, db, `INSERT INTO promo_definitions(code,kind,reward,max_uses,only_new,terms) VALUES('AUTO10','discount',10,10,false,'{}')`)
+	exec(t, db, `INSERT INTO promo_grants(ref,user_id,code,kind,reward,terms,state,revision,redeemed_at) VALUES($1,$2,'AUTO10','discount',10,'{}','available',1,$3)`, id(9000), c.OwnerID, *now)
+	options, err := quotes.Options(orderReadOwner(c.OwnerID), c.OwnerID)
+	require.NoError(t, err)
+	preview, err := quotes.Preview(orderReadOwner(c.OwnerID), c.OwnerID, orderdto.Request{
+		SchemaVersion: 1,
+		OwnerRef:      c.OwnerID,
+		Kind:          "ordinary_period",
+		ProductRef:    c.OfferID,
+		Quantity:      5,
+		Currency:      "RUB",
+		Revision:      options.Conditions.Revision,
+	}, "")
+	require.NoError(t, err)
+	require.EqualValues(t, 10, preview.DiscountPercent)
+	require.EqualValues(t, 276, preview.AmountMinor)
+	require.EqualValues(t, 91, preview.BaseAmountMinor)
+	require.EqualValues(t, 185, preview.ExtraDevicesAmountMinor)
+	require.Equal(t, preview.AmountMinor, preview.BaseAmountMinor+preview.ExtraDevicesAmountMinor)
+}
+
 func TestPurchaseActionsSQLBypassBalanceUsesCommittedGrantLedger(t *testing.T) {
 	db, d, c, _, a := periodFixture(t)
 	reads, err := NewOrderReads(a, d)

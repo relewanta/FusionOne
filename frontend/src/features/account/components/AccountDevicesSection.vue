@@ -6,7 +6,7 @@
       Повторить загрузку
     </button>
   </div>
-  <R1DevicePanel v-else-if="r1" :owner="profile.user.id" channel="web" />
+  <R1DevicePanel v-else-if="r1" :owner="profile.user.id" :channel="channel" />
   <template v-else>
     <section class="ac-card">
       <div class="ac-between ac-wrap">
@@ -91,6 +91,7 @@ import { computed } from 'vue'
 import R1DevicePanel from './R1DevicePanel.vue'
 import AppIcon from '@/miniapp/components/AppIcon.vue'
 const props = defineProps({
+  channel: { type: String, default: 'web' },
   profile: { type: Object, required: true },
   r1: Boolean,
   devices: { type: Array, default: () => [] },

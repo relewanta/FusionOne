@@ -1,5 +1,5 @@
 <template>
-  <Transition name="checkout">
+  <Transition name="checkout" :css="showSummary">
     <section
       v-if="order && showSummary"
       class="checkout-status"
@@ -82,7 +82,9 @@
           type="button"
           class="payment-secondary"
           @click="contactSupport"
-        >Помощь с заказом</button>
+        >
+          Помощь с заказом
+        </button>
         <button
           v-if="done"
           type="button"
@@ -132,7 +134,9 @@ function contactSupport() {
   const orderID = safeSupportOrderID(displayOrder.value?.id)
   if (!orderID) return
   detailsOpen.value = false
-  window.dispatchEvent(new CustomEvent('fusion:open-support', { detail: { orderID } }))
+  window.dispatchEvent(
+    new CustomEvent('fusion:open-support', { detail: { orderID } }),
+  )
 }
 const status = computed(() => displayOrder.value?.status)
 const done = computed(() =>

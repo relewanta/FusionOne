@@ -4,6 +4,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useFusionTheme } from '../../src/composables/useFusionTheme.js'
 
 const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8')
+const accountHtml = readFileSync(
+  new URL('../../account.html', import.meta.url),
+  'utf8',
+)
+const miniappHtml = readFileSync(
+  new URL('../../app.html', import.meta.url),
+  'utf8',
+)
+const loader = readFileSync(
+  new URL('../../src/components/account/AccountLoader.vue', import.meta.url),
+  'utf8',
+)
 const bootstrapSource = readFileSync(
   new URL('../../public/fusion-theme-bootstrap.js', import.meta.url),
   'utf8',
@@ -71,6 +83,23 @@ afterEach(() => {
 })
 
 describe('Fusion theme selection', () => {
+  it('initializes the theme before both account entry points and colors the loader independently of lazy pages', () => {
+    for (const entry of [accountHtml, miniappHtml]) {
+      expect(entry.indexOf('/fusion-theme-bootstrap.js')).toBeGreaterThan(-1)
+      expect(entry.indexOf('/fusion-theme-bootstrap.js')).toBeLessThan(
+        entry.indexOf('</head>'),
+      )
+    }
+    expect(miniappHtml.indexOf('telegram-web-app.js')).toBeLessThan(
+      miniappHtml.indexOf('/fusion-theme-bootstrap.js'),
+    )
+    expect(loader).toMatch(
+      /\.fusion-loader-fullscreen\s*\{[^}]*--m-bg:\s*#efefec/s,
+    )
+    expect(loader).toMatch(
+      /html\[data-fusion-theme='dark'\] \.fusion-loader-fullscreen\s*\{[^}]*--m-bg:\s*#101216/s,
+    )
+  })
   it('follows Telegram/system preferences but preserves explicit user choices', () => {
     const browser = makeBrowser({ systemDark: false, telegramScheme: 'dark' })
     vi.stubGlobal('window', browser.window)

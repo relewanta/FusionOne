@@ -6,6 +6,16 @@
   font-display: swap;
 }
 
+html[data-mini-platform] .miniapp-account {
+  padding-top: var(--tg-content-safe-area-inset-top, 0px);
+}
+
+html[data-mini-platform] .miniapp-account .ac-bottom-nav {
+  padding-bottom: calc(
+    13px + max(env(safe-area-inset-bottom), var(--tg-safe-area-inset-bottom, 0px))
+  );
+}
+
 body:has(.account-fusion) {
   background: #efefec;
 }
@@ -644,21 +654,21 @@ body:has(.account-fusion) {
 }
 
 .account-fusion .device-capacity {
-  border: 1px solid rgb(255 255 255 / 18%);
+  border: 1px solid var(--m-line-strong);
   border-radius: 17px;
   box-shadow: none;
 }
 
 .account-fusion .device-capacity .capacity-copy span {
-  color: #d8e5ff;
+  color: var(--device-free-text);
 }
 
 .account-fusion .device-capacity .capacity-meter span {
-  background: rgb(255 255 255 / 30%);
+  background: var(--device-meter-empty);
 }
 
 .account-fusion .device-capacity .capacity-meter .filled {
-  background: #d4fa3a;
+  background: var(--device-meter-filled);
 }
 
 .account-fusion .device-card,

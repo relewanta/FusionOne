@@ -5,7 +5,9 @@ export function useAccountNavigation(branding) {
   const router = useRouter(),
     route = useRoute()
   const purchaseTarget = ref(
-    route.query.target === 'bypass' ? 'bypass' : 'subscription',
+    ['bypass', 'devices'].includes(route.query.target)
+      ? route.query.target
+      : 'subscription',
   )
   function openTraffic() {
     openPurchase('bypass')
@@ -24,7 +26,9 @@ export function useAccountNavigation(branding) {
     () => route.query.target,
     (value) => {
       if (route.query.section === 'billing')
-        purchaseTarget.value = value === 'bypass' ? 'bypass' : 'subscription'
+        purchaseTarget.value = ['bypass', 'devices'].includes(value)
+          ? value
+          : 'subscription'
     },
   )
   const navigation = [
@@ -42,35 +46,41 @@ export function useAccountNavigation(branding) {
       : 'overview',
   )
   const navigationSection = computed(() =>
-    ['billing', 'devices'].includes(section.value) ? 'overview' : section.value,
+    navigation.some((item) => item.id === section.value) ? section.value : null,
   )
   const activeNavigationIndex = computed(() =>
-    Math.max(
-      0,
-      navigation.findIndex((item) => item.id === navigationSection.value),
-    ),
+    navigation.findIndex((item) => item.id === navigationSection.value),
   )
-  const sectionLink = (id) => ({
-    path: '/dashboard',
-    query: { ...route.query, section: id },
-  })
+  const sectionLink = (id) => {
+    const query = { ...route.query, section: id }
+    if (query.target === 'device-extension') delete query.target
+    return { path: '/dashboard', query }
+  }
   const go = (id) => router.push(sectionLink(id))
   const mainElement = ref(null)
-  watch(section, async () => {
+  const devicePurchase = computed(
+    () =>
+      section.value === 'devices' && route.query.target === 'device-extension',
+  )
+  function returnToDevices() {
+    router.push({ path: '/dashboard', query: { section: 'devices' } })
+  }
+  watch([section, devicePurchase], async () => {
     await nextTick()
     window.scrollTo(0, 0)
     mainElement.value?.focus({ preventScroll: true })
   })
-  const pageTitle = computed(
-    () =>
-      ({
-        overview: 'Мой доступ',
-        connect: 'Подключение',
-        billing: 'Покупки',
-        devices: 'Мои устройства',
-        help: 'Чем помочь?',
-        profile: 'Профиль',
-      })[section.value],
+  const pageTitle = computed(() =>
+    devicePurchase.value
+      ? 'Дополнительные места'
+      : {
+          overview: 'Мой доступ',
+          connect: 'Подключение',
+          billing: 'Покупки',
+          devices: 'Мои устройства',
+          help: 'Чем помочь?',
+          profile: 'Профиль',
+        }[section.value],
   )
   watch(
     pageTitle,
@@ -94,5 +104,7 @@ export function useAccountNavigation(branding) {
     go,
     mainElement,
     pageTitle,
+    devicePurchase,
+    returnToDevices,
   }
 }

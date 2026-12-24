@@ -6,7 +6,12 @@
       Повторить загрузку
     </button>
   </div>
-  <R1PurchaseFlow v-else-if="r1" :owner="profile.user.id" channel="web" />
+  <R1PurchaseFlow
+    v-else-if="r1"
+    :owner="profile.user.id"
+    :channel="channel"
+    :initial-kind="initialPurchaseKind"
+  />
   <template v-else>
     <div class="ac-purchase-tabs" aria-label="Тип покупки">
       <button
@@ -120,6 +125,7 @@ import SubscriptionPlans from '@/features/billing/components/SubscriptionPlans.v
 import PromoCodeField from '@/features/billing/components/PromoCodeField.vue'
 const props = defineProps({
   profile: { type: Object, required: true },
+  channel: { type: String, default: 'web' },
   r1: Boolean,
   activeTariffs: { type: Array, default: () => [] },
   actionLoading: Boolean,
@@ -145,6 +151,13 @@ const purchaseTarget = defineModel('purchaseTarget', {
   type: String,
   default: 'subscription',
 })
+const initialPurchaseKind = computed(() =>
+  purchaseTarget.value === 'devices'
+    ? 'device_extension'
+    : purchaseTarget.value === 'bypass'
+      ? 'bypass_pack'
+      : 'ordinary_period',
+)
 const canPurchaseBypass = computed(() => hasPaidSubscription(props.profile))
 const selectedTariff = computed(() =>
   props.activeTariffs.find((t) => t.id === selectedTariffId.value),

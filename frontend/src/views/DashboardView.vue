@@ -1,8 +1,5 @@
 <template>
-  <main v-if="loading && !profile" class="account-entry account-entry-loading">
-    <AccountLoader label="Загружаем ваш кабинет…" />
-  </main>
-  <div v-else class="account-entry">
+  <div class="account-entry">
     <div
       v-if="
         trialPreparing && (section !== 'billing' || purchaseTarget === 'bypass')
@@ -17,7 +14,11 @@
         @purchase="renewSubscription"
       />
     </div>
-    <div v-else class="account-ui ac-app account-fusion">
+    <div
+      v-else
+      class="account-ui ac-app account-fusion"
+      :class="{ 'miniapp-account': props.miniapp }"
+    >
       <a class="ac-skip" href="#account-main">К содержимому</a>
       <aside class="ac-sidebar">
         <SiteLink
@@ -39,6 +40,7 @@
         <p class="ac-nav-caption">Личный кабинет</p>
         <nav class="ac-nav" aria-label="Личный кабинет">
           <span
+            v-if="activeNavigationIndex >= 0"
             class="ac-sidebar-indicator"
             aria-hidden="true"
             :style="{ '--ac-nav-index': activeNavigationIndex }"
@@ -81,10 +83,41 @@
         >
           <header class="ac-page-heading">
             <div>
+              <button
+                v-if="devicePurchase"
+                class="ac-text-button"
+                type="button"
+                @click="returnToDevices"
+              >
+                <AppIcon name="arrow-left" :size="18" weight="bold" /> Назад
+              </button>
               <h1>{{ pageTitle }}</h1>
             </div>
+            <button
+              v-if="section === 'overview'"
+              ref="notificationBell"
+              class="notification-bell"
+              type="button"
+              :aria-expanded="notificationsOpen"
+              aria-controls="account-notifications"
+              :aria-label="
+                notificationCount
+                  ? `Уведомления: ${notificationCount}`
+                  : 'Уведомления'
+              "
+              @click="notificationsOpen = !notificationsOpen"
+            >
+              <AppIcon name="bell" :size="22" />
+              <span v-if="notificationCount" class="notification-count">{{
+                notificationCount
+              }}</span>
+            </button>
           </header>
-          <div v-if="!profile" class="ac-card ac-empty" role="alert">
+          <div
+            v-if="!profile && !loading"
+            class="ac-card ac-empty"
+            role="alert"
+          >
             <AppIcon name="alert" :size="36" weight="duotone" />
             <h2>Не удалось загрузить кабинет</h2>
             <p>Проверьте соединение и попробуйте ещё раз.</p>
@@ -92,7 +125,7 @@
               Повторить загрузку
             </button>
           </div>
-          <template v-else>
+          <template v-else-if="profile">
             <p v-if="loadError" class="ac-error" role="alert">
               Не удалось обновить данные. Показана последняя загруженная
               информация.
@@ -111,49 +144,75 @@
                 {{ loading ? 'Обновляем…' : 'Обновить' }}
               </button>
             </p>
-            <Transition name="support-alert" appear>
-              <div
-                v-if="supportState.unread_count"
-                class="support-notification-wrap"
-              >
+            <div
+              id="account-notifications"
+              ref="notificationPanel"
+              v-show="section === 'overview' && notificationsOpen"
+              class="notifications-panel"
+              aria-label="Уведомления"
+            >
+              <div class="notifications-heading">
+                <div>
+                  <h2>Уведомления</h2>
+                  <p>
+                    {{
+                      notificationCount
+                        ? 'Последние события'
+                        : 'Пока нет новых событий'
+                    }}
+                  </p>
+                </div>
                 <button
-                  class="support-notification"
                   type="button"
-                  @click="openSupportChat"
+                  class="notifications-close"
+                  aria-label="Закрыть уведомления"
+                  @click="closeNotifications"
                 >
-                  <span>
-                    <strong>
-                      Поддержка ответила
-                      <span
-                        :key="
-                          supportState.latest_message_id ||
-                          supportState.unread_count
-                        "
-                        class="support-unread-count"
-                      >
-                        {{
-                          supportState.unread_count > 99
-                            ? '99+'
-                            : supportState.unread_count
-                        }}
-                      </span>
-                    </strong>
-                    <small>
-                      {{
+                  <AppIcon name="x" :size="18" />
+                </button>
+              </div>
+              <div v-if="!notificationCount" class="notifications-empty">
+                <span class="notifications-empty-icon"
+                  ><AppIcon name="bell" :size="22"
+                /></span>
+                <span>Здесь появятся ответы поддержки и статус оплаты.</span>
+              </div>
+              <div class="notifications-list">
+                <div
+                  v-if="section === 'overview' && supportState.unread_count"
+                  class="notification-support"
+                >
+                  <button
+                    type="button"
+                    class="notification-row"
+                    @click="openNotificationSupport"
+                  >
+                    <span class="notification-icon"
+                      ><AppIcon name="chat" :size="20"
+                    /></span>
+                    <span class="notification-copy">
+                      <strong>Поддержка ответила</strong>
+                      <small>{{
                         supportState.last_sender_type === 'admin'
                           ? supportState.last_message
                           : 'Откройте переписку, чтобы прочитать ответ'
-                      }}
-                    </small>
-                  </span>
-                </button>
+                      }}</small>
+                    </span>
+                    <span class="notification-row-count">{{
+                      supportState.unread_count > 99
+                        ? '99+'
+                        : supportState.unread_count
+                    }}</span>
+                    <AppIcon name="chevron-right" :size="16" />
+                  </button>
+                </div>
+                <PaymentStatus
+                  :user-id="String(profile.user.id || '')"
+                  :show-summary="section === 'overview'"
+                  @fulfilled="purchaseFulfilled"
+                />
               </div>
-            </Transition>
-            <PaymentStatus
-              :user-id="String(profile.user.id || '')"
-              :show-summary="section === 'overview' || section === 'billing'"
-              @fulfilled="purchaseFulfilled"
-            />
+            </div>
             <div
               ref="sectionContent"
               :key="section"
@@ -184,6 +243,7 @@
               />
               <AccountBillingSection
                 v-else-if="section === 'billing'"
+                :channel="props.miniapp ? 'miniapp' : 'web'"
                 v-model:selected-tariff-id="selectedTariffId"
                 v-model:promo="promo"
                 v-model:purchase-target="purchaseTarget"
@@ -200,6 +260,7 @@
               />
               <AccountDevicesSection
                 v-else-if="section === 'devices'"
+                :channel="props.miniapp ? 'miniapp' : 'web'"
                 :profile="profile"
                 :devices="devices"
                 :devices-loaded="devicesLoaded"
@@ -233,7 +294,7 @@
                 :verify-email-link="verifyEmailLink"
                 @refresh="loadData"
                 @link-telegram="linkTelegram"
-                @logout="logoutAndGoHome"
+                @logout="logoutAccount"
                 @billing="go('billing')"
               />
             </div>
@@ -244,6 +305,7 @@
         <div class="ac-nav-shell">
           <div class="ac-nav-grid">
             <span
+              v-if="activeNavigationIndex >= 0"
               class="ac-nav-indicator"
               aria-hidden="true"
               :style="{ '--ac-nav-index': activeNavigationIndex }"
@@ -299,12 +361,13 @@
 </template>
 
 <script setup>
+const props = defineProps({ miniapp: Boolean })
 import TrialActivation from '@/components/account/TrialActivation.vue'
-import { ref } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { useCheckout } from '@/composables/useCheckout'
 import { useContentMotion } from '@/composables/useContentMotion'
 
 import { useAccountDashboard } from '@/features/account/composables/useAccountDashboard'
-import AccountLoader from '@/components/account/AccountLoader.vue'
 import SiteLink from '@/components/SiteLink.vue'
 import AppIcon from '@/miniapp/components/AppIcon.vue'
 import AccountDialog from '@/components/account/AccountDialog.vue'
@@ -373,16 +436,211 @@ const {
   go,
   mainElement,
   pageTitle,
+  devicePurchase,
+  returnToDevices,
 } = useAccountDashboard()
 const sectionContent = ref(null)
+const { order: checkoutOrder } = useCheckout()
+const notificationsOpen = ref(false)
+const notificationPanel = ref(null)
+const notificationBell = ref(null)
+const notificationCount = computed(
+  () =>
+    Number(supportState.value?.unread_count || 0) +
+    (checkoutOrder.value ? 1 : 0),
+)
+function closeNotifications() {
+  notificationsOpen.value = false
+}
+function openNotificationSupport() {
+  closeNotifications()
+  openSupportChat()
+}
+function handleNotificationOutside(event) {
+  if (
+    notificationsOpen.value &&
+    !notificationPanel.value?.contains(event.target) &&
+    !notificationBell.value?.contains(event.target)
+  )
+    closeNotifications()
+}
+function handleNotificationKey(event) {
+  if (event.key === 'Escape' && notificationsOpen.value) {
+    closeNotifications()
+    notificationBell.value?.focus()
+  }
+}
+watch(section, closeNotifications)
+onMounted(() => {
+  document.addEventListener('pointerdown', handleNotificationOutside)
+  document.addEventListener('keydown', handleNotificationKey)
+})
+onUnmounted(() => {
+  document.removeEventListener('pointerdown', handleNotificationOutside)
+  document.removeEventListener('keydown', handleNotificationKey)
+})
 useContentMotion(sectionContent, () => section.value)
+function logoutAccount() {
+  if (props.miniapp) window.dispatchEvent(new Event('fusion:miniapp-logout'))
+  else logoutAndGoHome()
+}
 </script>
 
 <style scoped>
-.account-entry-loading {
+.ac-main {
+  position: relative;
+}
+.notification-bell {
+  position: relative;
   display: grid;
-  min-height: 100dvh;
   place-items: center;
-  padding: 24px;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--m-line-strong);
+  border-radius: 14px;
+  background: var(--m-surface);
+  color: var(--m-text);
+}
+.notification-count,
+.notification-row-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 50%;
+  background: #c5dc63;
+  color: #17191c;
+  font-size: 11px;
+  font-weight: 800;
+}
+.notification-bell .notification-count {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+}
+.notifications-panel {
+  position: absolute;
+  z-index: 20;
+  right: 24px;
+  width: min(380px, calc(100vw - 48px));
+  max-height: min(65dvh, 480px);
+  overflow: auto;
+  padding: 18px;
+  border: 1px solid var(--m-line-strong);
+  border-radius: 20px;
+  background: var(--m-surface);
+  color: var(--m-text);
+  box-shadow: var(--m-shadow-sheet, 0 18px 48px #0003);
+}
+.notifications-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 0 14px;
+  border-bottom: 1px solid var(--m-line);
+}
+.notifications-heading h2 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.3;
+}
+.notifications-heading p {
+  margin: 4px 0 0;
+  color: var(--m-muted);
+  font-size: 12px;
+}
+.notifications-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+  background: var(--m-highlight);
+  color: var(--m-muted);
+}
+.notifications-list {
+  display: grid;
+}
+.notification-support {
+  border-bottom: 1px solid var(--m-line);
+}
+.notification-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 14px 0;
+  border: 0;
+  background: transparent;
+  color: var(--m-text);
+  text-align: left;
+}
+.notification-icon,
+.notifications-empty-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: var(--m-highlight);
+  color: var(--m-accent-a);
+}
+.notification-copy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+}
+.notification-copy strong {
+  font-size: 13px;
+}
+.notification-copy small {
+  overflow: hidden;
+  color: var(--m-muted);
+  font-size: 12px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+}
+.notification-row > svg {
+  flex: none;
+  color: var(--m-muted);
+}
+.notifications-panel :deep(.checkout-status) {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.notifications-panel :deep(.checkout-summary) {
+  padding: 14px 0;
+}
+.notifications-panel :deep(.checkout-icon) {
+  width: 40px;
+  height: 40px;
+  background: var(--m-highlight);
+}
+.notifications-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 0 2px;
+  color: var(--m-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.notification-bell:focus-visible,
+.notifications-close:focus-visible,
+.notification-row:focus-visible {
+  outline: 2px solid var(--m-link);
+  outline-offset: 3px;
 }
 </style>

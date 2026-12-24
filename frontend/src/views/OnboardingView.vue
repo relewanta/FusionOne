@@ -1,10 +1,7 @@
 <template>
   <main class="account-ui ac-auth">
-    <AccountLoader
-      v-if="loading"
-      label="Открываем ваш кабинет…"
-    /><ConsentScreen
-      v-else-if="profile && config && !profile.user.agreements_accepted"
+    <ConsentScreen
+      v-if="!loading && profile && config && !profile.user.agreements_accepted"
       :config="config"
       :busy="busy"
       :error="error"
@@ -12,7 +9,11 @@
       @decline="decline"
       @support="supportOpen = true"
     />
-    <section v-else-if="error" class="ac-card ac-empty" role="alert">
+    <section
+      v-else-if="!loading && error"
+      class="ac-card ac-empty"
+      role="alert"
+    >
       <p>{{ error }}</p>
       <button class="ac-button ac-primary" @click="load">Повторить</button>
     </section>
@@ -32,7 +33,7 @@ import { useUserAuth } from '@/composables/useUserAuth'
 import { useSiteUrls } from '@/composables/useSiteUrls'
 import ConsentScreen from '@/components/account/ConsentScreen.vue'
 import UserSupportChat from '@/components/support/UserSupportChat.vue'
-import AccountLoader from '@/components/account/AccountLoader.vue'
+import { finishAccountEntry } from '@/app/accountEntry'
 import '@/assets/account.css'
 const router = useRouter(),
   route = useRoute(),
@@ -66,15 +67,20 @@ async function enter() {
 async function load() {
   loading.value = true
   error.value = ''
+  let redirected = false
   try {
     const [me, cfg] = await Promise.all([userApi.getMe(), webApi.getConfig()])
     profile.value = me.data
     config.value = cfg.data
-    if (profile.value.user.agreements_accepted) await enter()
+    if (profile.value.user.agreements_accepted) {
+      await enter()
+      redirected = true
+    }
   } catch (e) {
     error.value = e.message
   } finally {
     loading.value = false
+    if (!redirected) finishAccountEntry()
   }
 }
 async function accept() {

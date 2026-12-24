@@ -1,6 +1,11 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { webApi } from '@/api'
-import { accountEntryPending, requiredAccountStep } from '@/app/accountEntry'
+import {
+  beginAccountEntry,
+  clearAccountEntry,
+  finishAccountEntry,
+  requiredAccountStep,
+} from '@/app/accountEntry'
 import { createUserRouteGuard } from '@/app/userRouteGuard'
 import { useUserAuth } from '@/composables/useUserAuth'
 import {
@@ -110,16 +115,15 @@ router.beforeEach(
       const order = to.name === 'Order' ? resumeOrder(to.params.id) : ''
       return order ? { ...to.query, order } : to.query
     },
-    setPending: () => {
-      accountEntryPending.value = true
-    },
+    setPending: beginAccountEntry,
   }),
 )
-router.afterEach(() => {
-  accountEntryPending.value = false
+router.afterEach((to, _from, failure) => {
+  if (failure) clearAccountEntry()
+  else if (!to.meta.requiresUser) clearAccountEntry()
 })
 router.onError(() => {
-  accountEntryPending.value = false
+  finishAccountEntry()
 })
 
 export default router

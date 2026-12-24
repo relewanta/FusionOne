@@ -53,6 +53,8 @@ function fixture(overrides = {}) {
           product_ref: selection.product_ref,
           quantity: selection.quantity,
           amount_minor: 307,
+          base_amount_minor: 204,
+          extra_devices_amount_minor: 103,
           currency: 'RUB',
           revision: 1,
         }
@@ -97,6 +99,8 @@ test('preliminary estimate works while invoice creation stays unavailable', asyn
       product_ref: selection.product_ref,
       quantity: selection.quantity,
       amount_minor: 307,
+      base_amount_minor: 204,
+      extra_devices_amount_minor: 103,
       currency: 'RUB',
       revision: 1,
     }),
@@ -115,6 +119,7 @@ test('preliminary estimate works while invoice creation stays unavailable', asyn
     true,
   )
   assert.equal(f.state.preview.amount_minor, 307)
+  assert.equal(f.state.preview.extra_devices_amount_minor, 103)
   assert.equal(f.state.order, null)
   assert.equal(await f.c.pay(), false)
   assert.equal(opened, 0)

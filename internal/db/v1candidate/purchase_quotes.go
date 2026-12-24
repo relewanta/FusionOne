@@ -43,6 +43,12 @@ func (s *PurchaseQuotes) Select(ctx context.Context, owner, channel string, sele
 	if err != nil {
 		return orderdto.ReadView{}, err
 	}
+	if grantRef == "" && selection.Kind == "ordinary_period" {
+		grantRef, _, err = s.automaticDiscount(ctx, owner, selection.ProductRef)
+		if err != nil {
+			return orderdto.ReadView{}, err
+		}
+	}
 	if grantRef != "" && (!validCatalogID(grantRef) || selection.Kind != "ordinary_period") {
 		return orderdto.ReadView{}, orderdraft.ErrInvalid
 	}

@@ -1,13 +1,11 @@
 <template>
   <RouteProgress />
-  <main v-if="accountEntryPending" class="account-entry-loader">
-    <AccountLoader label="Проверяем вход…" />
-  </main>
-  <router-view v-else v-slot="{ Component }">
+  <router-view v-slot="{ Component }">
     <Transition name="route-page" mode="out-in">
       <component :is="Component" />
     </Transition>
   </router-view>
+  <AccountLoader v-if="accountEntryPending" fullscreen />
   <PwaRuntime />
 
   <!-- Global Toast Container: идеально отцентрован на мобилках и с правильным отступом от кнопок навигации -->
@@ -71,12 +69,6 @@ useFusionTheme()
 }
 .route-page-enter-from {
   opacity: 0.55;
-}
-.account-entry-loader {
-  display: grid;
-  min-height: 100dvh;
-  place-items: center;
-  padding: 24px;
 }
 @media (prefers-reduced-motion: reduce) {
   .route-page-enter-active {

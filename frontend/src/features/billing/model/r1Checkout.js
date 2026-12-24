@@ -206,6 +206,12 @@ export function createR1Checkout(api, state) {
         !['ordinary_period', 'device_extension'].includes(value.kind) ||
         !Number.isSafeInteger(value.amount_minor) ||
         value.amount_minor <= 0 ||
+        !Number.isSafeInteger(value.base_amount_minor) ||
+        value.base_amount_minor < 0 ||
+        !Number.isSafeInteger(value.extra_devices_amount_minor) ||
+        value.extra_devices_amount_minor < 0 ||
+        value.base_amount_minor + value.extra_devices_amount_minor !==
+          value.amount_minor ||
         value.currency !== 'RUB' ||
         !Number.isSafeInteger(value.revision) ||
         value.revision < 1
