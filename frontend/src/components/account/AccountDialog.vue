@@ -11,6 +11,7 @@
         <h2>{{ title }}</h2>
         <button
           class="ac-icon-button"
+          type="button"
           aria-label="Закрыть окно"
           :disabled="busy"
           @click="close"
@@ -23,7 +24,7 @@
   </dialog>
 </template>
 <script setup>
-import { ref, watch, onUnmounted } from "vue";
+import { ref, watch, onBeforeUnmount } from "vue";
 import AppIcon from "@/miniapp/components/AppIcon.vue";
 const props = defineProps({
   modelValue: Boolean,
@@ -49,20 +50,21 @@ const backdrop = (e) => {
   }
 };
 watch(
-  () => props.modelValue,
-  (open) => {
+  [() => props.modelValue, dialog],
+  ([open, element]) => {
+    if (!element || open === element.open) return;
     if (open) {
       oldOverflow = document.body.style.overflow;
-      dialog.value?.showModal();
+      element.showModal();
       document.body.style.overflow = "hidden";
     } else {
-      dialog.value?.close();
+      element.close();
       document.body.style.overflow = oldOverflow;
     }
   },
   { flush: "post" },
 );
-onUnmounted(() => {
+onBeforeUnmount(() => {
   if (dialog.value?.open) document.body.style.overflow = oldOverflow;
 });
 </script>

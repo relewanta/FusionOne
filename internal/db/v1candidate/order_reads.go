@@ -44,19 +44,23 @@ func (s *OrderReads) begin(ctx context.Context, owner string) (*sql.Tx, Entitlem
 // Same immutable draft validator, with only explicitly selected public extras.
 type ownedOrderRow struct {
 	catalogScanner
-	actions             pq.StringArray
-	allocation, attempt []byte
+	actions                 pq.StringArray
+	allocation, attempt     []byte
+	paid, review, activated bool
 }
 
 func (r *ownedOrderRow) Scan(dest ...any) error {
-	return r.catalogScanner.Scan(append(dest, &r.actions, &r.allocation, &r.attempt)...)
+	return r.catalogScanner.Scan(append(dest, &r.actions, &r.allocation, &r.attempt, &r.paid, &r.review, &r.activated)...)
 }
 
 var ownedOrderSelect = strings.TrimSuffix(draftSelect, " FROM orders") + `,allowed_actions,
  COALESCE((SELECT jsonb_build_object('period_id',p.id,'start',p.starts_at,'end',p.ends_at) FROM access_periods p WHERE p.source_order=o.id AND p.user_id=o.user_id),
  (SELECT jsonb_build_object('period_id',e.period_id,'start',e.starts_at,'end',e.ends_at) FROM device_extensions e WHERE e.source_order=o.id AND e.user_id=o.user_id),
  (SELECT jsonb_build_object('credited_bytes',g.credited_bytes::text,'used_bytes',g.allocated_used_bytes::text,'refunded_bytes',g.refunded_unused_bytes::text) FROM bypass_grants g WHERE g.source_order=o.id AND g.user_id=o.user_id),'null'::jsonb),
- COALESCE((SELECT jsonb_build_object('state',a.state,'url',a.payment_url) FROM payment_attempts a WHERE a.order_id=o.id AND a.user_id=o.user_id ORDER BY a.created_at DESC,a.id DESC LIMIT 1),'{}'::jsonb) FROM orders o`
+ COALESCE((SELECT jsonb_build_object('state',a.state,'url',a.payment_url,'expires_at',a.invoice_expires_at,'superseded',a.superseded_at IS NOT NULL) FROM payment_attempts a WHERE a.order_id=o.id AND a.user_id=o.user_id ORDER BY a.created_at DESC,a.id DESC LIMIT 1),'{}'::jsonb),
+ EXISTS(SELECT 1 FROM financial_events f WHERE f.order_id=o.id AND f.user_id=o.user_id AND f.kind='paid'),
+ EXISTS(SELECT 1 FROM fulfillment_jobs j WHERE j.order_id=o.id AND j.user_id=o.user_id AND j.state='resolution_required'),
+ EXISTS(SELECT 1 FROM fulfillment_jobs j WHERE j.order_id=o.id AND j.user_id=o.user_id AND j.state='applied') FROM orders o`
 
 func publicOwnedOrder(row catalogScanner, terms EntitlementTerms, now time.Time, directReady, bypassReady bool) (orderdto.ReadView, error) {
 	extra := ownedOrderRow{catalogScanner: row}
@@ -65,7 +69,7 @@ func publicOwnedOrder(row catalogScanner, terms EntitlementTerms, now time.Time,
 		return orderdto.ReadView{}, err
 	}
 	q := d.Quote.Snapshot()
-	v := orderdto.ReadView{Quote: orderdto.Quote{SchemaVersion: 1, ID: d.ID, OwnerRef: d.OwnerID, Kind: q.Kind, AmountMinor: q.AmountMinor, Currency: q.Currency, Revision: d.AccountRevision, ValidUntil: d.ValidUntil.Format(time.RFC3339), Status: d.Status, AccessState: "pending", AllowedActions: []string{"view"}}, CreatedAt: d.CreatedAt, PurchaseChannel: d.Channel}
+	v := orderdto.ReadView{Quote: orderdto.Quote{SchemaVersion: 1, ID: d.ID, OwnerRef: d.OwnerID, Kind: q.Kind, AmountMinor: q.AmountMinor, Currency: q.Currency, Revision: d.AccountRevision, ValidUntil: d.ValidUntil.Format(time.RFC3339), Status: d.Status, AccessState: "pending", AllowedActions: []string{"view"}}, CreatedAt: d.CreatedAt, PurchaseChannel: d.Channel, PaymentMethod: d.PaymentMethod, PaymentConfirmed: extra.paid, ActivationConfirmed: extra.activated, RequiresReview: extra.review}
 	v.Purchased = orderdto.PurchasedTerms{SnapshotHash: d.Quote.Hash(), OfferID: q.Terms.OfferID, OfferRevision: q.Terms.OfferRevision, DurationDays: q.Terms.DurationDays, Devices: q.Devices, BaseMinor: q.Terms.BaseMinor, SeatRateMinor: q.Terms.SeatRateMinor, RateBasisSeconds: q.Terms.RateBasisSeconds, Rounding: q.Rounding}
 	if q.Bypass != nil {
 		v.Purchased.OfferID = q.Bypass.ID
@@ -95,15 +99,25 @@ func publicOwnedOrder(row catalogScanner, terms EntitlementTerms, now time.Time,
 		}
 	}
 	var attempt struct {
-		State string `json:"state"`
-		URL   string `json:"url"`
+		State      string     `json:"state"`
+		URL        string     `json:"url"`
+		ExpiresAt  *time.Time `json:"expires_at"`
+		Superseded bool       `json:"superseded"`
 	}
 	if err = json.Unmarshal(extra.attempt, &attempt); err != nil {
 		return v, err
 	}
 	v.AttemptState = attempt.State
+	v.Superseded = attempt.Superseded
+	expiry := d.ValidUntil
+	if attempt.ExpiresAt != nil {
+		expiry = invoiceDeadline(expiry, *attempt.ExpiresAt, d.PaymentMethod != 0 && q.Discount == nil)
+	}
+	if attempt.State == "pending" {
+		v.InvoiceExpiresAt = &expiry
+	}
 	// Exposing an owner-bound existing invoice never creates or reconciles one.
-	if d.Status == "pending" && attempt.State == "pending" && now.Before(d.ValidUntil) {
+	if d.Status == "pending" && attempt.State == "pending" && !attempt.Superseded && now.Before(expiry) && terms.AccountState == "enabled" {
 		u, e := url.Parse(attempt.URL)
 		if e == nil && u.Scheme == "https" && u.Host != "" && u.User == nil && !strings.ContainsAny(attempt.URL, "\r\n") {
 			v.PaymentURL = attempt.URL
@@ -124,7 +138,7 @@ func publicOwnedOrder(row catalogScanner, terms EntitlementTerms, now time.Time,
 	case "pending":
 		allowed["resolve"] = true
 		allowed["resume"] = v.PaymentURL != "" && terms.AccountState == "enabled"
-		if !now.Before(d.ValidUntil) {
+		if !now.Before(expiry) {
 			// Only our payment-wait window expired. Keep the durable attempt
 			// pending: no no-charge proof, replacement create or lost late paid.
 			v.Status = "expired"
@@ -179,6 +193,31 @@ func (s *OrderReads) Read(ctx context.Context, owner, id string) (orderdto.ReadV
 	}
 	return v, tx.Commit()
 }
+
+// CurrentSubscription returns the newest visible ordinary invoice independent of
+// the number of drafts or unrelated purchases in the account's history.
+func (s *OrderReads) CurrentSubscription(ctx context.Context, owner string) (*orderdto.ReadView, error) {
+	tx, terms, now, err := s.begin(ctx, owner)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	v, err := publicOwnedOrder(tx.QueryRowContext(ctx, ownedOrderSelect+` WHERE o.user_id=$1 AND o.kind='ordinary_period'
+  AND (o.status IN ('paid','access_pending','purchased_scheduled') OR
+  (o.status='pending' AND EXISTS(SELECT 1 FROM payment_attempts a WHERE a.order_id=o.id AND a.superseded_at IS NULL)))
+  ORDER BY o.created_at DESC,o.id DESC LIMIT 1`, owner), terms, now, false, false)
+	if errors.Is(err, orderdraft.ErrUnavailable) {
+		return nil, tx.Commit()
+	}
+	if err != nil {
+		return nil, err
+	}
+	if v.Status == "expired" || v.Status == "pending" && v.PaymentURL == "" {
+		return nil, tx.Commit()
+	}
+	return &v, tx.Commit()
+}
+
 func (s *OrderReads) History(ctx context.Context, owner string, limit int, before string) ([]orderdto.ReadView, error) {
 	if limit < 1 || limit > 100 {
 		return nil, orderdraft.ErrInvalid

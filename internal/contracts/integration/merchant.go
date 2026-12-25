@@ -19,6 +19,7 @@ type MerchantCapabilities struct {
 	RegistryRecovery      bool          `json:"registry_recovery"`
 	OffHostIndex          bool          `json:"off_host_index"`
 	Scope                 string        `json:"scope"`
+	PaymentMethods        []int         `json:"payment_methods,omitempty"`
 }
 
 func (c MerchantCapabilities) CheckLocalQuote(amount int64, reference string) string {

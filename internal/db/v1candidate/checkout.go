@@ -16,13 +16,14 @@ import (
 type CheckoutTransport interface {
 	Scope() (string, string)
 	Ready(payment.ExactContext) error
-	Create(context.Context, payment.ExactContext, func(string, string) error) (recovery.Invoice, error)
+	Create(context.Context, payment.ExactContext, func(string, string, time.Time) error) (recovery.Invoice, error)
 	Lookup(context.Context, payment.ExactContext, string) (payment.ExactStatus, error)
 }
 
 var ErrCheckoutNotSent = errors.New("checkout_not_sent")
 
 const providerCreateDeadline = 30 * time.Second
+const checkoutDispatchWindow = 2 * providerCreateDeadline
 
 type Checkout struct {
 	journal         *AttemptJournal
@@ -47,9 +48,27 @@ func NewSnapshotCheckout(j *AttemptJournal, p CheckoutTransport) (*Checkout, err
 	}
 	return &Checkout{journal: j, provider: p, snapshotRestore: true}, nil
 }
+func (s *Checkout) paymentMethods() []payment.CheckoutMethod {
+	if provider, ok := s.provider.(interface {
+		PaymentMethods() []payment.CheckoutMethod
+	}); ok {
+		return provider.PaymentMethods()
+	}
+	return []payment.CheckoutMethod{{ID: 2, Label: "СБП"}}
+}
+
+func (s *Checkout) hasPaymentMethod(id int) bool {
+	for _, method := range s.paymentMethods() {
+		if method.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
 func exactAttemptContext(a AttemptRecord) payment.ExactContext {
 	p := a.Prepared.UnverifiedServerContext()
-	return payment.ExactContext{OrderID: a.OrderID, OwnerID: a.OwnerID, AttemptID: a.ID, SnapshotHash: a.SnapshotHash, AmountMinor: p.AmountMinor, Currency: p.Currency, AccountRevision: p.AccountRevision, ValidUntil: p.ValidUntil}
+	return payment.ExactContext{OrderID: a.OrderID, OwnerID: a.OwnerID, AttemptID: a.ID, SnapshotHash: a.SnapshotHash, AmountMinor: p.AmountMinor, Currency: p.Currency, AccountRevision: p.AccountRevision, PaymentMethod: p.PaymentMethod, ValidUntil: p.ValidUntil}
 }
 func recoveryAttempt(a AttemptRecord) recovery.Attempt {
 	return recovery.Attempt{ID: a.ID, Provider: a.Provider, Merchant: a.Merchant, CreatedAt: a.CreatedAt}
@@ -71,7 +90,7 @@ func (s *Checkout) Open(ctx context.Context, c AttemptCommand) (recovery.Invoice
 	}
 	// Gate before any mutation. The actual merchant adapter denies live calls by
 	// default AND until T004 external capability proof; local simulator is explicit.
-	if err = s.provider.Ready(payment.ExactContext{OrderID: c.OrderID, OwnerID: c.OwnerID, AttemptID: c.ID, SnapshotHash: c.SnapshotHash, AmountMinor: d.Quote.Snapshot().AmountMinor, Currency: d.Quote.Snapshot().Currency, AccountRevision: d.AccountRevision, ValidUntil: d.ValidUntil}); err != nil {
+	if err = s.provider.Ready(payment.ExactContext{OrderID: c.OrderID, OwnerID: c.OwnerID, AttemptID: c.ID, SnapshotHash: c.SnapshotHash, AmountMinor: d.Quote.Snapshot().AmountMinor, Currency: d.Quote.Snapshot().Currency, AccountRevision: d.AccountRevision, PaymentMethod: d.PaymentMethod, ValidUntil: d.ValidUntil}); err != nil {
 		return recovery.Invoice{}, err
 	}
 	a, err := s.journal.Claim(ctx, c)
@@ -103,11 +122,11 @@ func (s *Checkout) Open(ctx context.Context, c AttemptCommand) (recovery.Invoice
 	customerEmail := ""
 	var preparedCustomer interface {
 		ReadyCustomer(context.Context, payment.ExactContext) (string, error)
-		CreateWithCustomer(context.Context, payment.ExactContext, string, func(string, string) error) (recovery.Invoice, error)
+		CreateWithCustomer(context.Context, payment.ExactContext, string, func(string, string, time.Time) error) (recovery.Invoice, error)
 	}
 	if prepared, ok := s.provider.(interface {
 		ReadyCustomer(context.Context, payment.ExactContext) (string, error)
-		CreateWithCustomer(context.Context, payment.ExactContext, string, func(string, string) error) (recovery.Invoice, error)
+		CreateWithCustomer(context.Context, payment.ExactContext, string, func(string, string, time.Time) error) (recovery.Invoice, error)
 	}); ok {
 		preparedCustomer = prepared
 		if customerEmail, err = prepared.ReadyCustomer(ctx, exactAttemptContext(a)); err != nil {
@@ -134,12 +153,12 @@ func (s *Checkout) Open(ctx context.Context, c AttemptCommand) (recovery.Invoice
 			return recovery.Invoice{}, err
 		}
 		entered = true
-		observe := func(transaction, payURL string) error {
+		observe := func(transaction, payURL string, expiresAt time.Time) error {
 			repair, cancel := persistContext(callCtx)
 			defer cancel()
 			// SQL observation first retains ID even on vault outage; Guard observation
 			// before GET/URL makes a successful supplement independent of later ACKs.
-			sqlErr := s.journal.RecordObserved(repair, c, transaction, payURL)
+			sqlErr := s.journal.RecordObserved(repair, c, transaction, payURL, expiresAt)
 			var vaultErr error
 			if !s.snapshotRestore {
 				vaultErr = s.guard.Observe(repair, a.Prepared, recoveryAttempt(a), transaction)

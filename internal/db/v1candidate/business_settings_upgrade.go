@@ -46,12 +46,5 @@ func UpgradeBusinessSettings(ctx context.Context, db *sql.DB) error {
 	if _, err := tx.ExecContext(ctx, activePaymentAttemptFenceSQL); err != nil {
 		return err
 	}
-	actual, err = catalogHash(ctx, tx)
-	if err != nil {
-		return err
-	}
-	if _, err := tx.ExecContext(ctx, `UPDATE schema_fingerprint SET source_hash=$1,catalog_hash=$2 WHERE singleton AND schema_version=1`, Fingerprint(), actual); err != nil {
-		return err
-	}
-	return tx.Commit()
+	return finishSubscriptionCheckoutUpgrade(ctx, tx)
 }

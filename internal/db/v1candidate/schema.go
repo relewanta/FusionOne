@@ -112,6 +112,9 @@ var businessSettingsSQL string
 //go:embed active_payment_attempt_fence.sql
 var activePaymentAttemptFenceSQL string
 
+//go:embed subscription_checkout.sql
+var subscriptionCheckoutSQL string
+
 func schemaBeforeBusinessSettings() string {
 	return schemaSQL + staffSecuritySQL + supportSQL + supportTeamSQL + supportTemplatesSQL + supportFilesSQL + subscriptionSQL + paymentTimingSQL + refundTimingSQL + callbackStatusesSQL + financeSettingsSQL + activationSourceSQL + guideMediaSQL + benefitLimitsSQL + frontendAdminSQL + supportDeliverySQL + operationLeasesSQL + ownerMFARecoverySQL + tariffDeviceIndependenceSQL
 }
@@ -122,6 +125,11 @@ func preBusinessSettingsFingerprint() string {
 }
 
 func Fingerprint() string {
+	sum := sha256.Sum256([]byte(schemaBeforeBusinessSettings() + businessSettingsSQL + activePaymentAttemptFenceSQL + subscriptionCheckoutSQL))
+	return hex.EncodeToString(sum[:])
+}
+
+func preSubscriptionCheckoutFingerprint() string {
 	sum := sha256.Sum256([]byte(schemaBeforeBusinessSettings() + businessSettingsSQL + activePaymentAttemptFenceSQL))
 	return hex.EncodeToString(sum[:])
 }
@@ -314,6 +322,9 @@ func installFresh(ctx context.Context, db *sql.DB, initialize bool) error {
 	if _, err = tx.ExecContext(ctx, activePaymentAttemptFenceSQL); err != nil {
 		return err
 	}
+	if _, err = tx.ExecContext(ctx, subscriptionCheckoutSQL); err != nil {
+		return err
+	}
 	if err = restrictOwnerMFARecoveryReadOnlyRoles(ctx, tx); err != nil {
 		return err
 	}
@@ -380,10 +391,10 @@ func Verify(ctx context.Context, db *sql.DB, expected string) error {
 		return err
 	}
 	var fence bool
-	if err = db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM pg_indexes WHERE schemaname='public' AND indexname='one_active_attempt_per_user')`).Scan(&fence); err != nil {
+	if err = db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM pg_indexes WHERE schemaname='public' AND indexname='one_creating_attempt_per_user')`).Scan(&fence); err != nil {
 		return err
 	}
-	if (source != expected && source != preBusinessSettingsFingerprint() && source != preActivePaymentAttemptFenceFingerprint()) || stored != actual || !fence {
+	if source != expected || stored != actual || !fence {
 		return errors.New("schema_fingerprint_mismatch")
 	}
 	return nil

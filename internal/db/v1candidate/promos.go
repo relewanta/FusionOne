@@ -221,6 +221,11 @@ func (s *PromoStore) reserve(ctx context.Context, tx *sql.Tx, d Draft, grant str
 		return nil
 	}
 	if state != "released" {
+		// Explicit checkouts can re-quote the same redeemed discount. The account
+		// lock and grant state still permit exactly one paid order to consume it.
+		if d.PaymentMethod != 0 && state == "reserved" {
+			return nil
+		}
 		return ErrPromoReserved
 	}
 	_, err = tx.ExecContext(ctx, `UPDATE promo_reservations SET order_id=$2,state='reserved',revision=revision+1 WHERE grant_ref=$1`, grant, d.ID)
@@ -235,7 +240,9 @@ func promoClaimAllowed(ctx context.Context, tx *sql.Tx, order, owner string, q o
 		return ErrPromoGrant
 	}
 	var ok bool
-	err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM promo_grants g JOIN promo_reservations r ON r.grant_ref=g.ref WHERE g.ref=$1 AND g.user_id=$2 AND g.kind='discount' AND g.reward=$3 AND g.state='available' AND r.order_id=$4 AND r.user_id=g.user_id AND r.state='reserved')`, b.GrantRef, owner, b.Percent, order).Scan(&ok)
+	err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM promo_grants g JOIN promo_reservations r ON r.grant_ref=g.ref WHERE g.ref=$1 AND g.user_id=$2 AND g.kind='discount' AND g.reward=$3 AND g.state='available' AND r.user_id=g.user_id AND r.state='reserved'
+    AND (r.order_id=$4 OR EXISTS (SELECT 1 FROM orders current_order
+      WHERE current_order.id=$4 AND current_order.user_id=$2 AND current_order.payment_method<>0)))`, b.GrantRef, owner, b.Percent, order).Scan(&ok)
 	if err != nil {
 		return err
 	}
@@ -339,10 +346,10 @@ func (s *PromoStore) Release(ctx context.Context, owner, order, reason string) e
 
 // RedeemReward binds the existing user-facing service to the canonical atomic
 // redemption. No separate legacy discount/expiry write or remote compensation.
-func (s *PromoStore) RedeemReward(ctx context.Context, owner uuid.UUID, code string) (string, int64, error) {
+func (s *PromoStore) RedeemReward(ctx context.Context, owner uuid.UUID, code string) (string, int64, string, error) {
 	grant, err := s.Redeem(ctx, owner.String(), code)
 	if err != nil {
-		return "", 0, err
+		return "", 0, "", err
 	}
-	return grant.Kind, grant.Reward, nil
+	return grant.Kind, grant.Reward, grant.Ref, nil
 }

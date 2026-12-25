@@ -26,7 +26,7 @@ func pendingPollFixture(t *testing.T) (*sql.DB, *AttemptJournal, AttemptCommand,
 	ctx := context.Background()
 	_, err := j.Claim(ctx, c)
 	require.NoError(t, err)
-	require.NoError(t, j.RecordObserved(ctx, c, id(9900), "https://pay.example.test/fixture"))
+	require.NoError(t, j.RecordObserved(ctx, c, id(9900), "https://pay.example.test/fixture", time.Time{}))
 	return db, j, c, now
 }
 func TestPaymentReconcileSQLThousandPendingFairBoundedNoStarvation(t *testing.T) {

@@ -42,6 +42,7 @@ type ServerContext struct {
 	CreatedAt       time.Time       `json:"created_at"`
 	ValidUntil      time.Time       `json:"valid_until"`
 	DataPolicyRef   string          `json:"data_policy_ref"`
+	PaymentMethod   int             `json:"payment_method,omitempty"`
 }
 type Prepared struct{ data ServerContext }
 

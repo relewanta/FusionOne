@@ -356,7 +356,7 @@ type blockedSalesTransport struct {
 	entered, release chan struct{}
 }
 
-func (p *blockedSalesTransport) Create(ctx context.Context, c payment.ExactContext, observe func(string, string) error) (recovery.Invoice, error) {
+func (p *blockedSalesTransport) Create(ctx context.Context, c payment.ExactContext, observe func(string, string, time.Time) error) (recovery.Invoice, error) {
 	close(p.entered)
 	select {
 	case <-ctx.Done():

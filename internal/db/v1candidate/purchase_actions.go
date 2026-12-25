@@ -11,6 +11,7 @@ import (
 	"remnawave-fusion/internal/domain/billing"
 	"remnawave-fusion/internal/domain/catalog"
 	"remnawave-fusion/internal/domain/orderdraft"
+	"remnawave-fusion/internal/payment"
 )
 
 func (s *PurchaseQuotes) WithCheckout(c *Checkout) (*PurchaseQuotes, error) {
@@ -51,7 +52,7 @@ func (s *PurchaseQuotes) Open(ctx context.Context, owner, id, hash string) (orde
 	provider, merchant := s.checkout.provider.Scope()
 	attempt := uuid.NewSHA1(uuid.NameSpaceOID, []byte("r1:first-public-checkout:"+id)).String()
 	_, err = s.checkout.Open(ctx, AttemptCommand{ID: attempt, OrderID: id, OwnerID: owner, SnapshotHash: hash, Provider: provider, Merchant: merchant})
-	if errors.Is(err, ErrActivePurchase) {
+	if d.PaymentMethod == 0 && errors.Is(err, ErrActivePurchase) {
 		active, activeErr := s.checkout.journal.ActiveForOwner(ctx, owner)
 		if activeErr == nil && active.SnapshotHash == hash {
 			return s.reads.Read(ctx, owner, active.OrderID)
@@ -70,6 +71,8 @@ type PurchaseOffer struct {
 	DurationDays    int64  `json:"duration_days"`
 	IncludedDevices int    `json:"included_devices"`
 	BaseMinor       int64  `json:"base_minor"`
+	Devices         int64  `json:"devices"`
+	AmountMinor     int64  `json:"amount_minor"`
 }
 type PurchasePackage struct {
 	ID         string `json:"id"`
@@ -81,15 +84,16 @@ type PurchaseDiscount struct {
 	Percent int64  `json:"percent"`
 }
 type PurchaseOptions struct {
-	SchemaVersion             int                 `json:"schema_version"`
-	OwnerRef                  string              `json:"owner_ref"`
-	Conditions                orderdto.Conditions `json:"conditions"`
-	MaximumDevices            int64               `json:"maximum_devices"`
-	PaymentsAvailable         bool                `json:"payments_available"`
-	PaymentsUnavailableReason string              `json:"payments_unavailable_reason,omitempty"`
-	Offers                    []PurchaseOffer     `json:"offers"`
-	Packages                  []PurchasePackage   `json:"packages"`
-	Discounts                 []PurchaseDiscount  `json:"discounts"`
+	SchemaVersion             int                      `json:"schema_version"`
+	OwnerRef                  string                   `json:"owner_ref"`
+	Conditions                orderdto.Conditions      `json:"conditions"`
+	MaximumDevices            int64                    `json:"maximum_devices"`
+	PaymentMethods            []payment.CheckoutMethod `json:"payment_methods,omitempty"`
+	PaymentsAvailable         bool                     `json:"payments_available"`
+	PaymentsUnavailableReason string                   `json:"payments_unavailable_reason,omitempty"`
+	Offers                    []PurchaseOffer          `json:"offers"`
+	Packages                  []PurchasePackage        `json:"packages"`
+	Discounts                 []PurchaseDiscount       `json:"discounts"`
 }
 
 // PurchasePreview has no order ID, reservation, payment authority or durable
@@ -106,6 +110,7 @@ type PurchasePreview struct {
 	Currency                string `json:"currency"`
 	Revision                int64  `json:"revision"`
 	DiscountPercent         int64  `json:"discount_percent,omitempty"`
+	DiscountGrantRef        string `json:"discount_grant_ref,omitempty"`
 }
 
 type BypassBalance struct {
@@ -129,6 +134,16 @@ func (s *PurchaseQuotes) BypassBalance(ctx context.Context, owner string) (Bypas
 	return out, err
 }
 
+func subscriptionDevices(conditions orderdto.Conditions, included int64) int64 {
+	if conditions.NextPaid != nil {
+		return max(included, conditions.NextPaid.Devices)
+	}
+	if conditions.Current != nil && conditions.Current.SourceKind == "paid" {
+		return max(included, conditions.Current.Devices)
+	}
+	return included
+}
+
 func (s *PurchaseQuotes) Options(ctx context.Context, owner string) (PurchaseOptions, error) {
 	conditions, err := s.reads.Conditions(ctx, owner)
 	if err != nil {
@@ -140,6 +155,9 @@ func (s *PurchaseQuotes) Options(ctx context.Context, owner string) (PurchaseOpt
 		maximumDevices = d.policy.Limits.DeviceMaximum
 	}
 	out := PurchaseOptions{SchemaVersion: 1, OwnerRef: owner, Conditions: conditions, MaximumDevices: maximumDevices, PaymentsAvailable: s.PaymentsBound(), Offers: []PurchaseOffer{}, Packages: []PurchasePackage{}, Discounts: []PurchaseDiscount{}}
+	if s.PaymentsBound() {
+		out.PaymentMethods = s.checkout.paymentMethods()
+	}
 	limitsKnown := d.policy.Limits.DeviceMaximumKnown && d.policy.Limits.PSPMaximumKnown
 	if !out.PaymentsAvailable {
 		out.PaymentsUnavailableReason = "payment_integration_not_configured"
@@ -174,7 +192,27 @@ func (s *PurchaseQuotes) Options(ctx context.Context, owner string) (PurchaseOpt
 		if err = d.db.QueryRowContext(ctx, `SELECT display_name,description FROM tariff_editor_fields WHERE tariff_id=$1`, v.OfferID).Scan(&name, &description); err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return out, err
 		}
-		out.Offers = append(out.Offers, PurchaseOffer{ID: v.OfferID, Name: name, Description: description, DurationDays: v.DurationDays, IncludedDevices: offer.IncludedDevices(), BaseMinor: v.BaseMinor})
+		devices := subscriptionDevices(conditions, int64(offer.IncludedDevices()))
+		if devices > maximumDevices {
+			continue
+		}
+		terms, err := offer.BillingTerms()
+		if err != nil {
+			return out, err
+		}
+		// Selection shows the catalog amount before any eligible personal discount.
+		termsSnapshot := terms.Snapshot()
+		termsSnapshot.PSPMinimumMinor = 0
+		terms, err = billing.TermsFromServer(termsSnapshot)
+		if err != nil {
+			return out, err
+		}
+		cost, err := billing.Amount(terms, v.BaseMinor, devices-int64(offer.IncludedDevices()), v.DurationDays*86400)
+		if err != nil {
+			return out, err
+		}
+		out.Offers = append(out.Offers, PurchaseOffer{ID: v.OfferID, Name: name, Description: description, DurationDays: v.DurationDays,
+			IncludedDevices: offer.IncludedDevices(), BaseMinor: v.BaseMinor, Devices: devices, AmountMinor: cost.AmountMinor})
 	}
 	rows, err := d.db.QueryContext(ctx, `SELECT id,bytes,price_minor FROM bypass_packages
 	 WHERE sale_state='available'
@@ -362,7 +400,7 @@ func (s *PurchaseQuotes) Preview(ctx context.Context, owner string, selection or
 		return PurchasePreview{}, orderdraft.ErrInvalid
 	}
 	baseAmount := amount.AmountMinor - extraDevicesAmount
-	return PurchasePreview{SchemaVersion: 1, OwnerRef: owner, Kind: selection.Kind, ProductRef: selection.ProductRef, Quantity: selection.Quantity, AmountMinor: amount.AmountMinor, BaseAmountMinor: baseAmount, ExtraDevicesAmountMinor: extraDevicesAmount, Currency: currency, Revision: conditions.Revision, DiscountPercent: discountPercent}, nil
+	return PurchasePreview{SchemaVersion: 1, OwnerRef: owner, Kind: selection.Kind, ProductRef: selection.ProductRef, Quantity: selection.Quantity, AmountMinor: amount.AmountMinor, BaseAmountMinor: baseAmount, ExtraDevicesAmountMinor: extraDevicesAmount, Currency: currency, Revision: conditions.Revision, DiscountPercent: discountPercent, DiscountGrantRef: grantRef}, nil
 }
 
 func (s *PurchaseQuotes) automaticDiscount(ctx context.Context, owner, offerID string) (string, int64, error) {

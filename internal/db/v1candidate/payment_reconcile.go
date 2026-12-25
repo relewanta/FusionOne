@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"database/sql/driver"
 	"errors"
+	"remnawave-fusion/internal/payment"
 	"sync"
 	"time"
 )
@@ -57,7 +58,20 @@ func VerifiedPaymentPoll(m *MoneyStore, provider CheckoutTransport, timing PaidT
 		if a.Provider != scope || a.Merchant != merchant || a.ExternalTx == "" {
 			return ErrAttemptScope
 		}
-		verified, err := provider.Lookup(ctx, exactAttemptContext(a), a.ExternalTx)
+		var verified payment.ExactStatus
+		if a.SupersededAt.Valid && a.State == "pending" {
+			if canceler, ok := provider.(interface {
+				CancelUnpaid(context.Context, payment.ExactContext, string) (payment.ExactStatus, error)
+			}); ok {
+				// Use only authenticated status. If cancellation failed or raced payment,
+				// a normal lookup still records the outcome and the worker can retry.
+				verified, _ = canceler.CancelUnpaid(ctx, exactAttemptContext(a), a.ExternalTx)
+			}
+		}
+		var err error
+		if verified.State() == "unverified" {
+			verified, err = provider.Lookup(ctx, exactAttemptContext(a), a.ExternalTx)
+		}
 		if err != nil {
 			return err
 		}

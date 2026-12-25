@@ -62,7 +62,7 @@ func moneyCounts(t *testing.T, db *sql.DB) (int, int, int) {
 func twoOrderPendingInvoiceFixture(t *testing.T, secondDevices int64) (*sql.DB, *MoneyStore, *payment.ExactPlatega, AttemptCommand, AttemptCommand, *checkoutSimulator, *time.Time) {
 	t.Helper()
 	ctx := context.Background()
-	db, checkout, journal, first, sim, _, now := checkoutFixture(t, true)
+	db, checkout, journal, first, sim, _, now := checkoutFixtureScopeMerchant(t, true, "synthetic", "90000000-0000-4000-8000-000000000003")
 	_, err := checkout.Open(ctx, first)
 	require.NoError(t, err)
 	money, err := NewMoneyStore(journal)
@@ -266,7 +266,7 @@ func TestMoneySQLProviderCancellationReleasesRetryAndAcceptsLateConfirmation(t *
 	require.False(t, reconcileAfter.Before(now.Add(24*time.Hour)), "repeated cancellation keeps late-confirm polling at low frequency")
 	var orderStatus string
 	require.NoError(t, db.QueryRow(`SELECT status FROM orders WHERE id=$1`, command.OrderID).Scan(&orderStatus))
-	require.Equal(t, "failed", orderStatus)
+	require.Equal(t, "cancelled", orderStatus)
 	var unresolved int
 	require.NoError(t, db.QueryRow(`SELECT count(*) FROM payment_attempts WHERE user_id=$1 AND state IN ('creating','unknown','pending')`, command.OwnerID).Scan(&unresolved))
 	require.Zero(t, unresolved, "verified cancellation releases account checkout fence")

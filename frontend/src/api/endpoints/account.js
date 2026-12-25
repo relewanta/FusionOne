@@ -6,14 +6,23 @@ export const userApi = {
     api.post(`/user/devices/${encodeURIComponent(id)}/unbind`, request),
   getOrderOptions: () => api.get('/user/order-options'),
   getOrders: () => api.get('/user/orders'),
+  getCurrentSubscriptionOrder: () =>
+    api.get('/user/orders/current-subscription'),
   getOrder: (id) => api.get(`/user/orders/${encodeURIComponent(id)}`),
   checkOrderPayment: (id) =>
     api.post(`/user/orders/${encodeURIComponent(id)}/check-payment`),
-  quoteOrder: (selection, channel, grant = '') =>
+  quoteOrder: (selection, channel, grant = '', intent) =>
     api.post('/user/orders/quote', selection, {
       headers: {
         'X-Fusion-Channel': channel,
         ...(grant ? { 'X-Fusion-Discount-Grant': grant } : {}),
+        ...(intent
+          ? {
+              'Idempotency-Key': intent.key,
+              'X-Fusion-Payment-Method': String(intent.method),
+              'X-Fusion-Amount-Minor': String(intent.amount),
+            }
+          : {}),
       },
     }),
   previewOrder: (selection, grant = '') =>

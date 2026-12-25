@@ -228,6 +228,8 @@
                 :devices-count="devicesCount"
                 :devices-loaded="devicesLoaded"
                 :devices-error="devicesError"
+                :channel="props.miniapp ? 'miniapp' : 'web'"
+                :r1="r1Checkout"
                 @renew="renewSubscription"
                 @traffic="openTraffic"
                 @devices="go('devices')"
@@ -238,6 +240,7 @@
                 :profile="profile"
                 :vpn-apps="vpnApps"
                 :config-error="configError"
+                @renew="renewSubscription"
                 @navigate="go"
                 @refresh="loadData"
               />
@@ -250,6 +253,8 @@
                 :profile="profile"
                 :active-tariffs="activeTariffs"
                 :r1="r1Checkout"
+                :order-id="resumeOrder(route.query.order)"
+                @close-tracking="closeOrderTracking"
                 :config-error="configError"
                 :action-loading="actionLoading"
                 :loading="loading"
@@ -365,6 +370,7 @@ const props = defineProps({ miniapp: Boolean })
 import TrialActivation from '@/components/account/TrialActivation.vue'
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useCheckout } from '@/composables/useCheckout'
+import { resumeOrder } from '@/features/billing/model/orderReturn'
 import { useContentMotion } from '@/composables/useContentMotion'
 
 import { useAccountDashboard } from '@/features/account/composables/useAccountDashboard'
@@ -424,6 +430,8 @@ const {
   supportDrawerOpen,
   openSupportChat,
   purchaseTarget,
+  router,
+  route,
   openTraffic,
   renewSubscription,
   purchaseFulfilled,
@@ -439,6 +447,11 @@ const {
   devicePurchase,
   returnToDevices,
 } = useAccountDashboard()
+function closeOrderTracking() {
+  const query = { ...route.query }
+  delete query.order
+  router.replace({ query })
+}
 const sectionContent = ref(null)
 const { order: checkoutOrder } = useCheckout()
 const notificationsOpen = ref(false)

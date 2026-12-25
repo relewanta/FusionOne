@@ -61,7 +61,7 @@ type checkoutSimulator struct {
 
 type checkoutDeadlineProbe struct{ CheckoutTransport }
 
-func (p checkoutDeadlineProbe) Create(ctx context.Context, e payment.ExactContext, observe func(string, string) error) (recovery.Invoice, error) {
+func (p checkoutDeadlineProbe) Create(ctx context.Context, e payment.ExactContext, observe func(string, string, time.Time) error) (recovery.Invoice, error) {
 	deadline, ok := ctx.Deadline()
 	if !ok || time.Until(deadline) < 20*time.Second {
 		return recovery.Invoice{}, context.DeadlineExceeded
@@ -83,7 +83,7 @@ func (p *checkoutCustomerProbe) ReadyCustomer(context.Context, payment.ExactCont
 	return "buyer@example.test", nil
 }
 
-func (p *checkoutCustomerProbe) CreateWithCustomer(ctx context.Context, e payment.ExactContext, _ string, observe func(string, string) error) (recovery.Invoice, error) {
+func (p *checkoutCustomerProbe) CreateWithCustomer(ctx context.Context, e payment.ExactContext, _ string, observe func(string, string, time.Time) error) (recovery.Invoice, error) {
 	return p.CheckoutTransport.Create(ctx, e, observe)
 }
 

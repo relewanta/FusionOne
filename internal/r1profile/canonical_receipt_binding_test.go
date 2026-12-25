@@ -63,7 +63,7 @@ func TestCanonicalReceiptBindingSQLNoGuardStartupRetainsCallbacksDuringHold(t *t
 	provider, err := c.provider()
 	require.NoError(t, err)
 	// An already-existing external invoice is a synthetic fixture, never a public create.
-	_, err = provider.Create(t.Context(), payment.ExactContext{OrderID: uuid.NewString(), OwnerID: uuid.NewString(), AttemptID: uuid.NewString(), SnapshotHash: strings.Repeat("a", 64), AmountMinor: 24900, Currency: "RUB", AccountRevision: 1, ValidUntil: f.now.Add(time.Minute)}, func(string, string) error { return nil })
+	_, err = provider.Create(t.Context(), payment.ExactContext{OrderID: uuid.NewString(), OwnerID: uuid.NewString(), AttemptID: uuid.NewString(), SnapshotHash: strings.Repeat("a", 64), AmountMinor: 24900, Currency: "RUB", AccountRevision: 1, ValidUntil: f.now.Add(time.Minute)}, func(string, string, time.Time) error { return nil })
 	require.NoError(t, err)
 	body, _ := simulatedReceipt(t, server, c.Secret)
 	_, err = f.f.DB.Exec(`UPDATE security_recovery_state SET recovery_hold=true`)
@@ -150,7 +150,7 @@ func TestCanonicalReceiptBindingSQLNoGuardReconcilesMoneyButActivationRemainsFen
 	prepared := attempt.Prepared.UnverifiedServerContext()
 	provider, err := c.Checkout.provider()
 	require.NoError(t, err)
-	_, err = provider.Create(t.Context(), payment.ExactContext{OrderID: cmd.OrderID, OwnerID: owner, AttemptID: cmd.ID, SnapshotHash: cmd.SnapshotHash, AmountMinor: prepared.AmountMinor, Currency: prepared.Currency, AccountRevision: prepared.AccountRevision, ValidUntil: prepared.ValidUntil}, func(string, string) error { return nil })
+	_, err = provider.Create(t.Context(), payment.ExactContext{OrderID: cmd.OrderID, OwnerID: owner, AttemptID: cmd.ID, SnapshotHash: cmd.SnapshotHash, AmountMinor: prepared.AmountMinor, Currency: prepared.Currency, AccountRevision: prepared.AccountRevision, ValidUntil: prepared.ValidUntil}, func(string, string, time.Time) error { return nil })
 	require.NoError(t, err)
 	// Simulate a lost create response: SQL has no transaction ID. Only the signed
 	// callback plus private verified lookup may recover it, with no second create.

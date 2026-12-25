@@ -11,6 +11,8 @@
     :owner="profile.user.id"
     :channel="channel"
     :initial-kind="initialPurchaseKind"
+    :order-id="orderId"
+    @close-tracking="$emit('close-tracking')"
   />
   <template v-else>
     <div class="ac-purchase-tabs" aria-label="Тип покупки">
@@ -127,13 +129,14 @@ const props = defineProps({
   profile: { type: Object, required: true },
   channel: { type: String, default: 'web' },
   r1: Boolean,
+  orderId: { type: String, default: '' },
   activeTariffs: { type: Array, default: () => [] },
   actionLoading: Boolean,
   loading: Boolean,
   loadError: Boolean,
   configError: { type: [Object, String], default: null },
 })
-defineEmits(['navigate', 'promo', 'pay', 'refresh'])
+defineEmits(['navigate', 'promo', 'pay', 'refresh', 'close-tracking'])
 import { computed } from 'vue'
 import AnimatedNumber from '@/miniapp/components/AnimatedNumber.vue'
 import BypassTraffic from '@/components/account/BypassTraffic.vue'

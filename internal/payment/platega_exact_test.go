@@ -68,7 +68,7 @@ func TestPlategaCustomerMetadataUsesServerIdentity(t *testing.T) {
 			}
 			p, err := NewExactPlatega(cfg)
 			require.NoError(t, err)
-			_, err = p.Create(t.Context(), exactFixtureContext(), func(string, string) error { t.Fatal("no invoice expected"); return nil })
+			_, err = p.Create(t.Context(), exactFixtureContext(), func(string, string, time.Time) error { t.Fatal("no invoice expected"); return nil })
 			require.Error(t, err)
 			require.Equal(t, tc.wantCalls, calls.Load())
 		})
@@ -83,7 +83,7 @@ func TestPlategaLiveReadOnlyCannotCreateInvoice(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, p.readyLookup(exactFixtureContext()))
 	require.ErrorIs(t, p.Ready(exactFixtureContext()), ErrLiveFinancialDisabled)
-	_, err = p.Create(t.Context(), exactFixtureContext(), func(string, string) error { t.Fatal("read-only must not create"); return nil })
+	_, err = p.Create(t.Context(), exactFixtureContext(), func(string, string, time.Time) error { t.Fatal("read-only must not create"); return nil })
 	require.ErrorIs(t, err, ErrLiveFinancialDisabled)
 	cfg.LiveReadOnlyAuthorized = false
 	p, err = NewExactPlatega(cfg)
@@ -125,7 +125,7 @@ func TestPlategaOneRubleTestAuthorization(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, _ = p.Create(context.Background(), e, func(string, string) error { return nil })
+			_, _ = p.Create(context.Background(), e, func(string, string, time.Time) error { return nil })
 		}()
 	}
 	wg.Wait()
@@ -154,9 +154,9 @@ func TestLostCreateResponseIsScopedToOneTestInvoice(t *testing.T) {
 		sent.Add(1)
 		return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": []string{"application/json"}}, Body: io.NopCloser(strings.NewReader(`{"transactionId":"90000000-0000-4000-8000-000000000002"}`))}, nil
 	})
-	_, err = p.Create(t.Context(), e, func(string, string) error { t.Fatal("lost response cannot be observed"); return nil })
+	_, err = p.Create(t.Context(), e, func(string, string, time.Time) error { t.Fatal("lost response cannot be observed"); return nil })
 	require.ErrorIs(t, err, context.DeadlineExceeded)
-	_, err = p.Create(t.Context(), e, func(string, string) error { return nil })
+	_, err = p.Create(t.Context(), e, func(string, string, time.Time) error { return nil })
 	require.ErrorIs(t, err, ErrLiveFinancialDisabled)
 	require.EqualValues(t, 1, sent.Load())
 }
@@ -306,7 +306,7 @@ func TestR1PlategaHTTPContractAndObservedResponseLoss(t *testing.T) {
 					if mode == "unexpected_created_status" {
 						status = "CONFIRMED"
 					}
-					_ = json.NewEncoder(w).Encode(map[string]any{"transactionId": exactFixtureTx, "merchantId": exactFixtureMerchant, "redirect": "https://pay.example.test/fixture?opaque=synthetic-only", "status": status})
+					_ = json.NewEncoder(w).Encode(map[string]any{"transactionId": exactFixtureTx, "merchantId": exactFixtureMerchant, "redirect": "https://pay.example.test/fixture?opaque=synthetic-only#hosted-form", "status": status, "expiresIn": "00:15:00"})
 					return
 				}
 				if r.Method == "GET" && r.URL.Path == "/transaction/"+exactFixtureTx {
@@ -358,9 +358,11 @@ func TestR1PlategaHTTPContractAndObservedResponseLoss(t *testing.T) {
 			}
 			client, err := NewExactPlatega(cfg)
 			require.NoError(t, err)
-			invoice, err := client.Create(context.Background(), e, func(transaction, url string) error {
+			started := time.Now()
+			invoice, err := client.Create(context.Background(), e, func(transaction, url string, expiresAt time.Time) error {
 				require.Equal(t, exactFixtureTx, transaction)
-				require.Contains(t, url, "pay.example.test")
+				require.Contains(t, url, "#hosted-form")
+				require.WithinDuration(t, started.Add(15*time.Minute), expiresAt, time.Second)
 				observed.Store(true)
 				return nil
 			})
@@ -368,7 +370,8 @@ func TestR1PlategaHTTPContractAndObservedResponseLoss(t *testing.T) {
 			if mode == "success" {
 				require.NoError(t, err)
 				require.Equal(t, int64(204), invoice.AmountMinor)
-				require.NotEmpty(t, invoice.PayURL)
+				require.Contains(t, invoice.PayURL, "#hosted-form")
+				require.WithinDuration(t, started.Add(15*time.Minute), invoice.ExpiresAt, time.Second)
 				client.cfg.Capabilities.MinimumMinor.Value = 10000
 				historical, readErr := client.Lookup(context.Background(), e, exactFixtureTx)
 				require.NoError(t, readErr, "historical transaction read ignores current quote minimum")
@@ -399,7 +402,7 @@ func TestR1PlategaLiveGateAndWebhookSecurity(t *testing.T) {
 	cfg.LiveOperationsAuthorized = true
 	client, err := NewExactPlatega(cfg)
 	require.NoError(t, err)
-	_, err = client.Create(context.Background(), exactFixtureContext(), func(string, string) error { t.Fatal("no live observation allowed"); return nil })
+	_, err = client.Create(context.Background(), exactFixtureContext(), func(string, string, time.Time) error { t.Fatal("no live observation allowed"); return nil })
 	require.ErrorIs(t, err, ErrLiveFinancialDisabled)
 	for _, endpoint := range []string{"http://api.payplatform.cc", "https://app.platega.io", "https://example.test", "http://localhost:1234"} {
 		bad := cfg
@@ -427,7 +430,7 @@ func TestR1PlategaLiveGateAndWebhookSecurity(t *testing.T) {
 	defer origin.Close()
 	fixtureClient, err := NewExactPlatega(exactFixtureConfig(origin.URL))
 	require.NoError(t, err)
-	_, err = fixtureClient.Create(context.Background(), exactFixtureContext(), func(string, string) error { t.Error("redirect must not produce an observation"); return nil })
+	_, err = fixtureClient.Create(context.Background(), exactFixtureContext(), func(string, string, time.Time) error { t.Error("redirect must not produce an observation"); return nil })
 	require.Error(t, err)
 	require.Zero(t, forwarded.Load(), "credentials never forwarded to another host")
 	var zero ExactStatus
@@ -450,7 +453,7 @@ func TestR1PlategaOwnerAmountBoundsAndMissingIDNoRequest(t *testing.T) {
 		before := calls.Load()
 		e := exactFixtureContext()
 		e.AmountMinor = amount
-		_, err = p.Create(t.Context(), e, func(string, string) error { return nil })
+		_, err = p.Create(t.Context(), e, func(string, string, time.Time) error { return nil })
 		require.Error(t, err, "fixture503 or rejected amount; no real charge")
 		if amount == 100 || amount == 100000000 {
 			require.Equal(t, before+1, calls.Load())
@@ -482,7 +485,7 @@ func TestLivePlategaCreateRequiresEvidenceAndDoesNotRetryLostResponse(t *testing
 	require.NoError(t, client.Ready(exactFixtureContext()))
 	email, err := client.ReadyCustomer(t.Context(), exactFixtureContext())
 	require.NoError(t, err)
-	_, err = client.CreateWithCustomer(t.Context(), exactFixtureContext(), email, func(string, string) error { t.Fatal("no response to observe"); return nil })
+	_, err = client.CreateWithCustomer(t.Context(), exactFixtureContext(), email, func(string, string, time.Time) error { t.Fatal("no response to observe"); return nil })
 	require.Error(t, err)
 	require.EqualValues(t, 1, calls.Load())
 	require.EqualValues(t, 1, emailLookups.Load(), "dispatch reuses validated preflight data")

@@ -17,9 +17,11 @@ export function useAccountNavigation(branding) {
   }
   function openPurchase(target) {
     purchaseTarget.value = target
+    const query = { ...route.query, section: 'billing', target }
+    delete query.order
     router.push({
       path: '/dashboard',
-      query: { ...route.query, section: 'billing', target },
+      query,
     })
   }
   watch(
@@ -54,6 +56,7 @@ export function useAccountNavigation(branding) {
   const sectionLink = (id) => {
     const query = { ...route.query, section: id }
     if (query.target === 'device-extension') delete query.target
+    if (id !== 'billing') delete query.order
     return { path: '/dashboard', query }
   }
   const go = (id) => router.push(sectionLink(id))

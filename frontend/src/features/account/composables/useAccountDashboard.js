@@ -16,6 +16,10 @@ import { useAccountSupport } from './useAccountSupport'
 import { syncNotificationTimezone } from '@/app/notificationTimezone'
 import { recordNotificationAttribution } from '@/app/notificationAttribution'
 import { finishAccountEntry } from '@/app/accountEntry'
+import {
+  forgetSubscriptionIntent,
+  subscriptionTracking,
+} from '@/features/billing/model/subscriptionCheckout'
 
 export function useAccountDashboard() {
   const notifyPageReady = inject(accountPageReadyKey, () => {})
@@ -123,9 +127,20 @@ export function useAccountDashboard() {
   })
   const support = useAccountSupport(profile)
   function purchaseFulfilled() {
-    loadData()
     window.dispatchEvent(new Event('fusion:purchase-fulfilled'))
   }
+  function renewSubscription() {
+    const owner = profile.value?.user?.id
+    forgetSubscriptionIntent(owner)
+    subscriptionTracking(owner, '')
+    navigation.renewSubscription()
+  }
+  onMounted(() =>
+    window.addEventListener('fusion:purchase-fulfilled', loadData),
+  )
+  onUnmounted(() =>
+    window.removeEventListener('fusion:purchase-fulfilled', loadData),
+  )
   onMounted(loadData)
   onUnmounted(resource.dispose)
   const isSoon = computed(
@@ -189,6 +204,7 @@ export function useAccountDashboard() {
     statusLabel,
     purchaseFulfilled,
     ...navigation,
+    renewSubscription,
     ...actions,
     ...support,
   }

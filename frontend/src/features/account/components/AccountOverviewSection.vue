@@ -1,12 +1,19 @@
 <template>
   <div class="ac-home-grid">
+    <CurrentSubscriptionOrder
+      v-if="r1"
+      :key="profile.user.id"
+      :owner="profile.user.id"
+      :channel="channel"
+      @fulfilled="$emit('refresh')"
+    />
     <TrialActivation
       v-if="profile.trial_pending && !profile.has_active_vpn"
       :status="profile.trial_status"
       @refresh="$emit('refresh')"
       @support="$emit('support')"
     />
-    <template v-else>
+    <template v-if="profile.user">
       <section
         class="ac-subscription access-style-3"
         aria-labelledby="web-subscription-title"
@@ -31,7 +38,7 @@
               @click="$emit('renew')"
             >
               {{
-                profile.has_active_vpn ? 'Продлить подписку' : 'Выбрать тариф'
+                profile.has_active_vpn ? 'Продлить подписку' : 'Купить подписку'
               }}
             </button>
           </div>
@@ -76,10 +83,13 @@
 </template>
 <script setup>
 import { computed } from 'vue'
+import CurrentSubscriptionOrder from '@/features/billing/components/CurrentSubscriptionOrder.vue'
 import TrialActivation from '@/components/account/TrialActivation.vue'
 import AppIcon from '@/miniapp/components/AppIcon.vue'
 const props = defineProps({
   profile: { type: Object, required: true },
+  channel: { type: String, default: 'web' },
+  r1: Boolean,
   devices: { type: Array, default: () => [] },
   devicesCount: { type: Number, default: null },
   devicesLoaded: Boolean,

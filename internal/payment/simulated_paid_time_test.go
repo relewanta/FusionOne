@@ -16,7 +16,7 @@ func TestLocalPlategaSimulatorPaidTimeImmutableAndFixtureOnly(t *testing.T) {
 	defer server.Close()
 	p := localExact(t, server.URL)
 	e := exactFixtureContext()
-	invoice, err := p.Create(t.Context(), e, func(string, string) error { return nil })
+	invoice, err := p.Create(t.Context(), e, func(string, string, time.Time) error { return nil })
 	require.NoError(t, err)
 	pending, err := p.Lookup(t.Context(), e, invoice.ExternalTx)
 	require.NoError(t, err)

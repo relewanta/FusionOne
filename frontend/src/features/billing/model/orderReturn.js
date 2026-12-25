@@ -13,3 +13,24 @@ export const orderConsentURL = (value) =>
   uuid(value) ? `/onboarding?order=${value}` : '/onboarding'
 export const miniOrderURL = (value) =>
   uuid(value) ? `/app/billing?order=${value}` : '/app/billing'
+
+// Reserve a browser tab during the click, before the server creates or checks
+// the invoice. Telegram uses its platform link handler instead.
+export function holdPaymentTab(channel) {
+  if (channel === 'miniapp' && window.Telegram?.WebApp?.openLink) return null
+  const tab = window.open('about:blank', '_blank')
+  if (tab) tab.opener = null
+  return tab
+}
+
+export function showPaymentPage(channel, url, tab) {
+  if (!url) {
+    tab?.close()
+    return
+  }
+  if (channel === 'miniapp' && window.Telegram?.WebApp?.openLink)
+    window.Telegram.WebApp.openLink(url)
+  else if (tab) {
+    if (!tab.closed) tab.location.replace(url)
+  } else window.location.assign(url)
+}

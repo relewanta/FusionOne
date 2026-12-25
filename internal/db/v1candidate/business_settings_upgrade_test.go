@@ -20,13 +20,12 @@ func TestBusinessSettingsSQLUpgradePreservesPreviousR1(t *testing.T) {
 	old := frontendAdminSQL[strings.Index(frontendAdminSQL, "ALTER TABLE settings DROP"):strings.Index(frontendAdminSQL, "CREATE TABLE owner_config_revisions")]
 	_, err = f.DB.Exec(old)
 	require.NoError(t, err)
-	_, err = f.DB.Exec(`DROP INDEX one_active_attempt_per_user`)
-	require.NoError(t, err)
+	restoreLegacyCheckoutSchema(t, f.DB, false)
 	oldCatalog, err := catalogHash(ctx, f.DB)
 	require.NoError(t, err)
 	_, err = f.DB.Exec(`UPDATE schema_fingerprint SET source_hash=$1,catalog_hash=$2 WHERE singleton`, preBusinessSettingsFingerprint(), oldCatalog)
 	require.NoError(t, err)
-	require.NoError(t, Verify(ctx, f.DB, Fingerprint()), "the new runtime can read the prior R1 baseline")
+	require.Error(t, Verify(ctx, f.DB, Fingerprint()), "the serving runtime requires the checkout migration")
 
 	_, err = f.DB.Exec(`UPDATE sales_policy SET mode='open',revision=revision+1 WHERE scope='all'`)
 	require.NoError(t, err)

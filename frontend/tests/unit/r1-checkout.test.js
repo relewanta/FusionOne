@@ -472,3 +472,65 @@ test('purchase dates use localized time and invalid dates fail closed', () => {
   assert.doesNotThrow(() => orderMessage(scheduled))
   assert.equal(formatDateTime('not a date'), '—')
 })
+
+test('subscription review never creates a draft and explicit confirmation skips old history', async () => {
+  const request = { kind: 'ordinary_period', product_ref: id, quantity: 5 }
+  const old = quote({
+    status: 'pending',
+    allowed_actions: ['view', 'resume'],
+    payment_url: 'https://pay.example.test/old',
+  })
+  let historyReads = 0
+  const intents = []
+  const f = fixture({
+    history: async () => {
+      historyReads++
+      return [old]
+    },
+    quote: async (selection, grant, intent) => {
+      intents.push({ selection, grant, intent })
+      return quote({
+        payment_method: intent.method,
+        purchased: { ...old.purchased, offer_id: id },
+      })
+    },
+  })
+  await f.c.load({ includeHistory: false })
+  await f.c.estimate(request)
+  assert.equal(historyReads, 0)
+  assert.equal(intents.length, 0)
+  assert.equal(f.state.order, null)
+  const intent = { key: 'first', method: 11, amount: 307, grant: 'promo', selection: request }
+  const [first, repeatedClick] = await Promise.all([
+    f.c.confirmSubscription(intent), f.c.confirmSubscription(intent),
+  ])
+  assert.equal(first, true)
+  assert.equal(repeatedClick, false)
+  assert.equal(intents.length, 1)
+  assert.equal(intents[0].grant, 'promo')
+  assert.equal(intents[0].intent.method, 11)
+  assert.equal(resumeURL(f.state.order), 'https://pay.example.test/saved')
+  assert.equal(await f.c.confirmSubscription({ ...intent, key: 'second' }), true)
+  assert.deepEqual(intents.map(({ intent }) => intent.key), ['first', 'second'])
+})
+
+test('lost create response reads the original invoice and rejects a different quoted total', async () => {
+  const selection = { kind: 'ordinary_period', product_ref: id, quantity: 5 }
+  const draft = quote({ payment_method: 2, purchased: { ...quote().purchased, offer_id: id } })
+  let opens = 0
+  const f = fixture({
+    quote: async () => draft,
+    open: async () => {
+      opens++
+      throw new Error('network timeout')
+    },
+    read: async () => ({ ...draft, status: 'pending', allowed_actions: ['resume'], payment_url: 'https://pay.example.test/existing' }),
+  })
+  const intent = { key: 'retry', method: 2, amount: 307, grant: '', selection }
+  assert.equal(await f.c.confirmSubscription(intent), true)
+  assert.equal(resumeURL(f.state.order), 'https://pay.example.test/existing')
+  assert.equal(await f.c.confirmSubscription({ ...intent, amount: 999 }), false)
+  assert.equal(opens, 1)
+  assert.equal(resumeURL({ ...f.state.order, superseded: true }), null)
+  assert.equal(resumeURL({ ...f.state.order, invoice_expires_at: '2000-01-01T00:00:00Z' }), null)
+})

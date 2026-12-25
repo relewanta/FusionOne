@@ -54,6 +54,7 @@ type ExactConfig struct {
 	CustomerEmail                     func(context.Context, string) (string, error)
 	TestInvoice                       *TestInvoiceAuthorization
 	TestLostCreateResponse            bool
+	SyntheticUnpaidCancellation       bool
 }
 
 // TestInvoiceAuthorization restricts a live create to one frozen, one-ruble
@@ -83,6 +84,14 @@ type ExactPlatega struct {
 }
 
 func NewExactPlatega(cfg ExactConfig) (*ExactPlatega, error) {
+	if cfg.SyntheticUnpaidCancellation && !cfg.Fixture {
+		return nil, ErrExactConfig
+	}
+	for _, method := range cfg.Capabilities.PaymentMethods {
+		if !knownPlategaMethod(method) {
+			return nil, ErrExactConfig
+		}
+	}
 	if cfg.TestLostCreateResponse && (cfg.Fixture || cfg.TestInvoice == nil) {
 		return nil, ErrExactConfig
 	}
@@ -159,6 +168,64 @@ func (ExactConfig) GoString() string            { return "[private exact Platega
 func (*ExactPlatega) String() string            { return "[private exact Platega adapter]" }
 func (*ExactPlatega) GoString() string          { return "[private exact Platega adapter]" }
 func (p *ExactPlatega) Scope() (string, string) { return "platega", p.cfg.MerchantID }
+
+type CheckoutMethod struct {
+	ID    int    `json:"id"`
+	Label string `json:"label"`
+}
+
+var plategaMethods = []CheckoutMethod{
+	{2, "СБП"}, {11, "Банковская карта"}, {13, "Криптовалюта"},
+	{12, "Международная карта"}, {14, "SberPay"}, {3, "ЕРИП"}, {5, "Белкарт"},
+}
+
+func knownPlategaMethod(id int) bool {
+	for _, method := range plategaMethods {
+		if method.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+func (p *ExactPlatega) PaymentMethods() []CheckoutMethod {
+	enabled := p.cfg.Capabilities.PaymentMethods
+	if len(enabled) == 0 {
+		enabled = []int{2}
+	}
+	methods := make([]CheckoutMethod, 0, len(enabled))
+	for _, method := range plategaMethods {
+		for _, id := range enabled {
+			if method.ID == id {
+				methods = append(methods, method)
+				break
+			}
+		}
+	}
+	return methods
+}
+
+func providerMethod(id int) int {
+	if id == 0 {
+		return 2
+	}
+	return id
+}
+
+func invoiceExpiry(value string, started time.Time) time.Time {
+	parts := strings.Split(value, ":")
+	if len(parts) != 3 {
+		return time.Time{}
+	}
+	h, he := strconv.Atoi(parts[0])
+	m, me := strconv.Atoi(parts[1])
+	sec, se := strconv.Atoi(parts[2])
+	if he != nil || me != nil || se != nil || h < 0 || h > 168 || m < 0 || m > 59 || sec < 0 || sec > 59 {
+		return time.Time{}
+	}
+	return started.Add(time.Duration(h*3600+m*60+sec) * time.Second)
+}
+
 func exactID(value string) bool {
 	v, err := uuid.Parse(value)
 	return err == nil && v != uuid.Nil && v.String() == value
@@ -173,11 +240,12 @@ type ExactContext struct {
 	Currency        string    `json:"currency"`
 	AccountRevision int64     `json:"account_revision"`
 	ValidUntil      time.Time `json:"valid_until"`
+	PaymentMethod   int       `json:"payment_method,omitempty"`
 }
 
 func (e ExactContext) valid() bool {
 	_, err := hex.DecodeString(e.SnapshotHash)
-	return exactID(e.OrderID) && exactID(e.OwnerID) && exactID(e.AttemptID) && len(e.SnapshotHash) == 64 && err == nil && strings.ToLower(e.SnapshotHash) == e.SnapshotHash && e.AccountRevision > 0 && !e.ValidUntil.IsZero() && e.ValidUntil.Location() == time.UTC && e.AmountMinor > 0 && e.AmountMinor <= integration.JSMaxSafeMinor && e.Currency == "RUB"
+	return (e.PaymentMethod == 0 || knownPlategaMethod(e.PaymentMethod)) && exactID(e.OrderID) && exactID(e.OwnerID) && exactID(e.AttemptID) && len(e.SnapshotHash) == 64 && err == nil && strings.ToLower(e.SnapshotHash) == e.SnapshotHash && e.AccountRevision > 0 && !e.ValidUntil.IsZero() && e.ValidUntil.Location() == time.UTC && e.AmountMinor > 0 && e.AmountMinor <= integration.JSMaxSafeMinor && e.Currency == "RUB"
 }
 
 type referenceBody struct {
@@ -242,6 +310,18 @@ func (p *ExactPlatega) Ready(e ExactContext) error {
 	// checkout remains behind the separate external capability gate.
 	if !p.cfg.Fixture && !p.cfg.TestInvoice.matches(e) && (!p.cfg.LiveOperationsAuthorized || p.cfg.Capabilities.CheckExternalCheckout() != "verified_external_checkout") {
 		return ErrLiveFinancialDisabled
+	}
+	if e.PaymentMethod != 0 {
+		allowed := false
+		for _, method := range p.PaymentMethods() {
+			if method.ID == e.PaymentMethod {
+				allowed = true
+				break
+			}
+		}
+		if !allowed {
+			return ErrExactConfig
+		}
 	}
 	if err := p.readyLookup(e); err != nil {
 		return err
@@ -360,7 +440,7 @@ func (p *ExactPlatega) validPayURL(value string) bool {
 	// Platega's hosted payment domain can vary per merchant and may change.
 	// The URL is trusted only because it came from the authenticated create
 	// response; keep protocol and URL-shape checks, but do not pin its host.
-	return err == nil && u.Scheme == "https" && u.Opaque == "" && u.Hostname() != "" && u.User == nil && u.Fragment == "" && len(value) <= 8192 && !strings.ContainsAny(value, "\\\r\n\t ")
+	return err == nil && u.Scheme == "https" && u.Opaque == "" && u.Hostname() != "" && u.User == nil && len(value) <= 8192 && !strings.ContainsAny(value, "\\\r\n\t ")
 }
 
 func exactHTTPSOrigin(value string) (string, error) {
@@ -380,6 +460,7 @@ func exactHTTPSOrigin(value string) (string, error) {
 type ExactStatus struct {
 	producer        *ExactPlatega
 	simulatedPaidAt *time.Time
+	expiresAt       time.Time
 	state           string
 	transaction     string
 	merchant        string
@@ -455,7 +536,7 @@ func (s ExactStatus) Invoice(payURL string) (recovery.Invoice, error) {
 		return recovery.Invoice{}, ErrExactResponse
 	}
 	e := s.expected
-	return recovery.Invoice{Provider: "platega", Merchant: s.merchant, OrderID: e.OrderID, OwnerID: e.OwnerID, SnapshotHash: e.SnapshotHash, AmountMinor: e.AmountMinor, Currency: e.Currency, ExternalTx: s.transaction, PayURL: payURL}, nil
+	return recovery.Invoice{Provider: "platega", Merchant: s.merchant, OrderID: e.OrderID, OwnerID: e.OwnerID, SnapshotHash: e.SnapshotHash, AmountMinor: e.AmountMinor, Currency: e.Currency, ExternalTx: s.transaction, PayURL: payURL, ExpiresAt: s.expiresAt}, nil
 }
 func (p *ExactPlatega) Lookup(ctx context.Context, e ExactContext, transaction string) (ExactStatus, error) {
 	if err := p.readyLookup(e); err != nil {
@@ -464,6 +545,7 @@ func (p *ExactPlatega) Lookup(ctx context.Context, e ExactContext, transaction s
 	if !exactID(transaction) {
 		return ExactStatus{}, ErrExactConfig
 	}
+	started := time.Now().UTC()
 	_, raw, err := p.send(ctx, http.MethodGet, "/transaction/"+transaction, nil)
 	if err != nil {
 		return ExactStatus{}, err
@@ -471,9 +553,9 @@ func (p *ExactPlatega) Lookup(ctx context.Context, e ExactContext, transaction s
 	// expiresIn may be absent/empty. Neither it nor metadata, commission or the
 	// payment page timer proves expiry, payer binding or the amount collected.
 	var response struct {
-		PaidAt                                                    *time.Time
-		ID, Status, MerchantID, MechantID, Payload, PaymentMethod string
-		PaymentDetails                                            struct {
+		PaidAt                                                               *time.Time
+		ID, Status, MerchantID, MechantID, Payload, PaymentMethod, ExpiresIn string
+		PaymentDetails                                                       struct {
 			Amount   json.RawMessage
 			Currency string
 		}
@@ -496,7 +578,7 @@ func (p *ExactPlatega) Lookup(ctx context.Context, e ExactContext, transaction s
 		return ExactStatus{}, ErrExactResponse
 	}
 	amount, err := exactMinor(response.PaymentDetails.Amount)
-	if err != nil || response.ID != transaction || merchant != p.cfg.MerchantID || response.PaymentDetails.Currency != e.Currency || amount != e.AmountMinor || response.PaymentMethod != "SBPQR" || !p.verifyReference(response.Payload, e) {
+	if err != nil || response.ID != transaction || merchant != p.cfg.MerchantID || response.PaymentDetails.Currency != e.Currency || amount != e.AmountMinor || (response.PaymentMethod == "" || (providerMethod(e.PaymentMethod) == 2) != (response.PaymentMethod == "SBPQR")) || !p.verifyReference(response.Payload, e) {
 		return ExactStatus{}, ErrExactResponse
 	}
 	switch response.Status {
@@ -513,7 +595,23 @@ func (p *ExactPlatega) Lookup(ctx context.Context, e ExactContext, transaction s
 	for _, r := range response.Refunds {
 		refunds = append(refunds, verifiedRefund{ID: r.RefundOperationID, Status: r.Status, Currency: r.Currency, Amount: r.Amount, CompletedAt: r.CompletedAt})
 	}
-	return ExactStatus{producer: p, simulatedPaidAt: simulated, state: response.Status, transaction: transaction, expected: e, verified: true, merchant: p.cfg.MerchantID, validURL: p.validPayURL, refunds: refunds}, nil
+	return ExactStatus{producer: p, simulatedPaidAt: simulated, expiresAt: invoiceExpiry(response.ExpiresIn, started), state: response.Status, transaction: transaction, expected: e, verified: true, merchant: p.cfg.MerchantID, validURL: p.validPayURL, refunds: refunds}, nil
+}
+
+// CancelUnpaid is implemented by the opt-in simulator. The live Platega
+// transaction cancel endpoint initiates a refund of a paid transaction.
+func (p *ExactPlatega) CancelUnpaid(ctx context.Context, e ExactContext, transaction string) (ExactStatus, error) {
+	if !p.cfg.SyntheticUnpaidCancellation {
+		return ExactStatus{}, ErrLiveFinancialDisabled
+	}
+	existing, err := p.Lookup(ctx, e, transaction)
+	if err != nil || existing.State() != "PENDING" {
+		return existing, err
+	}
+	if _, _, err = p.send(ctx, http.MethodPost, "/__sim/transactions/"+transaction+"/CANCELED", nil); err != nil {
+		return ExactStatus{}, err
+	}
+	return p.Lookup(ctx, e, transaction)
 }
 
 // Observe runs immediately after a bounded, authenticated create response ID
@@ -546,7 +644,7 @@ func validCustomerEmail(customerEmail string) bool {
 	return err == nil && address.Address == customerEmail && address.Name == "" && len(customerEmail) <= 254 && !strings.ContainsAny(customerEmail, "\r\n")
 }
 
-func (p *ExactPlatega) Create(ctx context.Context, e ExactContext, observe func(string, string) error) (recovery.Invoice, error) {
+func (p *ExactPlatega) Create(ctx context.Context, e ExactContext, observe func(string, string, time.Time) error) (recovery.Invoice, error) {
 	if err := p.Ready(e); err != nil {
 		return recovery.Invoice{}, err
 	}
@@ -560,7 +658,7 @@ func (p *ExactPlatega) Create(ctx context.Context, e ExactContext, observe func(
 // CreateWithCustomer reuses the verified preflight value so a profile change
 // between local claim and provider dispatch cannot create a false ambiguous
 // result before the HTTP request is sent.
-func (p *ExactPlatega) CreateWithCustomer(ctx context.Context, e ExactContext, customerEmail string, observe func(string, string) error) (recovery.Invoice, error) {
+func (p *ExactPlatega) CreateWithCustomer(ctx context.Context, e ExactContext, customerEmail string, observe func(string, string, time.Time) error) (recovery.Invoice, error) {
 	if err := p.Ready(e); err != nil {
 		return recovery.Invoice{}, err
 	}
@@ -582,7 +680,7 @@ func (p *ExactPlatega) CreateWithCustomer(ctx context.Context, e ExactContext, c
 			UserID    string `json:"userId"`
 			UserEmail string `json:"user_email,omitempty"`
 		} `json:"metadata"`
-	}{PaymentMethod: 2, Description: "VPN subscription", Payload: reference, Return: p.cfg.ReturnURL, FailedURL: p.cfg.FailedURL}
+	}{PaymentMethod: providerMethod(e.PaymentMethod), Description: "VPN subscription", Payload: reference, Return: p.cfg.ReturnURL, FailedURL: p.cfg.FailedURL}
 	if p.cfg.OrderReturnOrigin != "" {
 		target, err := OrderReturnURL(p.cfg.OrderReturnOrigin, p.cfg.AllowedReturnOrigins, e.OrderID)
 		if err != nil {
@@ -603,6 +701,7 @@ func (p *ExactPlatega) CreateWithCustomer(ctx context.Context, e ExactContext, c
 			return recovery.Invoice{}, ErrLiveFinancialDisabled
 		}
 	}
+	started := time.Now().UTC()
 	status, raw, err := p.send(ctx, http.MethodPost, "/transaction/process", request)
 	if err != nil {
 		// A configured, separately verified no-side-effect policy is required even
@@ -623,11 +722,12 @@ func (p *ExactPlatega) CreateWithCustomer(ctx context.Context, e ExactContext, c
 		// deliberately loses the response and must recover from provider export.
 		return recovery.Invoice{}, context.DeadlineExceeded
 	}
-	var response struct{ TransactionID, Redirect, MerchantID, Status string }
+	var response struct{ TransactionID, Redirect, MerchantID, Status, ExpiresIn string }
 	if recovery.ValidateJSONStructure(raw) != nil || json.Unmarshal(raw, &response) != nil || !exactID(response.TransactionID) || response.MerchantID != p.cfg.MerchantID || !p.validPayURL(response.Redirect) {
 		return recovery.Invoice{}, ErrExactResponse
 	}
-	if err = observe(response.TransactionID, response.Redirect); err != nil {
+	expiry := invoiceExpiry(response.ExpiresIn, started)
+	if err = observe(response.TransactionID, response.Redirect, expiry); err != nil {
 		return recovery.Invoice{}, err
 	}
 	if response.Status != "PENDING" {
@@ -639,6 +739,9 @@ func (p *ExactPlatega) CreateWithCustomer(ctx context.Context, e ExactContext, c
 	}
 	if verified.State() != "PENDING" {
 		return recovery.Invoice{}, ErrExactResponse
+	}
+	if !expiry.IsZero() && (verified.expiresAt.IsZero() || expiry.Before(verified.expiresAt)) {
+		verified.expiresAt = expiry
 	}
 	return verified.Invoice(response.Redirect)
 }

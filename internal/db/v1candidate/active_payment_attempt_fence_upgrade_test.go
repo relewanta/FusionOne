@@ -1,12 +1,31 @@
 package v1candidate
 
 import (
+	"database/sql"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 	"remnawave-fusion/internal/testutil"
 )
+
+func restoreLegacyCheckoutSchema(t *testing.T, db *sql.DB, activeFence bool) {
+	t.Helper()
+	_, err := db.Exec(`DROP INDEX one_creating_attempt_per_user; DROP INDEX outstanding_attempts_by_user;
+ ALTER TABLE orders DROP COLUMN payment_method;
+ ALTER TABLE payment_attempts DROP COLUMN superseded_at,DROP COLUMN invoice_expires_at;`)
+	require.NoError(t, err)
+	for _, fn := range []string{"immutable_order_terms()", "immutable_attempt_binding()"} {
+		body := strings.SplitN(strings.SplitN(schemaSQL, "CREATE FUNCTION "+fn, 2)[1], "CREATE TRIGGER", 2)[0]
+		_, err = db.Exec("CREATE OR REPLACE FUNCTION " + fn + body)
+		require.NoError(t, err)
+	}
+	if activeFence {
+		_, err = db.Exec(activePaymentAttemptFenceSQL)
+		require.NoError(t, err)
+	}
+}
 
 func TestActivePaymentAttemptFenceUpgradeIsHeldAndIdempotent(t *testing.T) {
 	f := testutil.R1PaidDevices(t, InstallFresh)
@@ -17,8 +36,7 @@ func TestActivePaymentAttemptFenceUpgradeIsHeldAndIdempotent(t *testing.T) {
 	require.NoError(t, err)
 	_, err = sales.BeginRestore(ctx)
 	require.NoError(t, err)
-	_, err = f.DB.Exec(`DROP INDEX one_active_attempt_per_user`)
-	require.NoError(t, err)
+	restoreLegacyCheckoutSchema(t, f.DB, false)
 	catalog, err := catalogHash(ctx, f.DB)
 	require.NoError(t, err)
 	_, err = f.DB.Exec(`UPDATE schema_fingerprint SET source_hash=$1,catalog_hash=$2 WHERE singleton`, preActivePaymentAttemptFenceFingerprint(), catalog)
@@ -35,7 +53,7 @@ func TestActivePaymentAttemptFenceUpgradeIsHeldAndIdempotent(t *testing.T) {
 	require.NoError(t, UpgradeActivePaymentAttemptFence(ctx, f.DB, role))
 	require.NoError(t, VerifyCurrent(ctx, f.DB))
 	var present bool
-	require.NoError(t, f.DB.QueryRow(`SELECT EXISTS(SELECT 1 FROM pg_indexes WHERE schemaname='public' AND indexname='one_active_attempt_per_user')`).Scan(&present))
+	require.NoError(t, f.DB.QueryRow(`SELECT EXISTS(SELECT 1 FROM pg_indexes WHERE schemaname='public' AND indexname='one_creating_attempt_per_user')`).Scan(&present))
 	require.True(t, present)
 }
 
@@ -52,10 +70,9 @@ func TestActivePaymentAttemptFenceUpgradePreservesLegacyDuplicatesForResolution(
 	require.NoError(t, err)
 	_, err = journal.Claim(ctx, first)
 	require.NoError(t, err)
-	_, err = db.Exec(`DROP INDEX one_active_attempt_per_user`)
-	require.NoError(t, err)
+	restoreLegacyCheckoutSchema(t, db, false)
 	_, err = db.Exec(`INSERT INTO payment_attempts(id,order_id,user_id,provider,merchant,state,recovery_context)
-	 SELECT $1,$2,user_id,provider,merchant,'unknown',jsonb_set(recovery_context,'{order_id}',to_jsonb($2::text),true)
+	 SELECT $1,$2::uuid,user_id,provider,merchant,'unknown',jsonb_set(recovery_context,'{order_id}',to_jsonb($2::uuid::text),true)
 	 FROM payment_attempts WHERE id=$3`, id(43), second.ID, first.ID)
 	require.NoError(t, err)
 	sales, err := NewSalesStore(db, time.Now, nil)
@@ -73,6 +90,6 @@ func TestActivePaymentAttemptFenceUpgradePreservesLegacyDuplicatesForResolution(
 	require.NoError(t, db.QueryRow(`SELECT count(*) FROM payment_attempts WHERE user_id=$1 AND state IN ('creating','unknown','pending')`, userA).Scan(&active))
 	require.Equal(t, 2, active, "both historical invoices remain intact for explicit resolution")
 	var present bool
-	require.NoError(t, db.QueryRow(`SELECT EXISTS(SELECT 1 FROM pg_indexes WHERE schemaname='public' AND indexname='one_active_attempt_per_user')`).Scan(&present))
+	require.NoError(t, db.QueryRow(`SELECT EXISTS(SELECT 1 FROM pg_indexes WHERE schemaname='public' AND indexname='one_creating_attempt_per_user')`).Scan(&present))
 	require.False(t, present, "failed migration must roll back without installing a partial fence")
 }

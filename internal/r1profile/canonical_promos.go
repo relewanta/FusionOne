@@ -137,5 +137,5 @@ func (s *CanonicalIngress) redeemPromo(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	httputil.RespondJSON(w, 200, map[string]any{"success": true, "type": result.Type, "value": result.Value})
+	httputil.RespondJSON(w, 200, map[string]any{"success": true, "type": result.Type, "value": result.Value, "grant_ref": result.GrantRef})
 }

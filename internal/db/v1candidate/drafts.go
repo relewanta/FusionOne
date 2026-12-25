@@ -49,15 +49,18 @@ type DraftCommand struct {
 	ID, OwnerID, OfferID, SelectedTermsHash, Channel, GrantRef string
 	Devices                                                    int64
 	ExpectedAccountRevision                                    int64
+	PaymentMethod                                              int
+	ExpectedAmount                                             int64
 }
 type Draft struct {
 	ID, OwnerID, Channel, Status string
 	Quote                        orderdraft.Quote
 	AccountRevision              int64
+	PaymentMethod                int
 	CreatedAt, ValidUntil        time.Time
 }
 
-const draftSelect = `SELECT id,user_id,channel,status,snapshot,snapshot_hash,account_revision,created_at,valid_until,kind,schema_version,amount_minor,currency FROM orders`
+const draftSelect = `SELECT id,user_id,channel,status,snapshot,snapshot_hash,account_revision,created_at,valid_until,kind,schema_version,amount_minor,currency,payment_method FROM orders`
 
 func readDraft(row catalogScanner) (Draft, error) {
 	var d Draft
@@ -65,7 +68,7 @@ func readDraft(row catalogScanner) (Draft, error) {
 	var digest, kind, currency string
 	var version int
 	var amount int64
-	err := row.Scan(&d.ID, &d.OwnerID, &d.Channel, &d.Status, &raw, &digest, &d.AccountRevision, &d.CreatedAt, &d.ValidUntil, &kind, &version, &amount, &currency)
+	err := row.Scan(&d.ID, &d.OwnerID, &d.Channel, &d.Status, &raw, &digest, &d.AccountRevision, &d.CreatedAt, &d.ValidUntil, &kind, &version, &amount, &currency, &d.PaymentMethod)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Draft{}, orderdraft.ErrUnavailable
 	}
@@ -126,7 +129,7 @@ func (s *DraftStore) CreateOrdinary(ctx context.Context, c DraftCommand) (Draft,
 	old, err := readDraft(tx.QueryRowContext(ctx, draftSelect+` WHERE id=$1 AND user_id=$2`, c.ID, c.OwnerID))
 	if err == nil {
 		snap := old.Quote.Snapshot()
-		if discountGrantRef(snap.Discount) != c.GrantRef || snap.Terms.OfferID != c.OfferID || snap.TermsHash != c.SelectedTermsHash || snap.Devices != c.Devices || old.Channel != c.Channel {
+		if old.PaymentMethod != c.PaymentMethod || (c.PaymentMethod != 0 && (c.ExpectedAmount != snap.AmountMinor || c.ExpectedAccountRevision != old.AccountRevision)) || discountGrantRef(snap.Discount) != c.GrantRef || snap.Terms.OfferID != c.OfferID || snap.TermsHash != c.SelectedTermsHash || snap.Devices != c.Devices || old.Channel != c.Channel {
 			return Draft{}, orderdraft.ErrSelectionChanged
 		}
 		return old, nil // Own explicit replay preserves terms even if catalog changes.
@@ -134,21 +137,23 @@ func (s *DraftStore) CreateOrdinary(ctx context.Context, c DraftCommand) (Draft,
 	if !errors.Is(err, orderdraft.ErrUnavailable) {
 		return Draft{}, err
 	}
-	// A second device can submit a fresh draft ID while the first device's
-	// invoice is still unresolved. Reuse that immutable order when the selected
-	// purchase is identical; otherwise keep the account fenced until the first
-	// invoice is resolved. The account row lock above serializes this decision
-	// with payment-attempt creation.
-	active, activeErr := readDraft(tx.QueryRowContext(ctx, draftSelect+` WHERE id=(SELECT order_id FROM payment_attempts WHERE user_id=$1 AND state IN ('creating','unknown','pending') LIMIT 1) AND user_id=$1`, c.OwnerID))
-	if activeErr == nil {
-		activeSnapshot := active.Quote.Snapshot()
-		if activeSnapshot.Kind != "ordinary_period" || activeSnapshot.Terms.OfferID != c.OfferID || activeSnapshot.TermsHash != c.SelectedTermsHash || activeSnapshot.Devices != c.Devices || discountGrantRef(activeSnapshot.Discount) != c.GrantRef {
-			return Draft{}, ErrActivePurchase
+	if c.PaymentMethod == 0 {
+		// A second device can submit a fresh draft ID while the first device's
+		// invoice is still unresolved. Reuse that immutable order when the selected
+		// purchase is identical; otherwise keep the account fenced until the first
+		// invoice is resolved. The account row lock above serializes this decision
+		// with payment-attempt creation.
+		active, activeErr := readDraft(tx.QueryRowContext(ctx, draftSelect+` WHERE id=(SELECT order_id FROM payment_attempts WHERE user_id=$1 AND state IN ('creating','unknown','pending') AND superseded_at IS NULL ORDER BY created_at DESC,id DESC LIMIT 1) AND user_id=$1`, c.OwnerID))
+		if activeErr == nil {
+			activeSnapshot := active.Quote.Snapshot()
+			if activeSnapshot.Kind != "ordinary_period" || activeSnapshot.Terms.OfferID != c.OfferID || activeSnapshot.TermsHash != c.SelectedTermsHash || activeSnapshot.Devices != c.Devices || discountGrantRef(activeSnapshot.Discount) != c.GrantRef {
+				return Draft{}, ErrActivePurchase
+			}
+			return active, nil
 		}
-		return active, nil
-	}
-	if !errors.Is(activeErr, orderdraft.ErrUnavailable) {
-		return Draft{}, activeErr
+		if !errors.Is(activeErr, orderdraft.ErrUnavailable) {
+			return Draft{}, activeErr
+		}
 	}
 	if c.ExpectedAccountRevision > 0 && revision != c.ExpectedAccountRevision {
 		return Draft{}, orderdraft.ErrAccountChanged
@@ -179,37 +184,39 @@ func (s *DraftStore) CreateOrdinary(ctx context.Context, c DraftCommand) (Draft,
 	if err = requireSafePolicy(ctx, tx, terms.Snapshot().PolicyHash, s.now()); err != nil {
 		return Draft{}, err
 	}
-	// Identical still-valid drafts are the same purchase intent. Reuse the
-	// immutable order before reserving promo capacity or issuing a second order
-	// ID; this makes two-device selection requests converge under the account
-	// row lock above.
-	rows, err := tx.QueryContext(ctx, draftSelect+` WHERE user_id=$1 AND status='draft' AND kind='ordinary_period' AND valid_until>$2 ORDER BY created_at DESC,id DESC`, c.OwnerID, s.now().UTC())
-	if err != nil {
-		return Draft{}, err
-	}
-	for rows.Next() {
-		candidate, readErr := readDraft(rows)
-		if readErr != nil {
+	if c.PaymentMethod == 0 {
+		// Identical still-valid drafts are the same purchase intent. Reuse the
+		// immutable order before reserving promo capacity or issuing a second order
+		// ID; this makes two-device selection requests converge under the account
+		// row lock above.
+		rows, err := tx.QueryContext(ctx, draftSelect+` WHERE user_id=$1 AND status='draft' AND kind='ordinary_period' AND payment_method=0 AND valid_until>$2 ORDER BY created_at DESC,id DESC`, c.OwnerID, s.now().UTC())
+		if err != nil {
+			return Draft{}, err
+		}
+		for rows.Next() {
+			candidate, readErr := readDraft(rows)
+			if readErr != nil {
+				rows.Close()
+				return Draft{}, readErr
+			}
+			candidateSnapshot := candidate.Quote.Snapshot()
+			if candidate.Channel == c.Channel && candidate.AccountRevision == revision && candidateSnapshot.TermsHash == c.SelectedTermsHash && candidateSnapshot.Devices == c.Devices && discountGrantRef(candidateSnapshot.Discount) == c.GrantRef {
+				if err = rows.Close(); err != nil {
+					return Draft{}, err
+				}
+				if err = tx.Commit(); err != nil {
+					return Draft{}, err
+				}
+				return candidate, nil
+			}
+		}
+		if err = rows.Err(); err != nil {
 			rows.Close()
-			return Draft{}, readErr
+			return Draft{}, err
 		}
-		candidateSnapshot := candidate.Quote.Snapshot()
-		if candidate.AccountRevision == revision && candidateSnapshot.TermsHash == c.SelectedTermsHash && candidateSnapshot.Devices == c.Devices && discountGrantRef(candidateSnapshot.Discount) == c.GrantRef {
-			if err = rows.Close(); err != nil {
-				return Draft{}, err
-			}
-			if err = tx.Commit(); err != nil {
-				return Draft{}, err
-			}
-			return candidate, nil
+		if err = rows.Close(); err != nil {
+			return Draft{}, err
 		}
-	}
-	if err = rows.Err(); err != nil {
-		rows.Close()
-		return Draft{}, err
-	}
-	if err = rows.Close(); err != nil {
-		return Draft{}, err
 	}
 	quote, err := orderdraft.Ordinary(terms, c.Devices, s.policy.Limits)
 	if c.GrantRef != "" {
@@ -222,7 +229,17 @@ func (s *DraftStore) CreateOrdinary(ctx context.Context, c DraftCommand) (Draft,
 		return Draft{}, err
 	}
 	snap := quote.Snapshot()
+	if c.PaymentMethod != 0 && snap.AmountMinor != c.ExpectedAmount {
+		return Draft{}, orderdraft.ErrSelectionChanged
+	}
 	created := s.now().UTC().Truncate(time.Microsecond)
+	if c.PaymentMethod != 0 {
+		err = tx.QueryRowContext(ctx, `SELECT GREATEST($2::timestamptz,MAX(created_at)+interval '1 microsecond') FROM orders WHERE user_id=$1`, c.OwnerID, created).Scan(&created)
+		if err != nil {
+			return Draft{}, err
+		}
+		created = created.UTC()
+	}
 	until := created.Add(s.policy.TTL)
 	if c.GrantRef != "" {
 		until, err = s.promos.discountExpiry(ctx, tx, c.GrantRef, until)
@@ -250,7 +267,7 @@ func (s *DraftStore) CreateOrdinary(ctx context.Context, c DraftCommand) (Draft,
 	if err = ledger.CheckPaidConfiguration(billing, c.Devices); err != nil {
 		return Draft{}, err
 	}
-	_, err = tx.ExecContext(ctx, `INSERT INTO orders(id,user_id,kind,schema_version,snapshot,snapshot_hash,amount_minor,currency,valid_until,account_revision,channel,status,allowed_actions,created_at) VALUES($1,$2,$3,1,$4,$5,$6,$7,$8,$9,$10,'draft',ARRAY['pay','view'],$11) ON CONFLICT(id) DO NOTHING`, c.ID, c.OwnerID, snap.Kind, string(quote.Bytes()), quote.Hash(), snap.AmountMinor, snap.Currency, until, revision, c.Channel, created)
+	_, err = tx.ExecContext(ctx, `INSERT INTO orders(id,user_id,kind,schema_version,snapshot,snapshot_hash,amount_minor,currency,valid_until,account_revision,channel,status,allowed_actions,created_at,payment_method) VALUES($1,$2,$3,1,$4,$5,$6,$7,$8,$9,$10,'draft',ARRAY['pay','view'],$11,$12) ON CONFLICT(id) DO NOTHING`, c.ID, c.OwnerID, snap.Kind, string(quote.Bytes()), quote.Hash(), snap.AmountMinor, snap.Currency, until, revision, c.Channel, created, c.PaymentMethod)
 	if err != nil {
 		return Draft{}, err
 	}
@@ -314,5 +331,5 @@ func (s *DraftStore) PreparedForNewAttempt(ctx context.Context, id, owner string
 	if err = quoteSaleSafety(ctx, tx, owner, d.Quote, s.now()); err != nil {
 		return recovery.Prepared{}, err
 	}
-	return recovery.NewPreparedFromServer(owner, recovery.ServerContext{Version: 1, OrderID: d.ID, OwnerID: d.OwnerID, Kind: snap.Kind, AccountRevision: d.AccountRevision, Quantity: snap.Units, AmountMinor: snap.AmountMinor, Currency: snap.Currency, SnapshotVersion: 1, SnapshotHash: d.Quote.Hash(), Snapshot: d.Quote.Bytes(), Mapping: mapping, CreatedAt: d.CreatedAt, ValidUntil: d.ValidUntil, DataPolicyRef: s.policy.DataPolicyRef}, orderdraft.VerifyRecoverySnapshot)
+	return recovery.NewPreparedFromServer(owner, recovery.ServerContext{Version: 1, OrderID: d.ID, OwnerID: d.OwnerID, Kind: snap.Kind, AccountRevision: d.AccountRevision, PaymentMethod: d.PaymentMethod, Quantity: snap.Units, AmountMinor: snap.AmountMinor, Currency: snap.Currency, SnapshotVersion: 1, SnapshotHash: d.Quote.Hash(), Snapshot: d.Quote.Bytes(), Mapping: mapping, CreatedAt: d.CreatedAt, ValidUntil: d.ValidUntil, DataPolicyRef: s.policy.DataPolicyRef}, orderdraft.VerifyRecoverySnapshot)
 }

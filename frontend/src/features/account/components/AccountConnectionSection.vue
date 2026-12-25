@@ -9,12 +9,9 @@
   <div v-else-if="!profile.has_active_vpn" class="ac-card ac-empty">
     <AppIcon name="lock" :size="36" />
     <h2>Нужна активная подписка</h2>
-    <p>
-      Сначала выберите тариф. После оплаты здесь появится ссылка для
-      подключения.
-    </p>
-    <button class="ac-button ac-primary" @click="$emit('navigate', 'billing')">
-      Выбрать тариф
+    <p>После оплаты подписки здесь появится ссылка для подключения.</p>
+    <button class="ac-button ac-primary" @click="$emit('renew')">
+      Купить подписку
     </button>
   </div>
   <ConnectionSetup
@@ -35,6 +32,6 @@ defineProps({
   vpnApps: { type: Array, default: () => [] },
   configError: { type: [Object, String], default: null },
 })
-defineEmits(['navigate', 'refresh'])
+defineEmits(['navigate', 'refresh', 'renew'])
 import ConnectionSetup from '@/components/account/ConnectionSetup.vue'
 </script>

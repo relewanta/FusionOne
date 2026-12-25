@@ -89,7 +89,13 @@ export function canPay(order, uncertain = false) {
   )
 }
 export function resumeURL(order) {
-  if (order?.status !== 'pending' || !order.allowed_actions.includes('resume'))
+  if (
+    order?.status !== 'pending' ||
+    order.superseded ||
+    (order.invoice_expires_at &&
+      Date.parse(order.invoice_expires_at) <= Date.now()) ||
+    !order.allowed_actions.includes('resume')
+  )
     return null
   try {
     const u = new URL(order.payment_url)
@@ -154,6 +160,31 @@ export function orderStatusLabel(order) {
   }
   return labels[order?.status] || 'Статус недоступен'
 }
+const paymentUnavailable =
+  'Не удалось проверить оплату. Счёт не изменён. Повторите проверку позже.'
+const checkoutErrors = {
+  selection_changed:
+    'Условия заказа изменились. Закройте подтверждение, чтобы обновить расчёт.',
+  discount_unavailable:
+    'Скидка для этой покупки недоступна. Закройте подтверждение, чтобы обновить расчёт.',
+  provider_rejected:
+    'Платёжная система отклонила создание счёта. Можно выбрать другой способ оплаты или повторить подтверждение.',
+  checkout_in_progress:
+    'Другой счёт ещё создаётся. Через несколько секунд можно повторить подтверждение.',
+  active_purchase_requires_resolution:
+    'У вас уже есть счёт, который провайдер ещё не закрыл. Новый счёт пока создать нельзя. Проверьте статус существующего счёта или дождитесь его закрытия.',
+  payment_unavailable: paymentUnavailable,
+  payment_check_unavailable: paymentUnavailable,
+  payment_check_rate_limited:
+    'Слишком часто проверяем оплату. Подождите немного и повторите.',
+  below_psp_minimum:
+    'Стоимость допместа за оставшийся срок ниже минимальной суммы счёта Platega (1 ₽). Текущие условия подписки не позволяют выставить этот счёт.',
+  verified_email_required:
+    'Для счёта Platega нужен подтверждённый email. Привяжите его в Профиле, затем выберите новую покупку. Счёт не создан, списания не было.',
+  payment_not_sent:
+    'Этот заказ не отправлялся в Platega. Выберите новую покупку, чтобы безопасно повторить попытку.',
+}
+
 // Both shells use this same controller. Ports are authenticated canonical APIs,
 // never legacy transaction IDs, client pricing or automatic invoice abandonment.
 export function createR1Checkout(api, state) {
@@ -171,6 +202,7 @@ export function createR1Checkout(api, state) {
       history: [],
       busy: false,
       error: '',
+      errorCode: '',
       uncertain: false,
     })
   }
@@ -182,26 +214,16 @@ export function createR1Checkout(api, state) {
     const version = generation
     state.busy = true
     state.error = ''
+    state.errorCode = ''
     try {
       await run(version)
       return current(version)
     } catch (err) {
       if (current(version)) {
-        state.error =
-          err?.code === 'active_purchase_requires_resolution'
-            ? 'У вас уже есть счёт, который провайдер ещё не закрыл. Новый счёт пока создать нельзя. Проверьте статус существующего счёта или дождитесь его закрытия.'
-            : err?.code === 'payment_unavailable' ||
-                err?.code === 'payment_check_unavailable'
-              ? 'Не удалось проверить оплату. Счёт не изменён. Повторите проверку позже.'
-              : err?.code === 'payment_check_rate_limited'
-                ? 'Слишком часто проверяем оплату. Подождите немного и повторите.'
-                : err?.code === 'below_psp_minimum'
-                  ? 'Стоимость допместа за оставшийся срок ниже минимальной суммы счёта Platega (1 ₽). Текущие условия подписки не позволяют выставить этот счёт.'
-                  : err?.code === 'verified_email_required'
-                    ? 'Для счёта Platega нужен подтверждённый email. Привяжите его в Профиле, затем выберите новую покупку. Счёт не создан, списания не было.'
-                    : err?.code === 'payment_not_sent'
-                      ? 'Этот заказ не отправлялся в Platega. Выберите новую покупку, чтобы безопасно повторить попытку.'
-                      : message
+        state.errorCode = err?.code || ''
+        state.error = Object.hasOwn(checkoutErrors, state.errorCode)
+          ? checkoutErrors[state.errorCode]
+          : message
       }
       return false
     } finally {
@@ -251,11 +273,11 @@ export function createR1Checkout(api, state) {
       }
     }, 'Не удалось рассчитать стоимость. Проверьте выбор и повторите попытку.')
   }
-  async function load() {
+  async function load({ includeHistory = true } = {}) {
     return operation(async (v) => {
       const [options, history] = await Promise.all([
         api.options(),
-        api.history(),
+        includeHistory ? api.history() : [],
       ])
       if (!current(v)) return
       if (
@@ -268,7 +290,11 @@ export function createR1Checkout(api, state) {
       const orders = history.map((o) => ownedOrder(o, owner))
       state.options = options
       state.history = orders
-      if (!state.order) state.order = orders.find(isUnresolvedOrder) || null
+      if (!state.order)
+        state.order =
+          orders.find(
+            (order) => !order.superseded && isUnresolvedOrder(order),
+          ) || null
     })
   }
   async function select(selection, grant = '') {
@@ -288,10 +314,42 @@ export function createR1Checkout(api, state) {
       if (current(v)) accept(value, v)
     })
   }
-  async function refresh(id = state.order?.id) {
+  async function confirmSubscription(intent) {
+    return operation(async (v) => {
+      const { selection, grant } = intent
+      const quote = ownedOrder(await api.quote(selection, grant, intent), owner)
+      if (!current(v)) return
+      if (
+        quote.kind !== 'ordinary_period' ||
+        quote.amount_minor !== intent.amount ||
+        quote.payment_method !== intent.method ||
+        quote.purchased.offer_id !== selection.product_ref ||
+        quote.purchased.devices !== selection.quantity
+      )
+        fail()
+      accept(quote, v)
+      if (!canPay(quote)) return
+      try {
+        accept(await api.open(quote.id, quote.purchased.snapshot_hash), v)
+      } catch (error) {
+        try {
+          const order = ownedOrder(await api.read(quote.id), owner)
+          if (current(v) && order.status !== 'draft') {
+            accept(order, v)
+            return
+          }
+        } catch {
+          // A retry uses the same intent even when the authoritative read fails.
+        }
+        throw error
+      }
+    }, 'Не удалось подготовить счёт. Повторите подтверждение.')
+  }
+  async function refresh(id = state.order?.id, { verify = true } = {}) {
     return operation(async (v) => {
       if (id) {
-        const value = api.check ? await api.check(id) : await api.read(id)
+        const value =
+          verify && api.check ? await api.check(id) : await api.read(id)
         if (current(v)) accept(value, v)
       }
     })
@@ -370,14 +428,27 @@ export function createR1Checkout(api, state) {
       )
         fail()
       state.options = options
+      state.promoType = result.type
       state.promoGrantRef =
         result.type === 'discount'
-          ? options.discounts?.find((item) => item.percent === result.value)
-              ?.ref || ''
+          ? result.grant_ref ||
+            options.discounts?.find((item) => item.percent === result.value)
+              ?.ref ||
+            ''
           : ''
     }, 'Не удалось применить промокод. Проверьте код или обновите условия.')
   }
-  return { bind, load, estimate, select, refresh, pay, newPurchase, applyPromo }
+  return {
+    bind,
+    load,
+    estimate,
+    select,
+    confirmSubscription,
+    refresh,
+    pay,
+    newPurchase,
+    applyPromo,
+  }
 }
 
 // Server capabilities may restrict the owner launch cap further.

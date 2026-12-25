@@ -1,9 +1,14 @@
 <template>
-  <main class="order-return">
+  <main class="account-ui order-return">
     <h1>Ваш заказ</h1>
     <p v-if="loading">Проверяем состояние заказа…</p>
     <p v-if="error" role="alert">{{ error }}</p>
-    <article v-if="order" aria-live="polite">
+    <SubscriptionPaymentStatus
+      v-if="order?.kind === 'ordinary_period'"
+      v-model:order="order"
+      :channel="order.purchase_channel === 'miniapp' ? 'miniapp' : 'web'"
+    />
+    <article v-else-if="order" aria-live="polite">
       <p>{{ orderMessage(order) }}</p>
       <p>Сумма: {{ minorMoney(order.amount_minor) }}</p>
       <p v-if="order.allocation?.start">
@@ -32,6 +37,7 @@
 import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { userApi } from '@/api'
+import SubscriptionPaymentStatus from '@/features/billing/components/SubscriptionPaymentStatus.vue'
 import {
   ownedOrder,
   orderMessage,

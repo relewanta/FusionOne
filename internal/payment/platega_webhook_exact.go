@@ -77,9 +77,8 @@ func (p *ExactPlatega) DecodeWebhook(r *http.Request) (AuthenticatedWebhook, err
 	default:
 		return AuthenticatedWebhook{}, ErrExactResponse
 	}
-	// Method is optional in documented callbacks. A conflicting known method is
-	// never accepted as the SBP contract; no other payment method is enabled.
-	if len(body.PaymentMethod) > 0 && !bytes.Equal(body.PaymentMethod, []byte("2")) {
+	var method int
+	if len(body.PaymentMethod) > 0 && (json.Unmarshal(body.PaymentMethod, &method) != nil || !knownPlategaMethod(method)) {
 		return AuthenticatedWebhook{}, ErrExactResponse
 	}
 	o := Observation{Provider: "platega", Merchant: p.cfg.MerchantID, Transaction: body.ID, Status: body.Status, AmountMinor: amount, Currency: body.Currency, Payload: body.Payload, Origin: "webhook"}
@@ -112,7 +111,21 @@ func (p *ExactPlatega) DecodeWebhook(r *http.Request) (AuthenticatedWebhook, err
 		}
 	}
 	if reference, err := p.InspectReference(body.Payload); err == nil {
+		if method != 0 && providerMethod(reference.PaymentMethod) != method {
+			return AuthenticatedWebhook{}, ErrExactResponse
+		}
 		o.Binding = &reference
+	} else if method != 0 && method != 2 {
+		enabled := false
+		for _, configured := range p.PaymentMethods() {
+			if configured.ID == method {
+				enabled = true
+				break
+			}
+		}
+		if !enabled {
+			return AuthenticatedWebhook{}, ErrExactResponse
+		}
 	}
 	return AuthenticatedWebhook{data: o, authenticated: true}, nil
 }

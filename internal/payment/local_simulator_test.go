@@ -51,7 +51,7 @@ func TestLocalPlategaExportRecoversOnlyMatchingTransaction(t *testing.T) {
 	provider := localExact(t, server.URL)
 	ctx := t.Context()
 	expected := exactFixtureContext()
-	invoice, err := provider.Create(ctx, expected, func(string, string) error { return nil })
+	invoice, err := provider.Create(ctx, expected, func(string, string, time.Time) error { return nil })
 	require.NoError(t, err)
 	now := time.Now().UTC()
 	status, err := provider.LookupExportRange(ctx, expected, now.Add(-time.Hour), now.Add(time.Hour))
@@ -76,7 +76,7 @@ func TestLocalPlategaSimulatorExactMoneyLifecycleAndConcurrency(t *testing.T) {
 	defer server.Close()
 	p := localExact(t, server.URL)
 	e := exactFixtureContext()
-	invoice, err := p.Create(t.Context(), e, func(string, string) error { return nil })
+	invoice, err := p.Create(t.Context(), e, func(string, string, time.Time) error { return nil })
 	require.NoError(t, err)
 	require.EqualValues(t, 204, invoice.AmountMinor)
 	status, err := p.Lookup(t.Context(), e, invoice.ExternalTx)
@@ -109,7 +109,7 @@ func TestLocalPlategaSimulatorExactMoneyLifecycleAndConcurrency(t *testing.T) {
 	_, err = p.Lookup(t.Context(), changed, invoice.ExternalTx)
 	require.Error(t, err, "GET must retain original amount and signed binding")
 	// Duplicate creates are intentionally not advertised as provider idempotency.
-	second, err := p.Create(t.Context(), e, func(string, string) error { return nil })
+	second, err := p.Create(t.Context(), e, func(string, string, time.Time) error { return nil })
 	require.NoError(t, err)
 	require.NotEqual(t, invoice.ExternalTx, second.ExternalTx)
 }
@@ -122,7 +122,7 @@ func TestLocalPlategaSimulatorLostResponseAndRejectedCreate(t *testing.T) {
 	e := exactFixtureContext()
 	code, _ := simulatorControl(t, server.URL, "POST", "/__sim/fault", `{"mode":"lose_next_create_response"}`)
 	require.Equal(t, 200, code)
-	_, err = p.Create(t.Context(), e, func(string, string) error { return nil })
+	_, err = p.Create(t.Context(), e, func(string, string, time.Time) error { return nil })
 	require.Error(t, err)
 	code, raw := simulatorControl(t, server.URL, "GET", "/__sim/transactions", "")
 	require.Equal(t, 200, code)
@@ -136,7 +136,7 @@ func TestLocalPlategaSimulatorLostResponseAndRejectedCreate(t *testing.T) {
 	require.Equal(t, "PENDING", status.State())
 	code, _ = simulatorControl(t, server.URL, "POST", "/__sim/fault", `{"mode":"reject_next_create"}`)
 	require.Equal(t, 200, code)
-	_, err = p.Create(t.Context(), e, func(string, string) error { return nil })
+	_, err = p.Create(t.Context(), e, func(string, string, time.Time) error { return nil })
 	require.Error(t, err)
 	_, raw = simulatorControl(t, server.URL, "GET", "/__sim/transactions", "")
 	require.NoError(t, json.Unmarshal(raw, &list))
@@ -277,7 +277,7 @@ func TestLocalPlategaSimulatorMainLoopbackOnlyAndShutdown(t *testing.T) {
 		}
 	}
 	provider := localExact(t, "http://127.0.0.1:8087")
-	invoice, err := provider.Create(t.Context(), exactFixtureContext(), func(string, string) error { return nil })
+	invoice, err := provider.Create(t.Context(), exactFixtureContext(), func(string, string, time.Time) error { return nil })
 	require.NoError(t, err)
 	code, _ := simulatorControl(t, "http://127.0.0.1:8087", "POST", "/__sim/transactions/"+invoice.ExternalTx+"/CONFIRMED", "")
 	require.Equal(t, 200, code)
@@ -299,4 +299,62 @@ func TestLocalPlategaSimulatorMainLoopbackOnlyAndShutdown(t *testing.T) {
 		rejected.Stderr = io.Discard
 		require.Error(t, rejected.Run())
 	}
+}
+
+func TestLocalPlategaOneTimeMethodsAndUnpaidCancellation(t *testing.T) {
+	simulator, err := NewLocalPlategaSimulator(localTestSecret)
+	require.NoError(t, err)
+	handler := simulator.Handler()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost && r.URL.Path == "/transaction/process" {
+			raw, err := io.ReadAll(r.Body)
+			require.NoError(t, err)
+			var body map[string]json.RawMessage
+			require.NoError(t, json.Unmarshal(raw, &body))
+			for field := range body {
+				switch field {
+				case "paymentMethod", "paymentDetails", "description", "return", "failedUrl", "payload", "metadata":
+				default:
+					t.Errorf("unexpected field in one-time payment request: %s", field)
+				}
+			}
+			r.Body = io.NopCloser(strings.NewReader(string(raw)))
+		}
+		handler.ServeHTTP(w, r)
+	}))
+	defer server.Close()
+	cfg := exactFixtureConfig(server.URL)
+	cfg.Secret = localTestSecret
+	cfg.Capabilities.PaymentMethods = []int{2, 11, 13}
+	cfg.SyntheticUnpaidCancellation = true
+	provider, err := NewExactPlatega(cfg)
+	require.NoError(t, err)
+	require.Equal(t, []int{2, 11, 13}, []int{provider.PaymentMethods()[0].ID, provider.PaymentMethods()[1].ID, provider.PaymentMethods()[2].ID})
+	for _, method := range []int{11, 13} {
+		order := exactFixtureContext()
+		order.PaymentMethod = method
+		invoice, err := provider.Create(t.Context(), order, func(string, string, time.Time) error { return nil })
+		require.NoError(t, err)
+		changed := order
+		changed.PaymentMethod = 2
+		_, err = provider.Lookup(t.Context(), changed, invoice.ExternalTx)
+		require.Error(t, err)
+		status, err := provider.CancelUnpaid(t.Context(), order, invoice.ExternalTx)
+		require.NoError(t, err)
+		require.True(t, status.IsSyntheticCancellation())
+	}
+	order := exactFixtureContext()
+	invoice, err := provider.Create(t.Context(), order, func(string, string, time.Time) error { return nil })
+	require.NoError(t, err)
+	code, _ := simulatorControl(t, server.URL, "POST", "/__sim/transactions/"+invoice.ExternalTx+"/CONFIRMED", "")
+	require.Equal(t, http.StatusOK, code)
+	verified, err := provider.CancelUnpaid(t.Context(), order, invoice.ExternalTx)
+	require.NoError(t, err)
+	require.Equal(t, "CONFIRMED", verified.State(), "cancellation must never refund a payment that won the race")
+
+	cfg.SyntheticUnpaidCancellation = false
+	disabled, err := NewExactPlatega(cfg)
+	require.NoError(t, err)
+	_, err = disabled.CancelUnpaid(t.Context(), order, invoice.ExternalTx)
+	require.ErrorIs(t, err, ErrLiveFinancialDisabled)
 }

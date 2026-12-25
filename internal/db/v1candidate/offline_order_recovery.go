@@ -103,7 +103,7 @@ func (s *OfflineOrderRecovery) Import(ctx context.Context, epoch, expectedOwner 
 	if err != nil {
 		return false, err
 	}
-	result, err := tx.ExecContext(ctx, `INSERT INTO orders(id,user_id,kind,schema_version,snapshot,snapshot_hash,amount_minor,currency,valid_until,account_revision,channel,status,allowed_actions,created_at) VALUES($1,$2,$3,1,$4,$5,$6,$7,$8,$9,'operator','resolution_required',ARRAY['view','resolve'],$10) ON CONFLICT(id) DO NOTHING`, c.OrderID, c.OwnerID, c.Kind, string(c.Snapshot), c.SnapshotHash, c.AmountMinor, c.Currency, c.ValidUntil, c.AccountRevision, c.CreatedAt)
+	result, err := tx.ExecContext(ctx, `INSERT INTO orders(id,user_id,kind,schema_version,snapshot,snapshot_hash,amount_minor,currency,valid_until,account_revision,channel,status,allowed_actions,created_at,payment_method) VALUES($1,$2,$3,1,$4,$5,$6,$7,$8,$9,'operator','resolution_required',ARRAY['view','resolve'],$10,$11) ON CONFLICT(id) DO NOTHING`, c.OrderID, c.OwnerID, c.Kind, string(c.Snapshot), c.SnapshotHash, c.AmountMinor, c.Currency, c.ValidUntil, c.AccountRevision, c.CreatedAt, c.PaymentMethod)
 	if err != nil {
 		return false, err
 	}

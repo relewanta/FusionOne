@@ -24,7 +24,11 @@
       <span class="sr-only">Загружаем доступные варианты</span>
     </div>
 
-    <div v-if="state.error" class="purchase-error" role="alert">
+    <div
+      v-if="state.error && (!subscription || flowStep !== 'confirm')"
+      class="purchase-error"
+      role="alert"
+    >
       <AppIcon name="alert" :size="18" /><span>{{ state.error }}</span>
     </div>
 
@@ -33,14 +37,27 @@
       class="purchase-primary"
       type="button"
       :disabled="state.busy"
-      @click="controller.load"
+      @click="loadPurchaseOptions"
     >
       {{ state.busy ? 'Загружаем…' : 'Повторить загрузку' }}
     </button>
 
+    <AccountDialog
+      :model-value="Boolean(trackedOrder)"
+      title="Ожидание оплаты"
+      @update:model-value="closeTracking"
+    >
+      <SubscriptionPaymentStatus
+        v-if="trackedOrder"
+        v-model:order="trackedOrder"
+        :channel="channel"
+        @fulfilled="purchaseFulfilled"
+      />
+    </AccountDialog>
+
     <template v-if="state.options">
       <section
-        v-if="unresolvedOrder"
+        v-if="!subscription && !trackedOrder && unresolvedOrder"
         class="order-notice"
         :class="`is-${state.order.status}`"
         aria-live="polite"
@@ -93,9 +110,13 @@
       </section>
 
       <template
-        v-else-if="state.order?.status === 'draft' || flowStep === 'confirm'"
+        v-if="
+          !trackedOrder &&
+          (subscription || !unresolvedOrder) &&
+          (state.order?.status === 'draft' || flowStep === 'confirm')
+        "
       >
-        <div class="purchase-step-header">
+        <div v-if="!subscription" class="purchase-step-header">
           <button
             class="purchase-back"
             type="button"
@@ -121,22 +142,40 @@
             </ol>
           </nav>
         </div>
-        <section class="confirmation-card" aria-labelledby="confirm-title">
-          <div class="confirmation-heading">
+        <component
+          :is="subscription ? AccountDialog : 'section'"
+          v-bind="
+            subscription
+              ? {
+                  modelValue: flowStep === 'confirm',
+                  title: 'Подтверждение',
+                  busy: state.busy,
+                }
+              : {
+                  class: 'confirmation-card',
+                  'aria-labelledby': 'confirm-title',
+                }
+          "
+          @update:model-value="editSelection"
+        >
+          <div v-if="!subscription" class="confirmation-heading">
             <h3 id="confirm-title">Ваш заказ</h3>
           </div>
           <dl class="confirmation-lines">
             <div>
-              <dt>Тариф</dt>
+              <dt>{{ subscription ? 'Срок подписки' : 'Покупка' }}</dt>
               <dd>
                 {{
-                  purchasedOffer?.name ||
-                  periodLabel(purchasedOffer?.duration_days || 0)
+                  subscription
+                    ? subscriptionPeriod(selectedOffer?.duration_days)
+                    : orderProductLabel
                 }}
               </dd>
             </div>
-            <div v-if="kind === 'ordinary_period'">
-              <dt>Стоимость тарифа</dt>
+            <div
+              v-if="kind === 'ordinary_period' && extraDevicesAmountMinor > 0"
+            >
+              <dt>Стоимость подписки</dt>
               <dd>
                 {{ minorMoney(baseAmountMinor) }}
               </dd>
@@ -178,8 +217,23 @@
               </div>
             </template>
           </dl>
+          <label
+            v-if="subscription && state.options.payments_available"
+            class="checkout-method"
+          >
+            <span>Способ оплаты</span>
+            <select v-model.number="paymentMethod" :disabled="state.busy">
+              <option
+                v-for="method in state.options.payment_methods"
+                :key="method.id"
+                :value="method.id"
+              >
+                {{ method.label }}
+              </option>
+            </select>
+          </label>
           <details
-            v-if="kind === 'ordinary_period'"
+            v-if="subscription"
             class="promo-details"
             :open="promoApplied"
           >
@@ -216,7 +270,9 @@
                 <template v-if="state.preview?.discount_percent">
                   · скидка {{ state.preview.discount_percent }}%
                 </template>
-                <template v-else> · стоимость пересчитана</template>
+                <template v-else-if="state.promoType === 'days'">
+                  · дни добавлены к подписке</template
+                >
               </p>
             </div>
           </details>
@@ -256,6 +312,13 @@
               >{{ link.label }}</a
             >
           </nav>
+          <p
+            v-if="subscription && state.error"
+            class="purchase-error"
+            role="alert"
+          >
+            {{ state.error }}
+          </p>
           <div class="confirmation-actions">
             <button
               class="purchase-primary"
@@ -264,18 +327,33 @@
                 state.busy ||
                 blocked ||
                 !state.options.payments_available ||
-                (state.order && !canPay(state.order, state.uncertain))
+                (subscription
+                  ? !estimateMatches || !paymentMethod
+                  : state.order && !canPay(state.order, state.uncertain))
               "
               @click="createInvoice"
             >
-              {{ state.busy ? 'Готовим счёт…' : 'Перейти к оплате' }}
+              {{
+                state.busy
+                  ? 'Готовим счёт…'
+                  : subscription
+                    ? `Оплатить ${minorMoney(state.preview?.amount_minor)}`
+                    : 'Перейти к оплате'
+              }}
             </button>
           </div>
-        </section>
+        </component>
       </template>
 
       <template
-        v-else-if="state.order && !['draft'].includes(state.order.status)"
+        v-if="
+          !subscription &&
+          !trackedOrder &&
+          !unresolvedOrder &&
+          flowStep !== 'confirm' &&
+          state.order &&
+          state.order.status !== 'draft'
+        "
       >
         <section class="order-result" aria-live="polite">
           <span class="result-mark"
@@ -312,17 +390,8 @@
         </section>
       </template>
 
-      <template v-else>
-        <div class="purchase-step-header">
-          <button
-            v-if="flowStep === 'devices' && kind === 'ordinary_period'"
-            class="purchase-back"
-            type="button"
-            :disabled="state.busy || blocked"
-            @click="flowStep = 'tariff'"
-          >
-            <AppIcon name="arrow-left" :size="18" weight="bold" /> Назад
-          </button>
+      <template v-if="subscription || (!state.order && flowStep !== 'confirm')">
+        <div v-if="!subscription" class="purchase-step-header">
           <nav class="purchase-stepper" aria-label="Шаги покупки">
             <ol>
               <li
@@ -340,20 +409,15 @@
             </ol>
           </nav>
         </div>
-        <form
-          class="selection-form"
-          @submit.prevent="
-            flowStep === 'tariff' ? advanceFromTariff() : reviewOrder()
-          "
-        >
+        <form class="selection-form" @submit.prevent="reviewOrder">
           <fieldset
-            v-if="flowStep === 'tariff' && kind === 'ordinary_period'"
+            v-if="subscription"
             class="offer-list"
             :disabled="state.busy || blocked"
           >
             <legend>Срок подписки</legend>
             <label
-              v-for="offer in state.options.offers"
+              v-for="offer in periodOptions"
               :key="offer.id"
               class="offer-option"
               :class="{ 'is-selected': product === offer.id }"
@@ -368,17 +432,53 @@
               />
               <span class="offer-copy">
                 <strong class="offer-duration">{{
-                  offer.name || periodLabel(offer.duration_days)
+                  subscriptionPeriod(offer.duration_days)
                 }}</strong>
               </span>
               <span class="offer-price">
-                <strong>{{ minorMoney(offer.base_minor) }}</strong>
+                <strong>{{ minorMoney(offer.amount_minor) }}</strong>
+                <small
+                  >{{
+                    minorMoney(
+                      Math.round(
+                        offer.amount_minor /
+                          subscriptionMonths(offer.duration_days),
+                      ),
+                    )
+                  }}
+                  / месяц</small
+                >
               </span>
             </label>
-            <p v-if="selectedOffer?.description" class="offer-description">
+          </fieldset>
+
+          <section v-if="subscription && selectedOffer" class="quantity-panel">
+            <div class="quantity-row">
+              <span>
+                <strong>Условия подписки</strong>
+                <small
+                  >{{ subscriptionPeriod(selectedOffer.duration_days) }} ·
+                  {{ quantity }} {{ deviceWord(quantity) }}</small
+                >
+              </span>
+            </div>
+            <p v-if="selectedOffer.description" class="offer-description">
               {{ selectedOffer.description }}
             </p>
-          </fieldset>
+            <div class="confirmed-total" aria-live="polite">
+              <span>Итого</span>
+              <strong>{{
+                estimateMatches
+                  ? minorMoney(state.preview.amount_minor)
+                  : estimatePending || state.busy
+                    ? 'Рассчитываем…'
+                    : '—'
+              }}</strong>
+            </div>
+          </section>
+          <p v-if="subscription && !periodOptions.length" role="status">
+            Доступных сроков подписки пока нет.
+          </p>
 
           <fieldset
             v-if="flowStep === 'tariff' && kind === 'bypass_pack'"
@@ -411,7 +511,9 @@
           </fieldset>
 
           <div
-            v-if="flowStep === 'devices' && kind !== 'bypass_pack'"
+            v-if="
+              !subscription && flowStep === 'devices' && kind !== 'bypass_pack'
+            "
             class="quantity-panel"
           >
             <div class="quantity-row">
@@ -501,6 +603,7 @@
           </div>
 
           <button
+            v-if="!subscription || periodOptions.length"
             class="purchase-primary continue-button"
             type="submit"
             :disabled="
@@ -514,8 +617,8 @@
             {{
               state.busy
                 ? 'Считаем стоимость…'
-                : flowStep === 'tariff' && kind === 'ordinary_period'
-                  ? 'Дальше: устройства'
+                : subscription
+                  ? 'Оплатить'
                   : 'К стоимости и сроку'
             }}
           </button>
@@ -526,7 +629,9 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import AccountDialog from '@/components/account/AccountDialog.vue'
+import SubscriptionPaymentStatus from './SubscriptionPaymentStatus.vue'
 import AppIcon from '@/miniapp/components/AppIcon.vue'
 import { loadPublicLegalMetadata } from '@/features/legal/composables/publicLegal'
 import {
@@ -539,7 +644,19 @@ import {
   isUnresolvedOrder,
 } from '../model/r1Checkout'
 import { useR1Checkout } from '../composables/useR1Checkout'
-import { resumeOrder } from '../model/orderReturn'
+import {
+  holdPaymentTab,
+  resumeOrder,
+  showPaymentPage,
+} from '../model/orderReturn'
+import {
+  forgetSubscriptionIntent,
+  rememberSubscriptionIntent,
+  subscriptionOffers,
+  subscriptionMonths,
+  subscriptionPeriod,
+  subscriptionTracking,
+} from '../model/subscriptionCheckout'
 import {
   deviceWord,
   formatDateTime,
@@ -554,7 +671,19 @@ const props = defineProps({
   initialKind: { type: String, default: 'ordinary_period' },
   embedded: Boolean,
 })
+const emit = defineEmits(['close-tracking'])
 const state = reactive({})
+const subscription = computed(() => kind.value === 'ordinary_period')
+const paymentMethod = ref(0)
+const trackedOrder = ref(null)
+let pendingIntent = null
+let paymentTab = null
+const periodOptions = computed(() =>
+  subscriptionOffers(state.options?.offers || []),
+)
+function purchaseFulfilled() {
+  window.dispatchEvent(new Event('fusion:purchase-fulfilled'))
+}
 const controller = useR1Checkout(() => props.channel, state)
 const publicConfig = ref(null)
 const estimatePending = ref(false)
@@ -657,25 +786,20 @@ const minimum = computed(() =>
     : selectedOffer.value?.included_devices || 1,
 )
 const blocked = computed(
-  () => state.uncertain || isUnresolvedOrder(state.order),
+  () =>
+    !subscription.value && (state.uncertain || isUnresolvedOrder(state.order)),
 )
 const unresolvedOrder = computed(() => blocked.value && Boolean(state.order))
 const purchaseSteps = computed(() =>
-  kind.value === 'ordinary_period'
+  kind.value === 'device_extension'
     ? [
-        { key: 'tariff', label: 'Тариф' },
-        { key: 'devices', label: 'Устройства' },
+        { key: 'devices', label: 'Количество' },
         { key: 'confirm', label: 'Оплата' },
       ]
-    : kind.value === 'device_extension'
-      ? [
-          { key: 'devices', label: 'Количество' },
-          { key: 'confirm', label: 'Оплата' },
-        ]
-      : [
-          { key: 'tariff', label: 'Пакет' },
-          { key: 'confirm', label: 'Оплата' },
-        ],
+    : [
+        { key: 'tariff', label: 'Пакет' },
+        { key: 'confirm', label: 'Оплата' },
+      ],
 )
 const currentStepIndex = computed(() =>
   Math.max(
@@ -812,6 +936,12 @@ function orderKindLabel(order) {
 }
 function selectOffer(offer) {
   if (!offer) return
+  if (subscription.value) {
+    quantity.value = offer.devices
+    grant.value = ''
+    promoApplied.value = false
+    return
+  }
   quantity.value = Math.min(
     maximum.value || 10,
     Math.max(
@@ -821,15 +951,31 @@ function selectOffer(offer) {
   )
 }
 async function activatePromo() {
-  if (state.order?.status === 'draft') {
+  if (subscription.value) state.order = null
+  else if (state.order?.status === 'draft') {
     if (!(await controller.newPurchase())) return
   }
   if (await controller.applyPromo(promoCode.value)) {
     promoCode.value = ''
-    promoApplied.value = true
     grant.value = state.promoGrantRef || ''
-    await controller.estimate(selectionRequest(), grant.value)
-    await reviewOrder()
+    if (state.promoType === 'days') {
+      quantity.value = selectedOffer.value?.devices || quantity.value
+      purchaseFulfilled()
+    }
+    promoApplied.value = await controller.estimate(
+      selectionRequest(),
+      grant.value,
+    )
+    if (
+      !promoApplied.value ||
+      (grant.value && !state.preview?.discount_percent)
+    ) {
+      promoApplied.value = false
+      grant.value = ''
+      if (await controller.estimate(selectionRequest()))
+        state.error = 'Промокод не действует для выбранного срока.'
+    }
+    if (!subscription.value) await reviewOrder()
   }
 }
 function selectionRequest() {
@@ -841,11 +987,6 @@ function selectionRequest() {
         : product.value,
     quantity: kind.value === 'bypass_pack' ? 1 : quantity.value,
   }
-}
-function advanceFromTariff() {
-  if (!product.value) return
-  if (kind.value === 'ordinary_period') flowStep.value = 'devices'
-  else reviewOrder()
 }
 let estimateTimer = 0
 let estimateRevision = 0
@@ -863,7 +1004,8 @@ watch(
     const revision = estimateRevision
     window.clearTimeout(estimateTimer)
     if (
-      flowStep.value !== 'devices' ||
+      (!subscription.value && flowStep.value !== 'devices') ||
+      (subscription.value && flowStep.value !== 'tariff') ||
       kind.value === 'bypass_pack' ||
       !state.options ||
       !product.value ||
@@ -890,9 +1032,19 @@ watch(
 onBeforeUnmount(() => {
   estimateRevision++
   window.clearTimeout(estimateTimer)
+  paymentTab?.close()
+  controller.bind('')
 })
 async function reviewOrder() {
   if (!product.value) return
+  if (subscription.value) {
+    if (
+      estimateMatches.value ||
+      (await controller.estimate(selectionRequest(), grant.value))
+    )
+      flowStep.value = 'confirm'
+    return
+  }
   if (state.options.payments_available) {
     const success = await controller.select(
       selectionRequest(),
@@ -908,7 +1060,72 @@ async function reviewOrder() {
   if (success && state.preview) flowStep.value = 'confirm'
 }
 async function createInvoice() {
-  if (!state.options?.payments_available) return
+  if (!state.options?.payments_available || state.busy) return
+  if (subscription.value) {
+    if (!estimateMatches.value || !paymentMethod.value) return
+    const owner = props.owner
+    const preview = state.preview
+    const parameters = {
+      selection: {
+        ...selectionRequest(),
+        schema_version: 1,
+        owner_ref: owner,
+        currency: preview.currency,
+        revision: preview.revision,
+      },
+      grant: preview.discount_grant_ref || '',
+      method: paymentMethod.value,
+      amount: preview.amount_minor,
+    }
+    const fingerprint = JSON.stringify(parameters)
+    if (pendingIntent?.fingerprint !== fingerprint) {
+      let storage
+      try {
+        storage = window.sessionStorage
+      } catch {
+        // The current checkout still keeps its key in memory.
+      }
+      pendingIntent = {
+        fingerprint,
+        value: rememberSubscriptionIntent(storage, owner, parameters, () =>
+          crypto.randomUUID(),
+        ),
+      }
+    }
+    const tab = holdPaymentTab(props.channel)
+    paymentTab = tab
+    const success = await controller.confirmSubscription(pendingIntent.value)
+    paymentTab = null
+    if (
+      !success ||
+      owner !== props.owner ||
+      !state.order ||
+      state.order.status === 'draft'
+    ) {
+      if (
+        owner === props.owner &&
+        [
+          'payment_not_sent',
+          'verified_email_required',
+          'provider_rejected',
+        ].includes(state.errorCode)
+      ) {
+        pendingIntent = null
+        state.order = null
+        forgetSubscriptionIntent(owner)
+      }
+      tab?.close()
+      return
+    }
+    forgetSubscriptionIntent(owner)
+    pendingIntent = null
+    trackedOrder.value = state.order
+    subscriptionTracking(owner, state.order.id)
+    flowStep.value = 'tariff'
+    await nextTick()
+    showPaymentPage(props.channel, resumeURL(trackedOrder.value), tab)
+    return
+  }
   if (!state.order && state.preview) {
     const success = await controller.select(
       {
@@ -926,6 +1143,31 @@ async function createInvoice() {
   await controller.pay()
 }
 async function editSelection() {
+  if (subscription.value) {
+    const reprice = ['selection_changed', 'discount_unavailable'].includes(
+      state.errorCode,
+    )
+    state.order = null
+    state.error = ''
+    flowStep.value = 'tariff'
+    if (reprice) {
+      state.preview = null
+      if (await controller.load({ includeHistory: false })) {
+        const offer =
+          periodOptions.value.find(({ id }) => id === product.value) ||
+          periodOptions.value[0]
+        product.value = offer?.id || ''
+        selectOffer(offer)
+        if (
+          !state.options.payment_methods?.some(
+            ({ id }) => id === paymentMethod.value,
+          )
+        )
+          paymentMethod.value = state.options.payment_methods?.[0]?.id || 0
+      }
+    }
+    return
+  }
   if (state.order) {
     if (await controller.newPurchase()) {
       state.preview = null
@@ -949,6 +1191,13 @@ async function startNew() {
   state.preview = null
   flowStep.value = kind.value === 'device_extension' ? 'devices' : 'tariff'
 }
+function closeTracking() {
+  if (subscription.value) subscriptionTracking(props.owner, '')
+  trackedOrder.value = null
+  state.order = null
+  if (props.orderId) emit('close-tracking')
+  if (subscription.value) controller.load({ includeHistory: false })
+}
 function resume() {
   const url = resumeURL(state.order)
   if (!url) return
@@ -962,10 +1211,37 @@ function openLegal(event) {
     window.Telegram.WebApp.openLink(url)
   }
 }
+async function loadPurchaseOptions() {
+  if (!(await controller.load({ includeHistory: !subscription.value }))) return
+  if (state.options) {
+    paymentMethod.value = state.options.payment_methods?.[0]?.id || 0
+    if (!subscription.value && !availableKinds.value.includes(kind.value))
+      kind.value = availableKinds.value[0] || 'ordinary_period'
+    if (
+      props.initialKind === 'device_extension' &&
+      !availableKinds.value.includes('device_extension')
+    ) {
+      flowStep.value = 'tariff'
+    } else {
+      flowStep.value = kind.value === 'device_extension' ? 'devices' : 'tariff'
+    }
+    if (kind.value === 'ordinary_period') {
+      product.value = periodOptions.value[0]?.id || ''
+      selectOffer(periodOptions.value[0])
+    } else if (kind.value === 'bypass_pack')
+      product.value = state.options.packages[0]?.id || ''
+    else if (kind.value === 'device_extension') {
+      product.value = state.options.conditions.current?.id || ''
+      quantity.value = 1
+    }
+  }
+}
 watch(
   [() => props.owner, () => props.orderId, () => props.initialKind],
   async ([owner]) => {
     controller.bind(owner)
+    trackedOrder.value = null
+    pendingIntent = null
     kind.value = [
       'ordinary_period',
       'device_extension',
@@ -980,7 +1256,7 @@ watch(
     promoApplied.value = false
     grant.value = ''
     if (!owner) return
-    await controller.load()
+    await loadPurchaseOptions()
     if (publicConfig.value === null) {
       try {
         publicConfig.value = await loadPublicLegalMetadata()
@@ -988,32 +1264,16 @@ watch(
         publicConfig.value = {}
       }
     }
-    if (state.options) {
-      if (!availableKinds.value.includes(kind.value))
-        kind.value = availableKinds.value[0] || 'ordinary_period'
-      if (
-        props.initialKind === 'device_extension' &&
-        !availableKinds.value.includes('device_extension')
-      ) {
-        flowStep.value = 'tariff'
-      } else {
-        flowStep.value =
-          kind.value === 'device_extension' ? 'devices' : 'tariff'
-      }
-      if (kind.value === 'ordinary_period') {
-        product.value = state.options.offers[0]?.id || ''
-        selectOffer(state.options.offers[0])
-      } else if (kind.value === 'bypass_pack')
-        product.value = state.options.packages[0]?.id || ''
-      else if (kind.value === 'device_extension') {
-        product.value = state.options.conditions.current?.id || ''
-        quantity.value = 1
-      }
-    }
     if (props.initialKind !== 'ordinary_period' && !blocked.value)
       state.order = null
-    const id = resumeOrder(props.orderId)
-    if (id) await controller.refresh(id)
+    const id =
+      resumeOrder(props.orderId) ||
+      (subscription.value && subscriptionTracking(owner))
+    if (id) {
+      await controller.refresh(id, { verify: false })
+      if (state.order && state.order.status !== 'draft')
+        trackedOrder.value = state.order
+    }
     if (state.order?.status === 'draft') flowStep.value = 'confirm'
   },
   { immediate: true },
@@ -1145,6 +1405,18 @@ watch(
 .offer-copy small {
   color: var(--m-muted, #aab2be);
   font-size: 11px;
+}
+.checkout-method {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0;
+}
+.checkout-method select {
+  color: var(--m-text);
+  background: var(--m-surface, var(--m-bg));
+  border: 1px solid var(--m-line-strong);
+  border-radius: 12px;
+  padding: 10px 12px;
 }
 .offer-price {
   font-size: 13px;

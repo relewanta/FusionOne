@@ -18,7 +18,7 @@ import (
 // CanonicalPromos returns an exact reward from the durable redemption journal.
 // It must not call a remote writer or expose a rollback-on-timeout path.
 type CanonicalPromos interface {
-	RedeemReward(context.Context, uuid.UUID, string) (string, int64, error)
+	RedeemReward(context.Context, uuid.UUID, string) (string, int64, string, error)
 }
 
 type UserService struct {
@@ -143,14 +143,14 @@ func (s *UserService) GetSettings(ctx context.Context) repository.AppSettings {
 
 func (s *UserService) ActivatePromo(ctx context.Context, userID uuid.UUID, rawCode string) (*PromoResult, string, error) {
 	if s.r1Promos != nil {
-		kind, reward, err := s.r1Promos.RedeemReward(ctx, userID, rawCode)
+		kind, reward, ref, err := s.r1Promos.RedeemReward(ctx, userID, rawCode)
 		if err != nil {
 			return nil, "bot.other.promo_err", err
 		}
 		if (kind != "days" && kind != "discount") || reward <= 0 || reward > int64(math.MaxInt) {
 			return nil, "bot.other.promo_err", errors.New("invalid_canonical_promo_reward")
 		}
-		return &PromoResult{Type: PromoResultType(kind), Value: int(reward)}, "", nil
+		return &PromoResult{Type: PromoResultType(kind), Value: int(reward), GrantRef: ref}, "", nil
 	}
 
 	code := strings.ToUpper(strings.TrimSpace(rawCode))

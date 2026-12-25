@@ -145,7 +145,7 @@ func TestCanonicalLiveReadOnlyConfigurationNeverCreates(t *testing.T) {
 	cfg := &config.Config{PlategaMID: payment.LocalSimulatorMerchant, PlategaSecret: strings.Repeat("s", 40)}
 	p, err := c.readOnlyProvider(cfg)
 	require.NoError(t, err)
-	_, err = p.Create(t.Context(), payment.ExactContext{}, func(string, string) error { t.Fatal("live read-only must not create"); return nil })
+	_, err = p.Create(t.Context(), payment.ExactContext{}, func(string, string, time.Time) error { t.Fatal("live read-only must not create"); return nil })
 	require.ErrorIs(t, err, payment.ErrLiveFinancialDisabled)
 	_, err = c.provider()
 	require.Error(t, err)

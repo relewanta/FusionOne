@@ -6,9 +6,9 @@ import (
 	"errors"
 )
 
-// UpgradeActivePaymentAttemptFence adds the database-level one-open-invoice
-// invariant to an exact previous R1 schema. It requires paused sales and does
-// not rewrite or resolve existing attempts.
+// UpgradeActivePaymentAttemptFence upgrades the exact predecessor checkout
+// schemas. The older predecessor still needs the paused-sales duplicate check.
+// The immediate predecessor keeps all payment rows and can upgrade with sales open.
 func UpgradeActivePaymentAttemptFence(ctx context.Context, db *sql.DB, runtimeRole string) error {
 	if !postgresRoleName.MatchString(runtimeRole) {
 		return errors.New("invalid_runtime_role")
@@ -30,8 +30,8 @@ func UpgradeActivePaymentAttemptFence(ctx context.Context, db *sql.DB, runtimeRo
 	 has_schema_privilege(current_user,'public','CREATE') AND pg_has_role(current_user,c.relowner,'USAGE') AND pg_has_role(current_user,$1,'USAGE')
 	 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
 	 WHERE n.nspname='public' AND c.relname='schema_fingerprint'`, runtimeRole).Scan(&safe, &owner)
-	if err != nil || !safe || !owner {
-		return errors.New("paused_owned_primary_required")
+	if err != nil || !owner {
+		return errors.New("owned_primary_required")
 	}
 	var source, stored string
 	if err = tx.QueryRowContext(ctx, `SELECT source_hash,catalog_hash FROM schema_fingerprint WHERE singleton AND schema_version=1 FOR UPDATE`).Scan(&source, &stored); err != nil {
@@ -43,6 +43,12 @@ func UpgradeActivePaymentAttemptFence(ctx context.Context, db *sql.DB, runtimeRo
 	}
 	if source == Fingerprint() {
 		return tx.Commit()
+	}
+	if source == preSubscriptionCheckoutFingerprint() {
+		return finishSubscriptionCheckoutUpgrade(ctx, tx)
+	}
+	if !safe {
+		return errors.New("paused_owned_primary_required")
 	}
 	if source != preActivePaymentAttemptFenceFingerprint() {
 		return errors.New("exact_previous_payment_attempt_schema_required")
@@ -59,7 +65,14 @@ func UpgradeActivePaymentAttemptFence(ctx context.Context, db *sql.DB, runtimeRo
 	if _, err = tx.ExecContext(ctx, activePaymentAttemptFenceSQL); err != nil {
 		return err
 	}
-	actual, err = catalogHash(ctx, tx)
+	return finishSubscriptionCheckoutUpgrade(ctx, tx)
+}
+
+func finishSubscriptionCheckoutUpgrade(ctx context.Context, tx *sql.Tx) error {
+	if _, err := tx.ExecContext(ctx, subscriptionCheckoutSQL); err != nil {
+		return err
+	}
+	actual, err := catalogHash(ctx, tx)
 	if err != nil {
 		return err
 	}

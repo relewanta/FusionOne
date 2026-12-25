@@ -30,6 +30,8 @@ func orderReadError(w http.ResponseWriter, err error) {
 		status, code = 404, "order_not_found"
 	} else if errors.Is(err, actor.ErrForbidden) {
 		status, code = 403, "order_forbidden"
+	} else if errors.Is(err, v1candidate.ErrPromoGrant) || errors.Is(err, v1candidate.ErrPromoReserved) {
+		status, code = 409, "discount_unavailable"
 	} else if errors.Is(err, billing.Code("device_cap_exceeded")) {
 		status, code = 400, "device_cap_exceeded"
 	} else if errors.Is(err, billing.Code("below_psp_minimum")) {
@@ -55,6 +57,26 @@ func (h *Handler) HandleR1Order(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) HandleR1Orders(w http.ResponseWriter, r *http.Request) {
 	h.r1OrderRead(w, r, true, false)
 }
+func (h *Handler) HandleR1CurrentSubscriptionOrder(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store, private")
+	owner, err := h.resolveUserID(r.Context(), middleware.GetUserClaims(r.Context()))
+	if err != nil {
+		respondOrderError(w, 401, "session_unavailable")
+		return
+	}
+	if h.r1Orders == nil {
+		orderReadError(w, errors.New("r1_not_bound"))
+		return
+	}
+	ctx := actor.WithContext(r.Context(), actor.Principal{Kind: actor.User, Channel: actor.HTTP, ID: owner.String()})
+	view, err := h.r1Orders.CurrentSubscription(ctx, owner.String())
+	if err != nil {
+		orderReadError(w, err)
+		return
+	}
+	httputil.RespondJSON(w, http.StatusOK, view)
+}
+
 func (h *Handler) HandleR1Conditions(w http.ResponseWriter, r *http.Request) {
 	h.r1OrderRead(w, r, false, true)
 }

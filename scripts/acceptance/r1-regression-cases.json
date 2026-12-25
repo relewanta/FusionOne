@@ -29,6 +29,22 @@
     ],
     "financial_replay": [
       {
+        "test": "TestPromoSQLLateOldAndNewPaidRetainMoneyOnlyOneDiscountRight",
+        "source": "internal/db/v1candidate/promos_test.go"
+      },
+      {
+        "test": "TestCanonicalSubscriptionCheckoutSQLHTTP",
+        "source": "internal/r1profile/subscription_checkout_test.go"
+      },
+      {
+        "test": "TestSubscriptionCheckoutSQLReplacementReplayAndLatePayment",
+        "source": "internal/db/v1candidate/subscription_checkout_test.go"
+      },
+      {
+        "test": "TestSubscriptionCheckoutSQLUpgradeKeepsPreviousInvoice",
+        "source": "internal/db/v1candidate/subscription_checkout_test.go"
+      },
+      {
         "test": "TestMoneySQLConcurrentWebhookPollAndReplay",
         "source": "internal/db/v1candidate/money_test.go"
       },

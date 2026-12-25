@@ -159,7 +159,7 @@ func (s *LocalPlategaSimulator) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	minor, err := exactMinor(request.Details.Amount)
-	if err != nil || request.Method != 2 || request.Details.Currency != "RUB" || len(request.Payload) == 0 || len(request.Payload) > 2048 {
+	if err != nil || !knownPlategaMethod(request.Method) || request.Details.Currency != "RUB" || len(request.Payload) == 0 || len(request.Payload) > 2048 {
 		simulatorJSON(w, 400, map[string]string{"error": "invalid_fixture_request"})
 		return
 	}
@@ -177,6 +177,9 @@ func (s *LocalPlategaSimulator) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v := simulatedTransaction{ID: uuid.NewString(), Merchant: LocalSimulatorMerchant, State: "PENDING", Method: "SBPQR", Payload: request.Payload, Return: request.Return, CreatedAt: s.now().UTC()}
+	if request.Method != 2 {
+		v.Method = "METHOD_" + strconv.Itoa(request.Method)
+	}
 	v.Details.Amount = minorJSON(minor)
 	v.Details.Currency = "RUB"
 	s.records[v.ID] = v

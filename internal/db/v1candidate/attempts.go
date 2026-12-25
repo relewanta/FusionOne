@@ -16,6 +16,7 @@ import (
 )
 
 var ErrActivePurchase = errors.New("active_purchase_requires_resolution")
+var ErrCheckoutInProgress = errors.New("checkout_in_progress")
 var ErrAttemptScope = errors.New("attempt_scope_mismatch")
 var ErrNoChargeProof = errors.New("authoritative_no_charge_proof_required")
 var ErrAttemptResolution = errors.New("attempt_requires_resolution")
@@ -33,6 +34,7 @@ type AttemptRecord struct {
 	AttemptCommand
 	State, ExternalTx, ProviderStatus string
 	CreatedAt                         time.Time
+	SupersededAt, InvoiceExpiresAt    sql.NullTime
 	Prepared                          recovery.Prepared
 	Fresh                             bool
 	payURL                            string
@@ -46,13 +48,13 @@ func NewAttemptJournal(drafts *DraftStore) (*AttemptJournal, error) {
 	return &AttemptJournal{drafts}, nil
 }
 
-const attemptSelect = `SELECT id,order_id,user_id,provider,merchant,state,external_tx,provider_status,created_at,recovery_context,payment_url FROM payment_attempts`
+const attemptSelect = `SELECT id,order_id,user_id,provider,merchant,state,external_tx,provider_status,created_at,recovery_context,payment_url,superseded_at,invoice_expires_at FROM payment_attempts`
 
 func scanAttempt(row catalogScanner) (AttemptRecord, error) {
 	var a AttemptRecord
 	var external, status, payURL sql.NullString
 	var raw []byte
-	err := row.Scan(&a.ID, &a.OrderID, &a.OwnerID, &a.Provider, &a.Merchant, &a.State, &external, &status, &a.CreatedAt, &raw, &payURL)
+	err := row.Scan(&a.ID, &a.OrderID, &a.OwnerID, &a.Provider, &a.Merchant, &a.State, &external, &status, &a.CreatedAt, &raw, &payURL, &a.SupersededAt, &a.InvoiceExpiresAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return a, orderdraft.ErrUnavailable
 	}
@@ -83,7 +85,7 @@ func (j *AttemptJournal) ActiveForOwner(ctx context.Context, owner string) (Atte
 	if !validCatalogID(owner) {
 		return AttemptRecord{}, orderdraft.ErrInvalid
 	}
-	return scanAttempt(j.drafts.db.QueryRowContext(ctx, attemptSelect+` WHERE user_id=$1 AND state IN ('creating','unknown','pending')`, owner))
+	return scanAttempt(j.drafts.db.QueryRowContext(ctx, attemptSelect+` WHERE user_id=$1 AND state IN ('creating','unknown','pending') AND superseded_at IS NULL ORDER BY created_at DESC,id DESC LIMIT 1`, owner))
 }
 func sameAttempt(a AttemptRecord, c AttemptCommand) bool { return a.AttemptCommand == c }
 
@@ -133,15 +135,39 @@ func (j *AttemptJournal) Claim(ctx context.Context, c AttemptCommand) (AttemptRe
 	if !errors.Is(err, orderdraft.ErrUnavailable) {
 		return AttemptRecord{}, err
 	}
-	var occupied, active bool
-	err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM payment_attempts WHERE id=$1),EXISTS(SELECT 1 FROM payment_attempts WHERE user_id=$2 AND state IN ('creating','unknown','pending'))`, c.ID, c.OwnerID).Scan(&occupied, &active)
+	var occupied bool
+	err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM payment_attempts WHERE id=$1)`, c.ID).Scan(&occupied)
 	if err != nil {
 		return AttemptRecord{}, err
 	}
 	if occupied {
 		return AttemptRecord{}, orderdraft.ErrUnavailable
 	}
+	var active bool
+	now := j.drafts.now().UTC().Truncate(time.Microsecond)
+	if d.PaymentMethod == 0 {
+		err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM payment_attempts WHERE user_id=$1
+   AND state IN ('creating','unknown','pending') AND superseded_at IS NULL)`, c.OwnerID).Scan(&active)
+	} else {
+		// A stale dispatch may have reached the provider. Preserve it as unknown
+		// and keep its order and recovery evidence when admitting a distinct intent.
+		_, err = tx.ExecContext(ctx, `WITH stale AS (
+    UPDATE payment_attempts SET state='unknown',provider_status='ambiguous'
+    WHERE user_id=$1 AND state='creating' AND created_at<=$2 RETURNING order_id)
+   UPDATE orders SET status='unknown',allowed_actions=ARRAY['view','resolve']
+   FROM stale WHERE id=stale.order_id AND status='creating'`, c.OwnerID, now.Add(-checkoutDispatchWindow))
+		if err == nil {
+			err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM payment_attempts WHERE user_id=$1
+    AND (state='creating' OR (state='unknown' AND provider_status='observed_unverified' AND created_at>$2)))`, c.OwnerID, now.Add(-checkoutDispatchWindow)).Scan(&active)
+		}
+	}
+	if err != nil {
+		return AttemptRecord{}, err
+	}
 	if active {
+		if d.PaymentMethod != 0 {
+			return AttemptRecord{}, ErrCheckoutInProgress
+		}
 		return AttemptRecord{}, ErrActivePurchase
 	}
 	if state != "enabled" || d.Status != "draft" {
@@ -150,7 +176,6 @@ func (j *AttemptJournal) Claim(ctx context.Context, c AttemptCommand) (AttemptRe
 	if revision != d.AccountRevision {
 		return AttemptRecord{}, orderdraft.ErrAccountChanged
 	}
-	now := j.drafts.now().UTC().Truncate(time.Microsecond)
 	if !now.Before(d.ValidUntil) {
 		return AttemptRecord{}, orderdraft.ErrExpired
 	}
@@ -164,7 +189,7 @@ func (j *AttemptJournal) Claim(ctx context.Context, c AttemptCommand) (AttemptRe
 	if err = quoteSaleSafety(ctx, tx, c.OwnerID, d.Quote, now); err != nil {
 		return AttemptRecord{}, err
 	}
-	prepared, err := recovery.NewPreparedFromServer(c.OwnerID, recovery.ServerContext{Version: 1, OrderID: c.OrderID, OwnerID: c.OwnerID, Kind: q.Kind, AccountRevision: d.AccountRevision, Quantity: q.Units, AmountMinor: q.AmountMinor, Currency: q.Currency, SnapshotVersion: 1, SnapshotHash: d.Quote.Hash(), Snapshot: d.Quote.Bytes(), Mapping: recovery.Mapping{UserID: c.OwnerID, VerifiedEmail: email.String, TelegramID: telegram.Int64}, CreatedAt: d.CreatedAt, ValidUntil: d.ValidUntil, DataPolicyRef: j.drafts.policy.DataPolicyRef}, orderdraft.VerifyRecoverySnapshot)
+	prepared, err := recovery.NewPreparedFromServer(c.OwnerID, recovery.ServerContext{Version: 1, OrderID: c.OrderID, OwnerID: c.OwnerID, Kind: q.Kind, AccountRevision: d.AccountRevision, PaymentMethod: d.PaymentMethod, Quantity: q.Units, AmountMinor: q.AmountMinor, Currency: q.Currency, SnapshotVersion: 1, SnapshotHash: d.Quote.Hash(), Snapshot: d.Quote.Bytes(), Mapping: recovery.Mapping{UserID: c.OwnerID, VerifiedEmail: email.String, TelegramID: telegram.Int64}, CreatedAt: d.CreatedAt, ValidUntil: d.ValidUntil, DataPolicyRef: j.drafts.policy.DataPolicyRef}, orderdraft.VerifyRecoverySnapshot)
 	if err != nil {
 		return AttemptRecord{}, err
 	}
@@ -248,7 +273,7 @@ func (AttemptRecord) String() string   { return "[private payment attempt]" }
 func (AttemptRecord) GoString() string { return "[private payment attempt]" }
 func validPrivatePayURL(value string) bool {
 	u, err := url.Parse(value)
-	return err == nil && u.Scheme == "https" && u.Host != "" && u.User == nil && u.Fragment == "" && len(value) <= 8192
+	return err == nil && u.Scheme == "https" && u.Host != "" && u.User == nil && len(value) <= 8192
 }
 
 var safeEvidenceRef = regexp.MustCompile(`^[A-Za-z0-9:_-]{1,160}$`)
@@ -305,6 +330,16 @@ func (j *AttemptJournal) markRejectedLocked(ctx context.Context, tx *sql.Tx, a A
 func (j *AttemptJournal) RecordCreated(ctx context.Context, c AttemptCommand, v recovery.Invoice) error {
 	return j.locked(ctx, c, func(tx *sql.Tx, a AttemptRecord) error { return j.recordCreatedLocked(ctx, tx, a, v) })
 }
+
+// A new ordinary checkout follows the provider's recorded invoice deadline.
+// Legacy orders and discounted purchases also retain their local validity cap.
+func invoiceDeadline(quoteUntil, providerUntil time.Time, providerWindow bool) time.Time {
+	if providerUntil.IsZero() || !providerWindow && quoteUntil.Before(providerUntil) {
+		return quoteUntil
+	}
+	return providerUntil.UTC()
+}
+
 func (j *AttemptJournal) recordCreatedLocked(ctx context.Context, tx *sql.Tx, a AttemptRecord, v recovery.Invoice) error {
 	q := a.Prepared.UnverifiedServerContext()
 	if !validPrivatePayURL(v.PayURL) || v.Provider != a.Provider || v.Merchant != a.Merchant || v.OrderID != a.OrderID || v.OwnerID != a.OwnerID || v.SnapshotHash != a.SnapshotHash || v.AmountMinor != q.AmountMinor || v.Currency != q.Currency || (v.ExternalTx == "" || len(v.ExternalTx) > 1024 || strings.ContainsAny(v.ExternalTx, "\r\n")) {
@@ -319,11 +354,58 @@ func (j *AttemptJournal) recordCreatedLocked(ctx context.Context, tx *sql.Tx, a 
 		}
 		return ErrAttemptResolution
 	}
-	_, err := tx.ExecContext(ctx, `UPDATE payment_attempts SET state='pending',external_tx=$2,provider_status='created',last_checked_at=$3,payment_url=$4 WHERE id=$1`, a.ID, v.ExternalTx, j.drafts.now(), v.PayURL)
+	var expires any
+	if !v.ExpiresAt.IsZero() {
+		expires = v.ExpiresAt.UTC()
+	}
+	_, err := tx.ExecContext(ctx, `UPDATE payment_attempts SET state='pending',external_tx=$2,provider_status='created',last_checked_at=$3,
+  payment_url=$4,invoice_expires_at=LEAST(invoice_expires_at,$5::timestamptz) WHERE id=$1`,
+		a.ID, v.ExternalTx, j.drafts.now(), v.PayURL, expires)
 	if err != nil {
 		return err
 	}
-	_, err = tx.ExecContext(ctx, `UPDATE orders SET status='pending',allowed_actions=ARRAY['resume','view','resolve'] WHERE id=$1 AND status IN ('creating','unknown','pending')`, a.OrderID)
+	var discounted bool
+	err = tx.QueryRowContext(ctx, `UPDATE orders SET status='pending',allowed_actions=ARRAY['resume','view','resolve']
+  WHERE id=$1 AND status IN ('creating','unknown','pending') RETURNING snapshot ? 'discount'`, a.OrderID).Scan(&discounted)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	providerUntil := v.ExpiresAt
+	if a.InvoiceExpiresAt.Valid && (providerUntil.IsZero() || a.InvoiceExpiresAt.Time.Before(providerUntil)) {
+		providerUntil = a.InvoiceExpiresAt.Time
+	}
+	until := invoiceDeadline(q.ValidUntil, providerUntil, q.PaymentMethod != 0 && !discounted)
+	if !j.drafts.now().Before(until) {
+		return nil
+	}
+
+	return j.replaceEarlierInvoices(ctx, tx, a)
+}
+
+func (j *AttemptJournal) replaceEarlierInvoices(ctx context.Context, tx *sql.Tx, a AttemptRecord) error {
+	if a.Prepared.UnverifiedServerContext().PaymentMethod == 0 || a.SupersededAt.Valid {
+		return nil
+	}
+	// An earlier dispatch can recover after a newer invoice. Mark it hidden
+	// before it is ever advertised as the current invoice.
+	_, err := tx.ExecContext(ctx, `UPDATE payment_attempts p SET superseded_at=$3
+  FROM orders old, orders newer WHERE old.id=p.order_id AND newer.id=$1 AND old.user_id=$2
+  AND old.kind='ordinary_period' AND (old.created_at,old.id)<(newer.created_at,newer.id)
+  AND p.state IN ('creating','unknown','pending') AND p.superseded_at IS NULL`,
+		a.OrderID, a.OwnerID, j.drafts.now())
+	if err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, `UPDATE payment_attempts p SET superseded_at=$3
+  WHERE p.id=$1 AND p.user_id=$2 AND p.superseded_at IS NULL AND EXISTS(
+   SELECT 1 FROM orders old JOIN orders newer ON newer.user_id=old.user_id
+   JOIN payment_attempts n ON n.order_id=newer.id
+   WHERE old.id=p.order_id AND newer.payment_method<>0 AND (newer.created_at,newer.id)>(old.created_at,old.id)
+   AND (n.payment_url IS NOT NULL AND n.state IN ('pending','terminal') OR n.provider_status='confirmed'))`,
+		a.ID, a.OwnerID, j.drafts.now())
 	return err
 }
 
@@ -334,7 +416,7 @@ func (j *AttemptJournal) Abandon(ctx context.Context, id, owner string) (Attempt
 
 // RecordObserved keeps an authenticated create-channel observation before status
 // lookup. It is NOT a verified payment/owner fact and exposes no URL in unknown.
-func (j *AttemptJournal) RecordObserved(ctx context.Context, c AttemptCommand, transaction, payURL string) error {
+func (j *AttemptJournal) RecordObserved(ctx context.Context, c AttemptCommand, transaction, payURL string, expiresAt time.Time) error {
 	return j.locked(ctx, c, func(tx *sql.Tx, a AttemptRecord) error {
 		if transaction == "" || len(transaction) > 1024 || strings.ContainsAny(transaction, "\r\n") || !validPrivatePayURL(payURL) {
 			return ErrAttemptScope
@@ -348,7 +430,13 @@ func (j *AttemptJournal) RecordObserved(ctx context.Context, c AttemptCommand, t
 			}
 			return ErrAttemptResolution
 		}
-		_, err := tx.ExecContext(ctx, `UPDATE payment_attempts SET state='unknown',external_tx=$2,payment_url=$3,provider_status='observed_unverified',last_checked_at=$4 WHERE id=$1`, a.ID, transaction, payURL, j.drafts.now())
+		var expiry any
+		if !expiresAt.IsZero() {
+			expiry = expiresAt.UTC()
+		}
+		_, err := tx.ExecContext(ctx, `UPDATE payment_attempts SET state='unknown',external_tx=$2,payment_url=$3,
+     provider_status='observed_unverified',last_checked_at=$4,invoice_expires_at=LEAST(invoice_expires_at,$5::timestamptz)
+     WHERE id=$1`, a.ID, transaction, payURL, j.drafts.now(), expiry)
 		if err != nil {
 			return err
 		}
@@ -377,9 +465,16 @@ func (j *AttemptJournal) applicabilityLocked(ctx context.Context, tx *sql.Tx, c 
 	}
 	var revision int64
 	var state, orderStatus string
+	var discounted bool
 	var until time.Time
-	if err := tx.QueryRowContext(ctx, `SELECT u.revision,u.access_state,o.valid_until,o.status FROM users u JOIN orders o ON o.user_id=u.id WHERE o.id=$1 AND u.id=$2`, c.OrderID, c.OwnerID).Scan(&revision, &state, &until, &orderStatus); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT u.revision,u.access_state,o.valid_until,o.status,o.snapshot ? 'discount' FROM users u JOIN orders o ON o.user_id=u.id WHERE o.id=$1 AND u.id=$2`, c.OrderID, c.OwnerID).Scan(&revision, &state, &until, &orderStatus, &discounted); err != nil {
 		return err
+	}
+	if !creating {
+		if a.SupersededAt.Valid {
+			return orderdraft.ErrExpired
+		}
+		until = invoiceDeadline(until, a.InvoiceExpiresAt.Time, a.Prepared.UnverifiedServerContext().PaymentMethod != 0 && !discounted)
 	}
 	if orderStatus != "creating" && orderStatus != "unknown" && orderStatus != "pending" {
 		return ErrAttemptResolution

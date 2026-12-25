@@ -7,6 +7,7 @@ import (
 	"remnawave-fusion/internal/recovery"
 	"sync"
 	"testing"
+	"time"
 )
 
 // An admitted external request pauses before network transport, never in SQL.
@@ -19,7 +20,7 @@ type browserBlockedCreate struct {
 func (b *browserBlockedCreate) OwnsOrderReturns() bool {
 	return b.CheckoutTransport.(interface{ OwnsOrderReturns() bool }).OwnsOrderReturns()
 }
-func (b *browserBlockedCreate) Create(ctx context.Context, c payment.ExactContext, observe func(string, string) error) (recovery.Invoice, error) {
+func (b *browserBlockedCreate) Create(ctx context.Context, c payment.ExactContext, observe func(string, string, time.Time) error) (recovery.Invoice, error) {
 	b.once.Do(func() { close(b.entered) })
 	select {
 	case <-ctx.Done():

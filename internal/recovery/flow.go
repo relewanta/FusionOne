@@ -92,6 +92,7 @@ type Attempt struct {
 type Invoice struct {
 	Provider, Merchant, OrderID, OwnerID, SnapshotHash, ExternalTx, PayURL, Currency string
 	AmountMinor                                                                      int64
+	ExpiresAt                                                                        time.Time
 }
 
 func (Invoice) String() string   { return "[private provider invoice]" }
@@ -221,7 +222,7 @@ func (g *Guard) finish(ctx context.Context, p Prepared, a Attempt, intent Stored
 }
 func validateInvoice(p Prepared, a Attempt, v Invoice) error {
 	u, err := url.Parse(v.PayURL)
-	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || u.Fragment != "" || strings.ContainsAny(v.ExternalTx, "\r\n") || v.ExternalTx == "" || len(v.ExternalTx) > 1024 || v.Provider != a.Provider || v.Merchant != a.Merchant || v.OrderID != p.OrderID() || v.OwnerID != p.OwnerID() || v.SnapshotHash != p.data.SnapshotHash || v.AmountMinor != p.data.AmountMinor || v.AmountMinor <= 0 || v.AmountMinor > order.MaxSafeMinor || v.Currency != p.data.Currency {
+	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || len(v.PayURL) > 8192 || strings.ContainsAny(v.PayURL, "\\\r\n\t ") || strings.ContainsAny(v.ExternalTx, "\r\n") || v.ExternalTx == "" || len(v.ExternalTx) > 1024 || v.Provider != a.Provider || v.Merchant != a.Merchant || v.OrderID != p.OrderID() || v.OwnerID != p.OwnerID() || v.SnapshotHash != p.data.SnapshotHash || v.AmountMinor != p.data.AmountMinor || v.AmountMinor <= 0 || v.AmountMinor > order.MaxSafeMinor || v.Currency != p.data.Currency {
 		return ErrResolution
 	}
 	return nil

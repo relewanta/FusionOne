@@ -179,6 +179,19 @@ func (m *MoneyStore) RecordVerified(ctx context.Context, status payment.ExactSta
 		return MoneyResult{}, err
 	}
 	out := MoneyResult{InboxID: inbox, OrderID: e.OrderID}
+	if operatorPaymentStatus(status.State()) || status.State() == "CHARGEBACKED" {
+		c := AttemptCommand{ID: e.AttemptID, OrderID: e.OrderID, OwnerID: e.OwnerID, Provider: "platega", Merchant: merchant, SnapshotHash: e.SnapshotHash}
+		if err = m.journal.locked(ctx, c, func(tx *sql.Tx, a AttemptRecord) error {
+			if exactAttemptContext(a) != e || a.ExternalTx != transaction || a.State == "terminal" {
+				return nil
+			}
+			_, err := tx.ExecContext(ctx, `UPDATE orders SET status='resolution_required',allowed_actions=ARRAY['view','resolve']
+    WHERE id=$1 AND status IN ('pending','creating','unknown')`, a.OrderID)
+			return err
+		}); err != nil {
+			return out, err
+		}
+	}
 	if operatorPaymentStatus(status.State()) {
 		return out, m.operatorPaymentCase(ctx, inbox, observation, status.State(), e.OrderID)
 	}
@@ -187,6 +200,28 @@ func (m *MoneyStore) RecordVerified(ctx context.Context, status payment.ExactSta
 	}
 	if status.State() == "CANCELED" {
 		return out, m.recordProviderCancellation(ctx, inbox, e, merchant, transaction)
+	}
+	if status.State() == "PENDING" && e.PaymentMethod != 0 {
+		c := AttemptCommand{ID: e.AttemptID, OrderID: e.OrderID, OwnerID: e.OwnerID, Provider: "platega", Merchant: merchant, SnapshotHash: e.SnapshotHash}
+		if err = m.journal.locked(ctx, c, func(tx *sql.Tx, a AttemptRecord) error {
+			if exactAttemptContext(a) != e || a.ExternalTx != transaction || a.State == "terminal" || a.payURL == "" {
+				return nil
+			}
+			v, err := status.Invoice(a.payURL)
+			if err != nil {
+				return err
+			}
+			if a.State == "pending" {
+				if v.ExpiresAt.IsZero() || a.InvoiceExpiresAt.Valid && !v.ExpiresAt.Before(a.InvoiceExpiresAt.Time) {
+					return nil
+				}
+				_, err = tx.ExecContext(ctx, `UPDATE payment_attempts SET invoice_expires_at=$2 WHERE id=$1`, a.ID, v.ExpiresAt)
+				return err
+			}
+			return m.journal.recordCreatedLocked(ctx, tx, a, v)
+		}); err != nil {
+			return out, err
+		}
 	}
 	if status.State() != "CONFIRMED" {
 		if err = m.markInbox(ctx, inbox, "ignored", "non_paid_observation"); err != nil {
@@ -300,14 +335,15 @@ func (m *MoneyStore) RecordVerified(ctx context.Context, status payment.ExactSta
 		// If this late payment races a newer open invoice, exact frozen terms
 		// decide whether the older payment fulfills the intent and makes the
 		// newer invoice redundant, or needs review while leaving that invoice
-		// untouched. The account row lock held by journal.locked serializes this
-		// decision against every other payment for the owner.
+		// untouched. A payment already referred for review cannot supersede a
+		// valid open invoice. The account lock serializes the decision.
 		var newerOrder, newerHash, newerKind, newerCurrency string
 		var newerAmount int64
-		if !newerPaid {
+		if !newerPaid && out.JobState == "pending" {
 			err = tx.QueryRowContext(ctx, `SELECT o.id,o.snapshot_hash,o.kind,o.amount_minor,o.currency
 			 FROM orders o JOIN payment_attempts p ON p.order_id=o.id AND p.user_id=o.user_id
-			 WHERE o.user_id=$1 AND (o.created_at,o.id)>($3,$2) AND p.state IN ('creating','unknown','pending')
+			 WHERE o.user_id=$1 AND (o.created_at,o.id)>($3,$2) AND p.state IN ('creating','unknown','pending') AND p.superseded_at IS NULL
+			 AND (o.payment_method=0 OR (p.state='pending' AND p.payment_url IS NOT NULL))
 			 ORDER BY o.created_at,o.id LIMIT 1 FOR UPDATE OF o,p`, e.OwnerID, e.OrderID, currentCreated).
 				Scan(&newerOrder, &newerHash, &newerKind, &newerAmount, &newerCurrency)
 			if err != nil && !errors.Is(err, sql.ErrNoRows) {
@@ -338,6 +374,9 @@ func (m *MoneyStore) RecordVerified(ctx context.Context, status payment.ExactSta
 			if err != nil {
 				return err
 			}
+		}
+		if err = m.journal.replaceEarlierInvoices(ctx, tx, a); err != nil {
+			return err
 		}
 		next := "paid"
 		if out.JobState == "resolution_required" {
@@ -406,7 +445,7 @@ func (m *MoneyStore) recordProviderCancellation(ctx context.Context, inbox strin
 			_, err := tx.ExecContext(ctx, `UPDATE payment_inbox SET state='processed',safe_error=NULL WHERE id=$1`, inbox)
 			return err
 		}
-		if a.State != "pending" || a.ExternalTx != transaction {
+		if (a.State != "pending" && a.State != "unknown") || a.ExternalTx != transaction {
 			return ErrMoneyResolution
 		}
 		now := m.journal.drafts.now().UTC().Truncate(time.Microsecond)
@@ -414,14 +453,14 @@ func (m *MoneyStore) recordProviderCancellation(ctx context.Context, inbox strin
 		if err != nil {
 			return err
 		}
-		result, err := tx.ExecContext(ctx, `UPDATE payment_attempts SET state='terminal',provider_status='provider_canceled',last_evidence=$2,last_checked_at=$3,reconcile_after=$4 WHERE id=$1 AND state='pending' AND external_tx=$5`, a.ID, string(evidence), now, now.Add(24*time.Hour), transaction)
+		result, err := tx.ExecContext(ctx, `UPDATE payment_attempts SET state='terminal',provider_status='provider_canceled',last_evidence=$2,last_checked_at=$3,reconcile_after=$4 WHERE id=$1 AND state IN ('pending','unknown') AND external_tx=$5`, a.ID, string(evidence), now, now.Add(24*time.Hour), transaction)
 		if err != nil {
 			return err
 		}
 		if count, err := result.RowsAffected(); err != nil || count != 1 {
 			return ErrMoneyResolution
 		}
-		orderResult, err := tx.ExecContext(ctx, `UPDATE orders SET status='cancelled',allowed_actions=ARRAY['view'] WHERE id=$1 AND status IN ('pending','resolution_required')`, a.OrderID)
+		orderResult, err := tx.ExecContext(ctx, `UPDATE orders SET status='cancelled',allowed_actions=ARRAY['view'] WHERE id=$1 AND status IN ('pending','unknown','resolution_required')`, a.OrderID)
 		if err != nil {
 			return err
 		}

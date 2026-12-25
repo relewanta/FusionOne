@@ -29,14 +29,20 @@ type Allocation struct {
 }
 type ReadView struct {
 	Quote
-	Purchased       PurchasedTerms `json:"purchased"`
-	Allocation      *Allocation    `json:"allocation,omitempty"`
-	PurchaseChannel string         `json:"purchase_channel"`
-	CreatedAt       time.Time      `json:"created_at"`
-	PaymentURL      string         `json:"payment_url,omitempty"`
-	AttemptState    string         `json:"attempt_state,omitempty"`
-	ActivationDue   bool           `json:"activation_due"`
-	DueSince        *time.Time     `json:"due_since,omitempty"`
+	Purchased           PurchasedTerms `json:"purchased"`
+	Allocation          *Allocation    `json:"allocation,omitempty"`
+	PurchaseChannel     string         `json:"purchase_channel"`
+	CreatedAt           time.Time      `json:"created_at"`
+	PaymentURL          string         `json:"payment_url,omitempty"`
+	PaymentMethod       int            `json:"payment_method,omitempty"`
+	ActivationConfirmed bool           `json:"activation_confirmed,omitempty"`
+	PaymentConfirmed    bool           `json:"payment_confirmed,omitempty"`
+	Superseded          bool           `json:"superseded,omitempty"`
+	RequiresReview      bool           `json:"requires_review,omitempty"`
+	InvoiceExpiresAt    *time.Time     `json:"invoice_expires_at,omitempty"`
+	AttemptState        string         `json:"attempt_state,omitempty"`
+	ActivationDue       bool           `json:"activation_due"`
+	DueSince            *time.Time     `json:"due_since,omitempty"`
 }
 type ConditionsPeriod struct {
 	ID         string    `json:"id"`

@@ -56,8 +56,9 @@ const (
 )
 
 type PromoResult struct {
-	Type  PromoResultType
-	Value int
+	Type     PromoResultType
+	Value    int
+	GrantRef string
 }
 
 type TrialResult struct {

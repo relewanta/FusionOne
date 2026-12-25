@@ -14,6 +14,7 @@ import (
 	"remnawave-fusion/internal/httputil"
 	"remnawave-fusion/internal/middleware"
 	"remnawave-fusion/internal/payment"
+	"strconv"
 	"time"
 )
 
@@ -58,7 +59,19 @@ func (h *Handler) HandleR1Quote(w http.ResponseWriter, r *http.Request) {
 	}
 	// Channel is attribution only; both shells have identical authenticated rights.
 	ctx := actor.WithContext(r.Context(), actor.Principal{Kind: actor.User, Channel: actor.HTTP, ID: owner.String()})
-	quote, err := h.r1Quotes.Select(ctx, owner.String(), channel, selection, r.Header.Get("X-Fusion-Discount-Grant"))
+	grant := r.Header.Get("X-Fusion-Discount-Grant")
+	var quote orderdto.ReadView
+	if key := r.Header.Get("Idempotency-Key"); key != "" {
+		method, methodErr := strconv.Atoi(r.Header.Get("X-Fusion-Payment-Method"))
+		amount, amountErr := strconv.ParseInt(r.Header.Get("X-Fusion-Amount-Minor"), 10, 64)
+		if methodErr != nil || amountErr != nil {
+			orderReadError(w, orderdraft.ErrInvalid)
+			return
+		}
+		quote, err = h.r1Quotes.SelectSubscription(ctx, owner.String(), channel, selection, grant, v1candidate.PurchaseIntent{Key: key, Method: method, Amount: amount})
+	} else {
+		quote, err = h.r1Quotes.Select(ctx, owner.String(), channel, selection, grant)
+	}
 	if err != nil {
 		if errors.Is(err, orderdraft.ErrAccountChanged) || errors.Is(err, orderdraft.ErrSelectionChanged) {
 			respondOrderError(w, 409, "selection_changed")
@@ -177,7 +190,9 @@ func (h *Handler) HandleR1OrderPay(w http.ResponseWriter, r *http.Request) {
 		orderReadError(w, orderdraft.ErrInvalid)
 		return
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+	// The authenticated final confirmation survives a dropped browser connection.
+	// Checkout still fences the attempt before sending anything to the provider.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 40*time.Second)
 	defer cancel()
 	ctx = actor.WithContext(ctx, actor.Principal{Kind: actor.User, Channel: actor.HTTP, ID: owner.String()})
 	view, err := h.r1Quotes.Open(ctx, owner.String(), r.PathValue("id"), r.Header.Get("If-Match"))
@@ -231,8 +246,14 @@ func orderPayError(err error) (int, string) {
 	switch {
 	case errors.Is(err, payment.ErrCustomerEmailRequired):
 		return 409, "verified_email_required"
+	case errors.Is(err, v1candidate.ErrPromoGrant), errors.Is(err, v1candidate.ErrPromoReserved):
+		return 409, "discount_unavailable"
+	case errors.Is(err, v1candidate.ErrProviderRejected):
+		return 409, "provider_rejected"
 	case errors.Is(err, v1candidate.ErrCheckoutNotSent):
 		return 409, "payment_not_sent"
+	case errors.Is(err, v1candidate.ErrCheckoutInProgress):
+		return 409, "checkout_in_progress"
 	case errors.Is(err, v1candidate.ErrActivePurchase):
 		return 409, "active_purchase_requires_resolution"
 	case errors.Is(err, orderdraft.ErrSelectionChanged), errors.Is(err, orderdraft.ErrAccountChanged), errors.Is(err, orderdraft.ErrExpired):
