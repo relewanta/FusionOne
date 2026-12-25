@@ -29,6 +29,14 @@
     ],
     "financial_replay": [
       {
+        "test": "TestActivePaymentAttemptFenceUpgradeWithOpenSalesIsIdempotent",
+        "source": "internal/db/v1candidate/active_payment_attempt_fence_upgrade_test.go"
+      },
+      {
+        "test": "TestActivePaymentAttemptFenceUpgradePreservesLegacyDuplicatesForResolution",
+        "source": "internal/db/v1candidate/active_payment_attempt_fence_upgrade_test.go"
+      },
+      {
         "test": "TestPromoSQLLateOldAndNewPaidRetainMoneyOnlyOneDiscountRight",
         "source": "internal/db/v1candidate/promos_test.go"
       },

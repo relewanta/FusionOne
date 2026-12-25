@@ -7,8 +7,8 @@ import (
 )
 
 // UpgradeActivePaymentAttemptFence upgrades the exact predecessor checkout
-// schemas. The older predecessor still needs the paused-sales duplicate check.
-// The immediate predecessor keeps all payment rows and can upgrade with sales open.
+// schemas under the sales write fence. The older predecessor is checked for
+// duplicate outstanding invoices before installing the new schema.
 func UpgradeActivePaymentAttemptFence(ctx context.Context, db *sql.DB, runtimeRole string) error {
 	if !postgresRoleName.MatchString(runtimeRole) {
 		return errors.New("invalid_runtime_role")
@@ -24,12 +24,11 @@ func UpgradeActivePaymentAttemptFence(ctx context.Context, db *sql.DB, runtimeRo
 	if err = salesWriteLock(ctx, tx); err != nil {
 		return err
 	}
-	var safe, owner bool
+	var owner bool
 	err = tx.QueryRowContext(ctx, `SELECT
-	 (SELECT count(*)=4 AND bool_and(mode IN ('paused','recovery_hold')) FROM sales_policy),
 	 has_schema_privilege(current_user,'public','CREATE') AND pg_has_role(current_user,c.relowner,'USAGE') AND pg_has_role(current_user,$1,'USAGE')
 	 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-	 WHERE n.nspname='public' AND c.relname='schema_fingerprint'`, runtimeRole).Scan(&safe, &owner)
+	 WHERE n.nspname='public' AND c.relname='schema_fingerprint'`, runtimeRole).Scan(&owner)
 	if err != nil || !owner {
 		return errors.New("owned_primary_required")
 	}
@@ -46,9 +45,6 @@ func UpgradeActivePaymentAttemptFence(ctx context.Context, db *sql.DB, runtimeRo
 	}
 	if source == preSubscriptionCheckoutFingerprint() {
 		return finishSubscriptionCheckoutUpgrade(ctx, tx)
-	}
-	if !safe {
-		return errors.New("paused_owned_primary_required")
 	}
 	if source != preActivePaymentAttemptFenceFingerprint() {
 		return errors.New("exact_previous_payment_attempt_schema_required")

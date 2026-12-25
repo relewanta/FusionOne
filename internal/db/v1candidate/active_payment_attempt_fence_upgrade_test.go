@@ -27,7 +27,7 @@ func restoreLegacyCheckoutSchema(t *testing.T, db *sql.DB, activeFence bool) {
 	}
 }
 
-func TestActivePaymentAttemptFenceUpgradeIsHeldAndIdempotent(t *testing.T) {
+func TestActivePaymentAttemptFenceUpgradeWithOpenSalesIsIdempotent(t *testing.T) {
 	f := testutil.R1PaidDevices(t, InstallFresh)
 	ctx := t.Context()
 	var role string
@@ -43,15 +43,14 @@ func TestActivePaymentAttemptFenceUpgradeIsHeldAndIdempotent(t *testing.T) {
 	require.NoError(t, err)
 	require.Error(t, VerifyCurrent(ctx, f.DB), "an old schema without the unique fence must not pass runtime verification")
 
-	_, err = f.DB.Exec(`UPDATE sales_policy SET mode='open',revision=revision+1 WHERE scope='all'`)
+	_, err = f.DB.Exec(`UPDATE sales_policy SET mode='open',revision=revision+1`)
 	require.NoError(t, err)
-	require.Error(t, UpgradeActivePaymentAttemptFence(ctx, f.DB, role))
-	_, err = f.DB.Exec(`UPDATE sales_policy SET mode='recovery_hold',revision=revision+1 WHERE scope='all'`)
-	require.NoError(t, err)
-
 	require.NoError(t, UpgradeActivePaymentAttemptFence(ctx, f.DB, role))
 	require.NoError(t, UpgradeActivePaymentAttemptFence(ctx, f.DB, role))
 	require.NoError(t, VerifyCurrent(ctx, f.DB))
+	var openScopes int
+	require.NoError(t, f.DB.QueryRow(`SELECT count(*) FROM sales_policy WHERE mode='open'`).Scan(&openScopes))
+	require.Equal(t, 4, openScopes)
 	var present bool
 	require.NoError(t, f.DB.QueryRow(`SELECT EXISTS(SELECT 1 FROM pg_indexes WHERE schemaname='public' AND indexname='one_creating_attempt_per_user')`).Scan(&present))
 	require.True(t, present)
