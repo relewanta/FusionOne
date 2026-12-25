@@ -60,7 +60,7 @@ func TestActivePaymentAttemptFenceUpgradeWithOpenSalesIsIdempotent(t *testing.T)
 		exec(t, f.DB, "DROP ROLE "+migrationRole+", "+runtimeRole)
 	})
 	exec(t, f.DB, "GRANT USAGE,CREATE ON SCHEMA public TO "+migrationRole)
-	exec(t, f.DB, "GRANT SELECT ON sales_policy TO "+migrationRole)
+	exec(t, f.DB, "GRANT SELECT ON ALL TABLES IN SCHEMA public TO "+migrationRole)
 	for _, table := range []string{"orders", "payment_attempts", "schema_fingerprint"} {
 		exec(t, f.DB, "ALTER TABLE "+table+" OWNER TO "+migrationRole)
 	}
