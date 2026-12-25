@@ -26,7 +26,7 @@ func UpgradeActivePaymentAttemptFence(ctx context.Context, db *sql.DB, runtimeRo
 	}
 	var owner bool
 	err = tx.QueryRowContext(ctx, `SELECT
-	 has_schema_privilege(current_user,'public','CREATE') AND pg_has_role(current_user,c.relowner,'USAGE') AND pg_has_role(current_user,$1,'USAGE')
+	 has_schema_privilege(current_user,'public','CREATE') AND pg_has_role(current_user,c.relowner,'USAGE') AND EXISTS(SELECT 1 FROM pg_roles WHERE rolname=$1)
 	 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
 	 WHERE n.nspname='public' AND c.relname='schema_fingerprint'`, runtimeRole).Scan(&owner)
 	if err != nil || !owner {

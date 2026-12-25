@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+	"github.com/lib/pq"
 	"github.com/stretchr/testify/require"
 	"remnawave-fusion/internal/testutil"
 )
@@ -45,8 +47,34 @@ func TestActivePaymentAttemptFenceUpgradeWithOpenSalesIsIdempotent(t *testing.T)
 
 	_, err = f.DB.Exec(`UPDATE sales_policy SET mode='open',revision=revision+1`)
 	require.NoError(t, err)
-	require.NoError(t, UpgradeActivePaymentAttemptFence(ctx, f.DB, role))
-	require.NoError(t, UpgradeActivePaymentAttemptFence(ctx, f.DB, role))
+	suffix := strings.ReplaceAll(uuid.NewString(), "-", "")
+	migration := "checkout_migration_" + suffix
+	runtime := "checkout_runtime_" + suffix
+	migrationRole, runtimeRole := pq.QuoteIdentifier(migration), pq.QuoteIdentifier(runtime)
+	exec(t, f.DB, "CREATE ROLE "+migrationRole+" NOLOGIN")
+	exec(t, f.DB, "CREATE ROLE "+runtimeRole+" NOLOGIN")
+	t.Cleanup(func() {
+		exec(t, f.DB, "RESET ROLE")
+		exec(t, f.DB, "REASSIGN OWNED BY "+migrationRole+" TO "+pq.QuoteIdentifier(role))
+		exec(t, f.DB, "DROP OWNED BY "+migrationRole)
+		exec(t, f.DB, "DROP ROLE "+migrationRole+", "+runtimeRole)
+	})
+	exec(t, f.DB, "GRANT USAGE,CREATE ON SCHEMA public TO "+migrationRole)
+	exec(t, f.DB, "GRANT SELECT ON sales_policy TO "+migrationRole)
+	for _, table := range []string{"orders", "payment_attempts", "schema_fingerprint"} {
+		exec(t, f.DB, "ALTER TABLE "+table+" OWNER TO "+migrationRole)
+	}
+	for _, fn := range []string{"immutable_order_terms()", "immutable_attempt_binding()"} {
+		exec(t, f.DB, "ALTER FUNCTION "+fn+" OWNER TO "+migrationRole)
+	}
+	f.DB.SetMaxOpenConns(1)
+	exec(t, f.DB, "SET ROLE "+migrationRole)
+	var canAssumeRuntime bool
+	require.NoError(t, f.DB.QueryRow(`SELECT pg_has_role(current_user,$1,'USAGE')`, runtime).Scan(&canAssumeRuntime))
+	require.False(t, canAssumeRuntime)
+	require.NoError(t, UpgradeActivePaymentAttemptFence(ctx, f.DB, runtime))
+	require.NoError(t, UpgradeActivePaymentAttemptFence(ctx, f.DB, runtime))
+	exec(t, f.DB, "RESET ROLE")
 	require.NoError(t, VerifyCurrent(ctx, f.DB))
 	var openScopes int
 	require.NoError(t, f.DB.QueryRow(`SELECT count(*) FROM sales_policy WHERE mode='open'`).Scan(&openScopes))
